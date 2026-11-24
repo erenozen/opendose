@@ -54,3 +54,12 @@ button.mv-remove {
 /* The matrix switch is the Tabs primitive; only its margin is local. */
 .mv-seg { margin: var(--space-8) 0 10px; }
 
+/* ---- Merge with another table (mergePanels.tsx, P-79) */
+.merge-form { display: flex; flex-direction: column; gap: var(--space-12); }
+.merge-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-12); }
+.merge-tables legend { font-weight: var(--weight-medium); color: var(--ink-2); padding-bottom: var(--space-4); }
+.merge-headline { color: var(--ink); }
+.merge-ids { margin: var(--space-6) 0 0; font-size: var(--text-body-s); color: var(--ink-2); overflow-wrap: anywhere; }
+.merge-ids b { color: var(--ink); font-weight: var(--weight-semibold); }
+.merge-preview { display: flex; flex-direction: column; gap: var(--space-6); }
+

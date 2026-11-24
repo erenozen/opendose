@@ -280,6 +280,14 @@ with a replicate map its output `"potency"` is a column table of each
 experiment's logIC50 (`xy/experiments.ts`, P-08); a table of fitted
 parameters per data set can be another output of the same sheet.
 
+A producer that reads other tables too, Merge with another table
+(`multivariable/merge.ts`, P-79), keeps a copy of each in its options
+(`project/joinTables.ts syncMergeInputs`, run at the start of every sync
+pass), so its `run` stays a function of its table and options and a
+merged table follows edits to either table. Split into families (P-77,
+`share/SplitDialog.tsx`, `project/splitTable.ts`) is not a chain: it makes
+ordinary families, one per value of a column, in one navigator group.
+
 `manipulate/` is the reference user (Transform, Normalize, …). Data
 sheets can also carry `simulation: { kind, seed, form }`, written by the
 Simulate data dialog so a table can be re-simulated. Brand-new table types need a `TableType` member in
