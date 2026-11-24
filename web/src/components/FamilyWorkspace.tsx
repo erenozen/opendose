@@ -21,6 +21,8 @@ import type { SchemeId } from "../lib/palette";
 import { fileStem } from "../export/settings";
 import { isDefaultFormat, readFormat, type GraphFormat } from "../graph";
 import { useFormatDialogs } from "../graph/useFormatDialogs";
+import PlotPicker from "../graph/PlotPicker";
+import { commitPick, pickLabel, pickText } from "../graph/pick";
 import FigurePanel from "../graph/FigurePanel";
 
 import ColumnSplitter from "./ColumnSplitter";
@@ -467,12 +469,22 @@ function GraphCard({ graph, data, result, options }: {
       </div>
       {Plot ? (
         <PaneBoundary resetKey={res}>
-          <Suspense fallback={<div className="plot-pending" aria-busy="true" />}>
-            <Plot graph={graph} table={table} options={opts} result={res}
-              titles={resolved} scheme={graph.settings.scheme} format={plotFormat}
-              onFormatChange={graph.frozen || shared ? undefined : plotDrag}
-              onPointPick={pickable ? setLeaveAt : undefined} />
-          </Suspense>
+          {/* Click an element to format it, double-click a title to edit it (P-106) */}
+          <PlotPicker enabled={!graph.frozen && !shared} onOpen={dialogs.openAt}
+            textOf={(t) => pickText(t, { format, titles, auto, datasets: datasetNames })}
+            labelOf={(t) => pickLabel(t, datasetNames)}
+            onCommit={(t, text) => {
+              const r = commitPick(t, text, { format, titles, auto, datasets: datasetNames });
+              setFormat(r.format, r.titles, "in-place");
+            }}
+            pointsPicked={pickable && data.table.type === "xy"}>
+            <Suspense fallback={<div className="plot-pending" aria-busy="true" />}>
+              <Plot graph={graph} table={table} options={opts} result={res}
+                titles={resolved} scheme={graph.settings.scheme} format={plotFormat}
+                onFormatChange={graph.frozen || shared ? undefined : plotDrag}
+                onPointPick={pickable ? setLeaveAt : undefined} />
+            </Suspense>
+          </PlotPicker>
         </PaneBoundary>
       ) : <div className="plot empty-hint">No plot available for this graph type.</div>}
       {leaveAt && boundRes && (

@@ -141,3 +141,18 @@
 .marks-i { font-style: italic; }
 .marks-hint { color: var(--muted); font-size: var(--text-caption); }
 .marks-name { color: var(--muted); font-size: var(--text-caption); }
+
+/* Click a graph element to format it (PlotPicker.tsx, P-106). The wrapper
+   only listens; the text box sits over the title it edits, positioned in
+   the plot card (components/plotCard.css). A field over the plot: its
+   control edge, no shadow (one depth cue). */
+.plot-pick, .plot-title-form { display: contents; }
+.js-plotly-plot[data-pick-title] { cursor: pointer; }
+.plot-title-edit {
+  position: absolute; z-index: var(--z-raised); transform: translateY(-50%);
+  width: min(100%, max(var(--title-w), calc(var(--space-48) * 5)));
+  padding: var(--space-4) var(--space-8);
+  font: inherit; font-size: var(--text-body-s); color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-control); border-radius: var(--radius-control);
+}

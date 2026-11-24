@@ -2146,6 +2146,16 @@ const scenes = [
       null, { timeout: 120000 });
     await settle(s, 1500);
   } },
+  // P-106: a double click on the Y title puts a text box over it
+  { name: "graphs-title-edit", setup: async (s) => {
+    await example(s);
+    await into(s, ".plot-card", "center");
+    await settle(s, 600);
+    const b = await s.page.locator(".plot-card .g-ytitle text").boundingBox();
+    await s.page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
+    await s.page.getByRole("textbox", { name: "Y axis title" }).waitFor();
+    await settle(s, 400);
+  } },
 
   // ---- guided flows
   { name: "guided-which-test", setup: async (s) => {

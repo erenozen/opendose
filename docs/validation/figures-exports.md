@@ -640,3 +640,36 @@ curve-fit graph and a grouped graph; one Undo puts the curve-fit graph
 back in Inter; the three SVG exports set their tick labels in Arial at
 9.333 px and their axis titles in Arial at the same size on all three (11
 px), and stroke every axis line 1.333 px wide.
+
+## Click a graph element to format it, edit titles in place (P-106, 2026-11-24)
+
+On a graph sheet a click on an element opens its format section: the Y
+axis Format axes at the left Y axis, the X axis at X, a mark or a legend
+entry Format graph at that data set (its legend text focused for an
+entry), the title Format graph at the whole graph (the title focused). A
+double click on the graph title, an axis title or a legend entry puts a
+text box over it; Enter saves the text to the same field the dialogs
+write (`format.title`, `settings.titles`, `format.y2.title`,
+`format.datasets[i].legend`), Escape drops it. A dragged legend settles
+at the nearest Legend position. Nothing is drawn differently: exports
+read the same settings as before (`web/src/graph/pick.ts`,
+`PlotPicker.tsx`). Touch and keyboard keep the Settings buttons.
+
+`graph/__tests__/pick.test.ts`: hit testing on a 600 x 400 graph (title
+with 4 px slack, axis titles, legend, the axis bands, nothing inside the
+plot area or at a hidden axis), legend snapping (8 drop points),
+`pickText` / `commitPick` (the automatic text and an empty box go back
+to automatic), `plotConfig` (layouts and frozen graphs keep the same
+config object), and the edit revision set by a legend position.
+`scripts/e2e-figures.mjs` (the acceptance test) on a column graph of WT
+and KO: the Y axis click opens Format axes on "Left Y axis", the X axis
+on "X axis", the KO legend entry Format graph at data set 1 with "Legend
+text" focused (and KO stays visible), a WT point data set 0, the title
+"Whole graph" with "Graph title" focused; a double click on the title
+"Old title" and typing `Body weight at *day 7*` saves exactly that markup
+in the saved project's `format.title`, and the SVG export's title reads
+"Body weight at day 7" with "day 7" in an italic tspan; the Y title typed
+as "Mass (g)" is drawn and one Undo restores "Weight (g)"; Escape leaves
+"KO" in the legend; the legend dragged from the top right to the lower
+left settles at x = y = 0.01, anchors left and bottom, and Format graph
+shows "bottom-left".

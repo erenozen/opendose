@@ -1,7 +1,7 @@
 // Format Axes: range, scale, numbering, ticks, grid lines, extra ticks and
 // gaps for each axis, plus the frame and origin. Axis titles here are the
 // same titles as in the Settings panel.
-import { useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import Modal from "../components/Modal";
 import { Button } from "../components/ui";
 import {
@@ -27,6 +27,7 @@ const NUMBERS = [["auto", "Automatic"], ["decimal", "Decimal (1,000)"],
 
 export default function FormatAxesDialog({
   format, titles, autoTitles, categoricalX, hasY2, zeroBreak = false, onApply, onClose,
+  initialTab = "y", focusTitle = false,
 }: {
   format: GraphFormat;
   titles: Titles;
@@ -38,11 +39,16 @@ export default function FormatAxesDialog({
   zeroBreak?: boolean;
   onApply: (f: GraphFormat, titles: Titles) => void;
   onClose: () => void;
+  /** The axis clicked on the graph (P-106); default the left Y axis. */
+  initialTab?: AxisKey;
+  /** The axis title was clicked: focus its field. */
+  focusTitle?: boolean;
 }) {
   const [draft, setDraft] = useState(format);
   const [tTitles, setTTitles] = useState(titles);
   const [applied, setApplied] = useState({ f: format, t: titles });
-  const [tab, setTab] = useState<AxisKey | "frame">("y");
+  const [tab, setTab] = useState<AxisKey | "frame">(initialTab === "y2" && !hasY2 ? "y" : initialTab);
+  const titleRef = useRef<HTMLElement>(null);
   const [unit, setUnit] = useSizeUnit();
   const setAxis = (k: AxisKey, a: AxisFormat) => setDraft((d) => withField(d, k, clean(a)));
 
@@ -55,6 +61,7 @@ export default function FormatAxesDialog({
 
   return (
     <Modal title="Format axes" className="modal-wide fmt-dialog" onClose={requestClose}
+      initialFocus={focusTitle ? titleRef : undefined}
       onSubmit={() => { if (dirty) onApply(draft, tTitles); onClose(); }}
       actions={<DialogActions onCancel={onClose} onApply={apply} dirty={dirty} />}>
       <SizeUnitChoice unit={unit} onChange={setUnit} />
@@ -74,7 +81,7 @@ export default function FormatAxesDialog({
         ) : (
           <AxisEditor key={tab} which={tab} value={draft[tab] ?? {}} unit={unit}
             categorical={tab === "x" && categoricalX}
-            zeroBreak={tab === "x" && zeroBreak}
+            zeroBreak={tab === "x" && zeroBreak} titleRef={titleRef}
             title={tab === "y2" ? draft.y2?.title ?? "" : tTitles[tab]}
             titlePlaceholder={tab === "y2" ? "None" : autoTitles[tab] || "None"}
             onTitle={(t) => {
@@ -89,7 +96,7 @@ export default function FormatAxesDialog({
 }
 
 function AxisEditor({ which, value: a, unit, onChange, categorical, zeroBreak, title, titlePlaceholder,
-  onTitle }: {
+  onTitle, titleRef }: {
   which: AxisKey;
   zeroBreak: boolean;
   value: AxisFormat;
@@ -99,6 +106,7 @@ function AxisEditor({ which, value: a, unit, onChange, categorical, zeroBreak, t
   title: string;
   titlePlaceholder: string;
   onTitle: (t: string) => void;
+  titleRef?: RefObject<HTMLElement | null>;
 }) {
   const set = (p: Partial<AxisFormat>) => onChange({ ...a, ...p });
   const numbers = a.numbers ?? "auto";
@@ -107,7 +115,7 @@ function AxisEditor({ which, value: a, unit, onChange, categorical, zeroBreak, t
   return (
     <>
       <Section title="Title and visibility">
-        <TextField label="Axis title" marks value={title} placeholder={titlePlaceholder}
+        <TextField label="Axis title" marks value={title} placeholder={titlePlaceholder} inputRef={titleRef}
           onChange={(v) => onTitle(v ?? "")} />
         <SizeField label="Title size" unit={unit} value={a.titleSize}
           onChange={(v) => set({ titleSize: v })} />
