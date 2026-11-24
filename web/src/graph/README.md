@@ -189,6 +189,20 @@ through as they always have. `MarksToolbar.tsx` (in Graph settings and
 the title, legend and annotation fields of the format dialogs) only types
 the markup around the selection.
 
+## House styles (figureStyle.ts, P-109)
+
+A `FigureStyle` is a named set of format fields: theme, `font`, `frame`,
+the axes' `lineWidth` / `ticks` / `tickLen`, every data set's
+`lineWidth` / `errorWidth` / `borderWidth` / `size`, and a scheme.
+`styleFromGraph` reads one from a graph; `applyStyle(format, scheme,
+style, datasets)` writes it into any graph kind's format, clearing what
+the style leaves automatic and keeping colours, titles, ranges and the
+rest, so two graphs with one style export with the same fonts and widths.
+Applying is an explicit action in Settings › Figure style, one undoable
+edit (`FamilyWorkspace` `edit(..., "style")`). Styles live in this
+browser (`opendose-figure-styles`) and in the lab kit's `figureStyles`
+section; Preferences lists and deletes them.
+
 ## Coordinates
 
 Shapes and annotations are placed in Plotly "axis units": data values on

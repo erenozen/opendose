@@ -73,8 +73,13 @@ member. Its top level is `opendose_lab_kit` (the kit format version, now
 1), `exportedAt`, `software`, and the sections `templates` (as in a
 template file), `recipes` (as in a project's `recipes`), `plateLayouts`
 (`name`, `format` 96 or 384, `wells`, `description`), `equations` (the
-equation editor's "My equations"), `preferences` and `exportSettings`
-(the image export settings). Version rule: adding a section or an
+equation editor's "My equations"), `preferences`, `exportSettings`
+(the image export settings) and `figureStyles` (the house figure styles:
+`id`, `name`, `savedAt` and the optional `theme`, `font`, `frame`,
+`axisLineWidth`, `ticks`, `tickLen`, `lineWidth`, `errorWidth`,
+`borderWidth`, `symbolSize` in px and `scheme`; added in version 1 by the
+rule below, so earlier kits import with none). File › Export figure styles
+writes a kit holding only that section. Version rule: adding a section or an
 optional field keeps the version, since a reader ignores sections it does
 not know and treats a missing one as empty; a change an older reader would
 misread raises the version, and the reader gains a step that turns the

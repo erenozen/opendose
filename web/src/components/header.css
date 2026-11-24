@@ -192,6 +192,13 @@ header {
 .prefs-forget { align-self: flex-start; }
 /* Preferences › Lab kit (P-75) */
 .prefs-kit-actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.prefs-styles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.prefs-styles li {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--space-8);
+}
+.prefs-styles .prefs-note { grid-column: 1; margin: 0; }
+.prefs-styles .btn { grid-column: 2; grid-row: 1 / span 2; }
+.prefs-style-name { font-size: var(--text-body-s); color: var(--ink); }
 .prefs-confirm {
   display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8) var(--space-12);
   border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--page);

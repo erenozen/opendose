@@ -20,7 +20,7 @@ import type { Sheet } from "../project/types";
 import { analysisDef, tableDef } from "../sheets/registry";
 import { openPowerTool } from "../power/events";
 import { addProjectFiles } from "./addProject";
-import { downloadKit, openLabKitImport } from "./labKit";
+import { downloadKit, downloadStyles, openLabKitImport } from "./labKit";
 import { notify } from "../components/ui/Toast.store";
 import { openRatesTool } from "../rates/events";
 import { openFlowEvents } from "../sheets/assays/flow/eventsModel";
@@ -190,6 +190,17 @@ export function useCommandRegistry(): Command[] {
         } },
       { id: "kit-import", label: "Import lab kit…", group: "tools",
         keywords: "lab kit templates recipes plate layouts equations preferences settings new member computer restore",
+        run: () => pickKit() },
+      { id: "styles-export", label: "Export figure styles", group: "tools",
+        keywords: "house style figure style fonts line widths palette journal lab",
+        run: () => {
+          const n = downloadStyles();
+          notify(n ? `Downloaded ${n} house figure style${n === 1 ? "" : "s"}.`
+            : "No house figure style is saved in this browser yet: save one from a graph's Settings, Figure style.",
+          { tone: n ? "success" : "info" });
+        } },
+      { id: "styles-import", label: "Import figure styles…", group: "tools",
+        keywords: "house style figure style fonts line widths palette journal lab",
         run: () => pickKit() },
       { id: "prism-csv", label: "Convert Prism files to CSV…", group: "tools",
         keywords: "pzfx batch", run: () => requestShell("prism-csv") },

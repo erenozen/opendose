@@ -280,6 +280,13 @@ async function newTableDialog(s) {
 // Each scene: setup(s) builds the state; `full` shoots the full page
 // instead of the viewport. Names start with the surface they belong to.
 
+// House figure styles saved in the browser (P-109 scenes).
+const HOUSE_STYLES = [
+  { id: "style-a", name: "Lab style (Nature figures)", savedAt: 1790000000000, theme: "classic",
+    font: { family: "arial", size: 28 / 3 }, axisLineWidth: 4 / 3, ticks: "out", lineWidth: 2, errorWidth: 4 / 3,
+    scheme: "colorblind" },
+  { id: "style-b", name: "Posters", savedAt: 1790000000000, font: { family: "inter", size: 20 }, axisLineWidth: 3 },
+];
 const scenes = [
   // ---- first run
   // The landing of a first visit: the example with its shipped results,
@@ -2018,6 +2025,26 @@ const scenes = [
     await click(s, s.page.getByRole("button", { name: "Fit to a journal…" }));
     await s.page.getByRole("menu", { name: "Fit the page to a journal" }).waitFor();
     await settle(s, 600);
+  } },
+  // P-109: a saved house style chosen in Settings › Figure style
+  { name: "graphs-house-style", setup: async (s) => {
+    await example(s);
+    await s.page.evaluate((list) => localStorage.setItem("opendose-figure-styles", JSON.stringify(list)), HOUSE_STYLES);
+    await into(s, ".plot-card", "center");
+    await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }));
+    const pop = dialog(s, "Graph settings");
+    await pop.getByLabel("House style", { exact: true }).selectOption({ label: "Lab style (Nature figures)" });
+    await pop.getByRole("button", { name: "Apply", exact: true }).scrollIntoViewIfNeeded();
+    await settle(s, 400);
+  } },
+  // P-109: Preferences › House figure styles
+  { name: "shell-preferences-styles", setup: async (s) => {
+    await example(s, { live: false });
+    await s.page.evaluate((list) => localStorage.setItem("opendose-figure-styles", JSON.stringify(list)), HOUSE_STYLES);
+    await headerMenu(s, "View", "Preferences…");
+    const prefs = dialog(s, "Preferences");
+    await prefs.getByRole("button", { name: "Export figure styles" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(s, 400);
   } },
   { name: "graphs-layout-source", setup: async (s) => {
     // P-65: the layout's export group with Source data (.xlsx)

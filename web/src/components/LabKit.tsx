@@ -20,6 +20,7 @@ const SECTION_LABEL: Record<KitSection, (n: number) => string> = {
   equations: (n) => plural(n, "equation"),
   preferences: () => "Preferences",
   exportSettings: () => "Image export settings",
+  figureStyles: (n) => plural(n, "house figure style"),
 };
 const SECTION_NOTE: Partial<Record<KitSection, string>> = {
   preferences: "Replace this browser's, and apply to the open project as Preferences does",

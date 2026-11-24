@@ -492,7 +492,13 @@ function GraphCard({ graph, data, result, options }: {
           autoX={auto.x} autoY={auto.y} showX={kind?.showXTitle !== false}
           actions={dialogs.actions} formatted={!isDefaultFormat(format)}
           figure={<FigurePanel format={format} scheme={graph.settings.scheme}
-            onFormat={(f) => setFormat(f, undefined, "figure")} />}
+            onFormat={(f) => setFormat(f, undefined, "figure")}
+            datasets={datasetNames.length} graphName={graph.name}
+            onStyle={(f, scheme) => edit((g) => {
+              const { format: _old, ...rest } = g.settings;
+              void _old;
+              return { ...g, settings: { ...rest, scheme, ...(isDefaultFormat(f) ? {} : { format: f }) } };
+            }, "style")} />}
           options={Options ? (
             <Suspense fallback={null}>
               <Options graph={graph} table={table} options={opts} result={res} />

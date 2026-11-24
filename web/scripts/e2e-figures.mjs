@@ -2025,6 +2025,120 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await shot("rich-labels");
 }
 
+// --- a lab house style (P-109): a column graph formatted in Arial 7 pt
+// (28/3 px), axis lines and ticks 1 pt inward (4/3 px), error bars 1 pt,
+// colour-blind scheme, saved as "Lab style" from its Settings; applied to
+// a curve-fit (XY) graph and a grouped graph. The three exported SVGs set
+// every tick label and axis title in Arial at 28/3 px and stroke every
+// axis line 4/3 px wide. Applying is one edit: Undo puts the XY graph
+// back to Inter.
+{
+  const STYLE = join(tmp, "house-style.json");
+  const tbl = (names, k) => ({ type: "column", x: Array(4).fill(""), xTitle: "", xFormat: "numbers", xUnit: "",
+    yTitle: "", rowTitles: Array(4).fill(""), subcolumnFormat: "replicates", replicateLayout: "side_by_side",
+    datasets: names.map((n, i) => ({ name: n, rows: [[`${10 + i + k}`], [`${12 + i}`], [`${11 + i}`], [`${13 + i + k}`]] })) });
+  const PT = 96 / 72;
+  writeFileSync(STYLE, JSON.stringify({ version: 2, title: "House style",
+    prefs: { defaultTableType: "column", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    sheets: [
+      { id: "cd", kind: "data", name: "Cells", table: tbl(["WT", "KO"], 0) },
+      { id: "cg", kind: "graph", parentId: "cd", resultsId: null, graphType: "scatter", name: "Graph of Cells",
+        settings: { titles: { x: "", y: "Count" }, scheme: "colorblind",
+          column: { spread: "symmetric", caption: "below", summary: "auto" },
+          format: { font: { family: "arial", size: 7 * PT }, x: { lineWidth: PT, ticks: "in" },
+            y: { lineWidth: PT, ticks: "in" }, datasets: { 0: { errorWidth: PT }, 1: { errorWidth: PT } } } } },
+      ...fitFamily("hs", "Fit", {}),
+      { id: "gd", kind: "data", name: "Two factors", table: { type: "grouped", x: ["", ""], xTitle: "",
+        xFormat: "numbers", xUnit: "", yTitle: "Signal", rowTitles: ["Day 1", "Day 3"], subcolumnFormat: "replicates",
+        replicateLayout: "side_by_side", datasets: [{ name: "Vehicle", rows: [["20", "21"], ["23", "24"]] },
+          { name: "Drug", rows: [["26", "27"], ["29", "30"]] }] } },
+      { id: "gg", kind: "graph", parentId: "gd", resultsId: null, graphType: "grouped_interleaved",
+        name: "Graph of Two factors", settings: { titles: { x: "", y: "" }, scheme: "default" } },
+    ] }));
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', STYLE);
+  const open = async (name) => {
+    await page.getByRole("treeitem", { name, exact: true }).first().locator(":scope > .nav-row").click();
+    await page.waitForFunction((n) => document.querySelector(".plot-card .graph-name")?.textContent === n
+      && (document.querySelector(".plot-card .plot")?.data ?? []).length > 0, name, { timeout: 120000 });
+    await page.waitForTimeout(300);
+  };
+  await open("Graph of Cells");
+  let pop = await graphSettings();
+  await pop.getByLabel("New house style name").fill("Lab style");
+  await pop.getByRole("button", { name: "Save style" }).click();
+  const savedMsg = await page.locator(".toast .toast-message", { hasText: "house style" }).last().innerText()
+    .catch(() => "");
+  expect("P-109: the column graph's look is saved as a house style, and the toast says what it holds",
+    savedMsg === "Saved the house style “Lab style”: Arial 7 pt, axis lines 1 pt, error bars 1 pt, colorblind colours.",
+    savedMsg);
+  await closeSettings();
+  const look = () => page.evaluate(() => {
+    const l = document.querySelector(".plot-card .plot").layout;
+    return { family: l.font?.family ?? "", size: l.font?.size, xw: l.xaxis?.linewidth, yw: l.yaxis?.linewidth,
+      ticks: l.yaxis?.ticks };
+  });
+  const applyTo = async (name) => {
+    await open(name);
+    const p = await graphSettings();
+    const before = await look();
+    await p.getByLabel("House style", { exact: true }).selectOption({ label: "Lab style" });
+    await p.getByRole("button", { name: "Apply", exact: true }).click();
+    await closeSettings();
+    await page.waitForFunction(() => /^Arial/.test(document.querySelector(".plot-card .plot")?.layout?.font?.family ?? ""),
+      null, { timeout: 15000 }).catch(() => {});
+    return before;
+  };
+  const xyBefore = await applyTo("Graph of Fit");
+  const xyAfter = await look();
+  expect("P-109: applied to the XY graph: Arial 28/3 px, axis lines 4/3 px, ticks inward",
+    /^Arial/.test(xyAfter.family) && xyAfter.size === 7 * PT && xyAfter.xw === PT && xyAfter.yw === PT
+    && xyAfter.ticks === "inside" && !/^Arial/.test(xyBefore.family), `${JSON.stringify(xyBefore)} -> ${JSON.stringify(xyAfter)}`);
+  await page.locator("header").getByRole("button", { name: "Undo" }).click();
+  await page.waitForFunction(() => !/^Arial/.test(document.querySelector(".plot-card .plot")?.layout?.font?.family ?? ""),
+    null, { timeout: 15000 }).catch(() => {});
+  expect("P-109: one Undo puts the XY graph's own look back", (await look()).family === xyBefore.family,
+    (await look()).family);
+  await page.locator("header").getByRole("button", { name: "Redo" }).click();
+  await page.waitForFunction(() => /^Arial/.test(document.querySelector(".plot-card .plot")?.layout?.font?.family ?? ""),
+    null, { timeout: 15000 }).catch(() => {});
+  const svgOf = async () => {
+    const panel = page.locator(".plot-card .export-panel");
+    await panel.getByLabel("Export format").selectOption("svg");
+    const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }),
+      panel.getByRole("button", { name: "Download" }).click()]);
+    const f = join(tmp, `style-${Date.now()}.svg`);
+    await d.saveAs(f);
+    return page.evaluate((s) => {
+      const host = document.createElement("div");
+      host.innerHTML = s;
+      document.body.append(host);
+      const fonts = [...host.querySelectorAll(".xtick text, .ytick text, .xtitle, .ytitle")]
+        .filter((t) => t.textContent.trim()).map((t) => {
+          const cs = getComputedStyle(t);
+          return `${cs.fontFamily.split(",")[0].replace(/["']/g, "").trim()} ${Number(parseFloat(cs.fontSize).toFixed(3))}`;
+        });
+      const lines = [...host.querySelectorAll("path.xlines-above, path.ylines-above")]
+        .map((p) => Number(parseFloat(getComputedStyle(p).strokeWidth).toFixed(3)));
+      host.remove();
+      return { fonts: [...new Set(fonts)], lines: [...new Set(lines)] };
+    }, readFileSync(f, "utf8"));
+  };
+  const xySvg = await svgOf();
+  await applyTo("Graph of Two factors");
+  const groupedSvg = await svgOf();
+  await open("Graph of Cells");
+  const columnSvg = await svgOf();
+  // the base size (ticks) is the style's 28/3 px; the axis titles keep the
+  // size the graph kinds give them, alike on all three
+  const same = (s) => JSON.stringify(s) === JSON.stringify(columnSvg);
+  expect("P-109 acceptance: the column, XY and grouped SVGs share their fonts (Arial, 9.333 px ticks) and axis width (1.333 px)",
+    same(xySvg) && same(groupedSvg) && columnSvg.fonts.every((f) => f.startsWith("Arial "))
+    && columnSvg.fonts.includes(`Arial ${Number((7 * PT).toFixed(3))}`)
+    && JSON.stringify(columnSvg.lines) === JSON.stringify([Number(PT.toFixed(3))]),
+    JSON.stringify({ columnSvg, xySvg, groupedSvg }));
+  await shot("house-style");
+}
+
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
 if (fail.length || errors.length) {

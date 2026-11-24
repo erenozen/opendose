@@ -611,3 +611,32 @@ by one Undo. `scripts/e2e-tiff.mjs`: Nature, single column as TIFF is 1576
 px wide (89 mm at 450 dpi) with a DPI tag of 450; PLOS, full width is LZW
 (compression 5), 2250 px wide at 300 dpi, and Pillow decodes it to the
 PNG export's pixels exactly.
+
+## A lab house style (P-109, 2026-11-24)
+
+Settings › Figure style saves a graph's fonts, text sizes, axis line
+width and ticks, frame, data line, error-bar, border and marker widths,
+theme and colour scheme as a named house style, and applies a saved one
+to any graph of any kind as one undoable edit (`web/src/graph/figureStyle.ts`).
+Applying sets exactly what the style holds and clears what it leaves
+automatic; colours, titles, ranges and the rest stay. Styles are kept in
+the browser, listed and deleted (with Undo) in Preferences, exported and
+imported as a lab kit holding only them (File › Export figure styles,
+Import figure styles…), and travel in the lab kit as a new
+`figureStyles` section without a kit version change. Nothing restyles a
+graph by itself, and a new graph keeps the default look (ruling 10).
+
+`graph/__tests__/figureStyle.test.ts`: a style saved from a graph holds
+its fonts and widths but not its colours or title; applied to a column (3
+data sets), an XY (2) and a grouped (4) format, each gets Arial 28/3 px,
+axis lines 4/3 px inward, data lines 2 px and error bars 4/3 px on every
+data set, twice is the same as once, and the column's colour and title
+and the XY's range stay. `project/__tests__/labKit.test.ts`: a version 1
+kit from before the section imports unchanged with no styles, a kit
+without styles writes no section, damaged styles are skipped.
+`scripts/e2e-figures.mjs` (the acceptance test): a column graph in Arial
+7 pt with 1 pt inward axis lines is saved as "Lab style" and applied to a
+curve-fit graph and a grouped graph; one Undo puts the curve-fit graph
+back in Inter; the three SVG exports set their tick labels in Arial at
+9.333 px and their axis titles in Arial at the same size on all three (11
+px), and stroke every axis line 1.333 px wide.

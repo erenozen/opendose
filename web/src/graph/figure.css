@@ -12,8 +12,18 @@
   font-size: var(--text-body-s);
 }
 @media (pointer: coarse) {
-  .figure-row select { min-height: 44px; }
+  .figure-row select, .house-style input { min-height: 44px; }
 }
+/* House style (P-109): pick and apply, or name and save this graph's look. */
+.house-style { display: flex; flex-direction: column; gap: var(--space-6); }
+.house-style-label { flex: none; }
+.house-style form { margin: 0; }
+.house-style input {
+  flex: 1 1 auto; min-width: 0; padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--line-control); border-radius: var(--radius-control);
+  background: var(--inset); color: var(--ink); font: inherit; font-size: var(--text-body-s);
+}
+.house-style-note { margin: 0; color: var(--muted); font-size: var(--text-caption); }
 
 .cvd-check > summary {
   cursor: pointer;
