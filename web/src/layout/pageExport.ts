@@ -5,7 +5,8 @@ import { isDarkMode } from "../lib/palette";
 import { EXPORT_CHROME_DARK, EXPORT_CHROME_LIGHT } from "../lib/chrome";
 import type { LegendEntry, ResolvedLayout } from "../project/layout";
 import { pageDims, panelLetters, PX_PER_MM, readingOrder } from "../project/layout";
-import type { ExportFormat, GraphSheet, Project } from "../project/types";
+import type { ExportFormat, GraphSheet, LayoutItem, Project } from "../project/types";
+import type { Margins } from "./align";
 import { composePage, mmPx, type PagePanel } from "../export/compose";
 import {
   canvasToBlob, exportFigure, figureFontSizes, figureToSvg, svgToCanvas, toPaperColours,
@@ -54,6 +55,54 @@ export function pageSmallestPt(pageEl: HTMLElement, layout: ResolvedLayout): num
   return smallestFontPt(px);
 }
 
+type GraphItem = Extract<LayoutItem, { kind: "graph" }>;
+
+/** A graph panel's SVG as the page exports it, drawn at `size` (mm; the
+ *  item's own box by default). Null while the graph is not drawn. */
+async function panelSvg(pageEl: HTMLElement, it: GraphItem, project: Project, paper: boolean,
+  size: { w: number; h: number } = it): Promise<string | null> {
+  const graph = project.sheets.find((s) => s.id === it.graphId) as GraphSheet | undefined;
+  const host = plotOf(pageEl, it.id);
+  const gd = host ? await waitForPlot(host) : null;
+  if (!gd || !graph) return null;
+  const fig = exportFigure(gd, { transparent: true, paper, scheme: graph.settings.scheme });
+  if (it.hideLegend) fig.layout = { ...fig.layout, showlegend: false };
+  return figureToSvg(fig, mmPx(size.w), mmPx(size.h));
+}
+
+/** The plot area of a Plotly SVG (the union of its subplots' clip
+ *  rectangles), as margins in the px of a box `width` x `height` wide
+ *  that the SVG is scaled into (the page's nested panel). */
+export function plotAreaOf(svg: string, width: number, height: number): Margins | null {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const root = doc.documentElement;
+  const ow = Number.parseFloat(root.getAttribute("width") ?? "") || width;
+  const oh = Number.parseFloat(root.getAttribute("height") ?? "") || height;
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  // each subplot's data group: g.overplot > g.<subplot id>, clipped to its plot area
+  for (const g of root.querySelectorAll(".cartesianlayer .overplot > g[clip-path]")) {
+    const id = /url\(['"]?#([^'")]+)/.exec(g.getAttribute("clip-path") ?? "")?.[1];
+    const rect = id ? root.querySelector(`clipPath[id="${CSS.escape(id)}"] rect`) : null;
+    const at = /translate\(\s*([-\d.e]+)[ ,]+([-\d.e]+)/.exec(g.getAttribute("transform") ?? "");
+    if (!rect || !at) continue;
+    const x = Number(at[1]), y = Number(at[2]);
+    l = Math.min(l, x);
+    t = Math.min(t, y);
+    r = Math.max(r, x + Number(rect.getAttribute("width")));
+    b = Math.max(b, y + Number(rect.getAttribute("height")));
+  }
+  if (![l, t, r, b].every(Number.isFinite)) return null;
+  const sx = width / ow, sy = height / oh;
+  return { l: l * sx, t: t * sy, r: (ow - r) * sx, b: (oh - b) * sy };
+}
+
+/** A graph panel's plot-area margins in page px, exported at `size` (mm). */
+export async function panelPlotArea(pageEl: HTMLElement, it: GraphItem, project: Project,
+  size: { w: number; h: number }): Promise<Margins | null> {
+  const svg = await panelSvg(pageEl, it, project, false, size);
+  return svg === null ? null : plotAreaOf(svg, mmPx(size.w), mmPx(size.h));
+}
+
 export async function exportPage(pageEl: HTMLElement, layout: ResolvedLayout, project: Project,
   legend: LegendEntry[], o: PageExportOptions): Promise<Blob> {
   const dark = isDarkMode();
@@ -69,14 +118,8 @@ export async function exportPage(pageEl: HTMLElement, layout: ResolvedLayout, pr
   for (const it of readingOrder(layout.items)) {
     if (it.kind === "picture") panels.push({ item: it, svg: it.svg });
     if (it.kind !== "graph" || !it.graphId) continue;
-    const graph = project.sheets.find((s) => s.id === it.graphId) as GraphSheet | undefined;
-    const host = plotOf(pageEl, it.id);
-    const gd = host ? await waitForPlot(host) : null;
-    if (!gd || !graph) continue;
-    const fig = exportFigure(gd, { transparent: true, paper: dark && o.paper,
-      scheme: graph.settings.scheme });
-    if (it.hideLegend) fig.layout = { ...fig.layout, showlegend: false };
-    panels.push({ item: it, svg: await figureToSvg(fig, mmPx(it.w), mmPx(it.h)) });
+    const svg = await panelSvg(pageEl, it, project, dark && o.paper);
+    if (svg !== null) panels.push({ item: it, svg });
   }
 
   const page = composePage({

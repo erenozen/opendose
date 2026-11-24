@@ -673,3 +673,36 @@ as "Mass (g)" is drawn and one Undo restores "Weight (g)"; Escape leaves
 "KO" in the legend; the legend dragged from the top right to the lower
 left settles at x = y = 0.01, anchors left and bottom, and Format graph
 shows "bottom-left".
+
+## Align plot areas in layouts (P-110, 2026-11-24)
+
+Layout inspector › Align plot areas measures each graph panel's plot area
+in the SVG the page export draws for it (the union of its subplots' clip
+rectangles, `layout/pageExport.ts plotAreaOf`), then moves and narrows the
+graph boxes (`layout/align.ts`): graphs stacked in a column get the
+rightmost plot-area left edge and the leftmost right edge, graphs side by
+side in a row the lowest top and highest bottom, repeated until the edges
+agree within 0.05 px (margins change with the box). Each new box lies
+inside the old one, so nothing new overlaps or leaves the page; no graph
+sheet changes, so a graph exported on its own is as before. "Same Y range
+in each row" first sets each row's graphs' Y minimum and maximum to the
+union of their drawn ranges (linear or log 10 axes; a log 2, ln,
+probability or broken axis is left alone and the toast says so), its own
+undo step.
+
+`layout/__tests__/align.test.ts`: columns and rows from box overlaps
+(chains join; less than half the narrower width shared is not a column);
+on margins of 72 and 40 px left, 12 and 30 px right, the aligned boxes'
+plot edges coincide to 1e-9 px and stay inside the old boxes; rows likewise;
+the result does not depend on the panels' order; a group that would leave
+less than 24 px of plot keeps its boxes; the shared range is the union for
+linear and log axes and refused for mixed scales, category and reversed
+axes or a single graph. `scripts/e2e-export.mjs` (the acceptance test): a
+Bland-Altman plot numbered with four decimals over a column graph, both 90
+mm wide, and a 60 mm high column graph beside the 70 mm one: before, the
+stacked left plot edges are 146.69 and 116.69 px in the exported page SVG;
+after Align plot areas both are 146.69 px (within 0.1 px), as are the drawn
+axis lines (`path.ylines-above`, 146.19 px), the right edges (380.69 px)
+and the row's tops and bottoms (352.16 and 519.16 px); every box is inside
+its old one; the two graphs of the row share the Y range 0.598 to 11.637;
+two Undos give back the page exported before.

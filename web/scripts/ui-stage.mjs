@@ -2156,6 +2156,15 @@ const scenes = [
     await s.page.getByRole("textbox", { name: "Y axis title" }).waitFor();
     await settle(s, 400);
   } },
+  // P-110: the layout inspector's Align plot areas
+  { name: "graphs-layout-align", setup: async (s) => {
+    await fixture(s, "source-data.json");
+    await s.page.waitForFunction(() => document.querySelectorAll(".layout-graph .plot.js-plotly-plot").length === 2,
+      null, { timeout: 120000 });
+    await s.page.getByRole("button", { name: "Align plot areas" })
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(s, 1500);
+  } },
 
   // ---- guided flows
   { name: "guided-which-test", setup: async (s) => {
