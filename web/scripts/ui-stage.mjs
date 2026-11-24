@@ -898,6 +898,32 @@ const scenes = [
     await d.locator(".recipe-pairing").waitFor();
     await d.locator(".recipe-pairing").scrollIntoViewIfNeeded();
   } },
+  // P-113: a Gen5 kinetic export in the recipe dialog: the report names the
+  // temperature column and the OVRFLW readings
+  { name: "shell-import-recipe-kinetic", setup: async (s) => {
+    await example(s);
+    await click(s, s.page.getByRole("button", { name: "Import…", exact: true }));
+    await s.page.getByRole("tab", { name: "Recipes" }).click();
+    const d = dialog(s, "Import with a recipe");
+    await d.getByLabel("Export file to import").setInputFiles(join(FIXTURES, "plate-exports", "gen5-kinetic-96x60.txt"));
+    await d.locator(".recipe-option.checked", { hasText: "Recognise the file" }).waitFor();
+    await d.getByText("readings marked “OVRFLW”").scrollIntoViewIfNeeded();
+  } },
+  // P-114: a MARS table view (a well list) on the Columns step, grouped by
+  // a plate map template
+  { name: "shell-import-recipe-welllist", setup: async (s) => {
+    await example(s);
+    await click(s, s.page.getByRole("button", { name: "Import…", exact: true }));
+    await s.page.getByRole("tab", { name: "Recipes" }).click();
+    const d = dialog(s, "Import with a recipe");
+    await d.getByLabel("Export file to import").setInputFiles(join(FIXTURES, "plate-exports", "mars-table-view.csv"));
+    await d.locator(".recipe-option.checked", { hasText: "Recognise the file" }).waitFor();
+    await d.getByRole("tab", { name: "Columns" }).click();
+    await d.getByRole("checkbox", { name: /Group the wells with a plate map/ }).check();
+    await d.getByLabel("Plate layout template").selectOption({ label: "Concentrations across columns, compounds in rows" });
+    await d.getByRole("button", { name: "Apply template" }).click();
+    await d.locator(".recipe-platemap").scrollIntoViewIfNeeded();
+  } },
   // P-59: a Prism file's Info sheet ("Cell line = HeLa", notes) opened
   { name: "shell-info-from-prism", setup: async (s) => {
     await fixture(s, join(FIXTURES, "info.pzfx"));
@@ -2249,6 +2275,25 @@ const scenes = [
       await s.page.waitForTimeout(400);
     }
     await settle(s, 1500);
+  } },
+  // P-115: the plate wizard's map step with a pasted label grid read
+  { name: "guided-plate-layout-paste", setup: async (s) => {
+    await example(s);
+    const dlg = await newTableDialog(s);
+    await dlg.getByRole("radio", { name: "Start from an assay" }).check();
+    await dlg.getByRole("radio", { name: /^Plate reader → dose-response/ }).check();
+    await dlg.getByRole("button", { name: "Start assay" }).click();
+    const wiz = s.page.locator("dialog.assay-wizard");
+    await wiz.waitFor({ timeout: 30000 });
+    await wiz.getByRole("button", { name: "Next", exact: true }).click();
+    await wiz.getByRole("button", { name: "Paste a layout…" }).click();
+    const conc = [10, 3.33, 1.11, 0.37, 0.12, 0.041, 0.014, 0.0046, 0.0015];
+    const grid = "ABCDEFGH".split("").map((row, r) => Array.from({ length: 12 }, (_, c) => (c === 0 ? "Blank"
+      : c === 1 ? "DMSO" : c === 11 ? "Kill" : `${r < 4 ? "Drug A" : "Drug B"} ${conc[c - 2]} µM`)).join("\t")).join("\n");
+    await wiz.getByLabel("Layout to paste").fill(grid);
+    await wiz.getByRole("button", { name: "Read the layout" }).click();
+    await wiz.locator(".plate-layout-files [role=status]", { hasText: "Read the pasted layout" }).waitFor();
+    await settle(s, 600);
   } },
   // P-06 in an assay picker: the densitometry export as the AutoFilter
   // workbook, its filtered rows left out and reported

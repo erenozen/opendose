@@ -265,3 +265,49 @@ SHA-256 History shows for `web/e2e-fixtures/plate-reader.csv`
   Z′ 0.824 (numpy 0.82378). e2e-share: through the recipes with one
   template, the MARS list and the grid give the same data sets and counts
   and the same A3 reading (0.1256).
+
+## Plate layouts by paste, file and project (P-115), 2026-11-24
+
+- The plate map editor (plate wizard and the recipe dialog's plate map)
+  takes a layout three ways besides drawing it (`sheets/assays/plate/
+  layoutText.ts`, `LayoutFiles.tsx`): "Paste a layout…" reads a grid of
+  labels (8 × 12 or 16 × 24, row letters and column numbers optional:
+  Blank, Vehicle or DMSO, Positive or Kill, or a compound and its
+  concentration such as "Drug A 10" or "DrugA_0.1uM") or a well list
+  (Well, then Role, Compound or Condition, Concentration, Replicate);
+  "Open a layout file…" reads the same, OpenDose's own layout CSV, or a
+  Tecan D300e report; "Export layout" writes the map as a CSV well list
+  (Well, Role, Compound, Concentration (unit), Replicate), which reads back
+  to the identical map.
+- Tecan D300e: the report's "Tabular" sheet saved as CSV (D300e
+  Dispensing Software User Guide, appendix A "Reports", p.86 to 88: Plate
+  ID, Plate, Dispensed Well as A01, …, Well Contents, Single Fluid
+  Concentration, Units). The dispensed well is where the fluid is; the
+  first plate is read; wells with several fluids ("2 Fluids") are left out
+  and named, since a plate map holds one compound per well; controls are
+  marked by hand (the report names fluids, not roles). Not read: Echo
+  transfer lists (the vendor's report header is not public, and a transfer
+  gives volumes, not concentrations, without the source concentrations).
+- Said, never guessed: labels in two units are refused ("Convert them to
+  one unit first"); a unit that differs from the map's is named; a grid
+  that is not 8 × 12 or 16 × 24 is read from A1 and said; a 384-well layout
+  is refused on a 96-well plate; wells listed twice keep the first.
+  "Compound 1" reads as compound "Compound" at 1: the editor's note and the
+  read summary show it, and the well list keeps such names apart.
+- In the project: the editor's template list adds the plate maps the open
+  project already holds (each plate QC sheet's map, each plate's own map,
+  the plate map saved with an import recipe), so a layout travels with the
+  project file and its share links. A separate layout library inside the
+  project file was not added: it would be a data-model change this
+  feature was not approved for; layouts saved by name stay in the browser.
+- Unit (`plate/__tests__/layoutText.test.ts`): the example plate's layout
+  pasted as a labelled and as a bare label grid gives the map cell for
+  cell; export and re-import give the identical map and the identical file
+  (replicates, control scopes and a compound name with a comma and quotes
+  included); lists, labels, the D300e report (fixture with the guide's
+  first rows, 9.99000999 µM in A01) and the refusals.
+- e2e-assays (the acceptance test): a 96-well label grid pasted in the
+  plate wizard; every well's map entry matches its label; "Export layout"
+  downloads plate-layout-96-wells.csv; the map cleared and the file
+  opened: the identical map. The plate QC sheet's own map is listed as a
+  layout "in this project".

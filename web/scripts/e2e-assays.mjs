@@ -266,6 +266,56 @@ await wizard().waitFor({ state: "detached", timeout: 10000 });
     `${list.said} | ${list.rows.join(" | ")}`);
 }
 
+// --- P-115 plate layouts by paste and file. The plan's acceptance test:
+// paste a 96-well label grid, the map matches cell for cell; export it,
+// read the file back: identical. The plate QC sheet's own map is offered
+// as a layout "in this project".
+{
+  const conc = [10, 3.33333, 1.11111, 0.37037, 0.123457, 0.0411523, 0.0137174, 0.00457247, 0.00152416];
+  const label = (r, c) => (c === 1 ? "Blank" : c === 2 ? "Vehicle" : c === 12 ? "Positive"
+    : `${r < 2 ? "Drug X" : r < 5 ? "Drug Y" : "Drug Z"} ${conc[c - 3]}`);
+  const grid = ["\t" + Array.from({ length: 12 }, (_, c) => c + 1).join("\t"),
+    ..."ABCDEFGH".split("").map((row, r) => [row, ...Array.from({ length: 12 }, (_, c) => label(r, c + 1))].join("\t"))].join("\n");
+  const wellLabels = () => wizard().locator(".plate-grid .plate-well")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label").replace(/, (reading [^,]+|no reading)$/, "")));
+  await page.getByRole("button", { name: "Edit plate map…" }).click();
+  await wizard().waitFor();
+  const tpl = wizard().getByLabel("Plate layout template");
+  expect("P-115: the plate QC sheet's map is offered as a layout in this project",
+    (await tpl.locator("option").allInnerTexts()).some((t) => /^Plate QC of .+ \(in this project\)$/.test(t)),
+    (await tpl.locator("option").allInnerTexts()).join(" | "));
+  await wizard().getByRole("button", { name: "Paste a layout…" }).click();
+  await wizard().getByLabel("Layout to paste").fill(grid);
+  await wizard().getByRole("button", { name: "Read the layout" }).click();
+  const said = await wizard().locator(".plate-layout-files [role=status]").innerText();
+  expect("P-115: the pasted grid is read: 96 wells, 3 compounds",
+    said.startsWith("Read the pasted layout as a grid of labels: 96 wells: 8 blank, 8 vehicle, 8 positive control, "
+      + "72 compound wells (Drug X, Drug Y, Drug Z)."), said);
+  const pasted = await wellLabels();
+  const want = "ABCDEFGH".split("").flatMap((row, r) => Array.from({ length: 12 }, (_, c) => {
+    const l = label(r, c + 1);
+    const w = `${row}${c + 1}`;
+    return l === "Blank" ? `${w}: Blank` : l === "Vehicle" ? `${w}: Vehicle` : l === "Positive" ? `${w}: Kill / positive`
+      : `${w}: ${l.replace(/ ([\d.]+)$/, ", $1 µM")}`;
+  }));
+  expect("P-115: the map matches the pasted grid cell for cell", JSON.stringify(pasted) === JSON.stringify(want),
+    pasted.find((p, i) => p !== want[i]) ?? "");
+  const [download] = await Promise.all([page.waitForEvent("download"),
+    wizard().getByRole("button", { name: "Export layout" }).click()]);
+  const file = await download.path();
+  const csv = readFileSync(file, "utf8");
+  expect("P-115: the layout file is a CSV well list", csv.startsWith("Well,Role,Compound,Concentration (µM),Replicate\nA1,Blank,,,")
+    && download.suggestedFilename() === "plate-layout-96-wells.csv", csv.slice(0, 80));
+  await wizard().getByRole("button", { name: "Clear map" }).click();
+  await wizard().getByLabel("Layout file").setInputFiles({ name: "plate-layout-96-wells.csv", mimeType: "text/csv",
+    buffer: Buffer.from(csv) });
+  expect("P-115: export, re-import: the identical map", JSON.stringify(await wellLabels()) === JSON.stringify(pasted)
+    && (await wizard().locator(".plate-layout-files [role=status]").innerText())
+      .startsWith("Read “plate-layout-96-wells.csv” as a well list: 96 wells"));
+  await wizard().getByRole("button", { name: "Cancel" }).click();
+  await wizard().waitFor({ state: "detached", timeout: 10000 });
+}
+
 // --- standard curve / ELISA ---
 await startAssay("Standard curve / ELISA");
 await finishWizard();

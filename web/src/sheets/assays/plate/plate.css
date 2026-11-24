@@ -74,3 +74,8 @@
 }
 .plate-read-warnings h4 { margin: 0 0 var(--space-4); }
 .plate-read-warnings ul { margin: 0; padding-left: 18px; }
+/* Layouts in and out (LayoutFiles.tsx). */
+.plate-layout-files { display: flex; flex-direction: column; gap: var(--space-8); }
+.plate-layout-files > .field-note { margin: 0; }
+.plate-layout-paste { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); }
+.plate-layout-paste .ui-field { align-self: stretch; }

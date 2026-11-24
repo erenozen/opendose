@@ -253,6 +253,8 @@ export interface PlateTemplate {
   unit?: string;
   /** Saved by the user in this browser (can be deleted). */
   saved?: boolean;
+  /** Read from the open project (templates.ts projectTemplates). */
+  project?: boolean;
 }
 
 const all = (rows: string, c0: number, c1: number): Rect => ({
