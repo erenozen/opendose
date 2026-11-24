@@ -912,6 +912,95 @@ const sendInto = async (source, table) => {
     && await appears(page.getByRole("treeitem", { name: "Graph of Screen: Cpd B", exact: true })));
 }
 
+// --- P-79 merge tables on an ID and append rows. The plan's acceptance
+// test: scores for 20 mice and a metadata table of 19: a left join gives
+// 20 rows, one with blank metadata, and the report names that ID. The
+// tables and the expected merge are engine/tests/reference/merge_tables.py
+// (pandas.merge; joinTables.test.ts checks every case against it). Then: a
+// repeated ID in the metadata stops the merge, naming the ID and rows; the
+// merged table follows an edit to the metadata; rows of a second week
+// append under the same columns.
+{
+  const mref = JSON.parse(readFileSync(join(here, "..", "..", "engine", "tests", "reference", "merge_tables.json"), "utf8"));
+  const left = mref.joins.find((x) => x.id === "left-20-19").expected;
+  await page.setInputFiles(OPEN_INPUT, join(FIX, "stage", "merge-mice.json"));
+  const nav = (name) => page.getByRole("treeitem", { name, exact: true }).first().locator(":scope > .nav-row");
+  await page.getByRole("treeitem", { name: "Scores", exact: true }).first().waitFor({ timeout: 30000 });
+  await nav("Scores").click();
+  const openMerge = async () => {
+    await page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Merge with…" }).click();
+    const d = page.getByRole("dialog", { name: "Merge “Scores” with another table" });
+    await d.waitFor({ timeout: 10000 });
+    return d;
+  };
+  let md = await openMerge();
+  expect("P-79: Metadata is offered first, joined on Mouse", await md.getByLabel("Table to merge in").inputValue() !== ""
+    && await md.getByLabel("ID column of “Scores”").inputValue() === "Mouse"
+    && await md.getByLabel("ID column of “Metadata”").inputValue() === "Mouse");
+  const preview = (await md.getByRole("region", { name: "What the merge makes" }).innerText()).replace(/\s+/g, " ");
+  expect("P-79: before anything is made, the dialog says 19 of 20 matched and names M14",
+    preview.includes("19 of 20 rows of “Scores” matched an ID in “Metadata”; 1 did not")
+    && preview.includes("Not found in “Metadata”: M14 (row 14).") && preview.includes("In “Metadata” but in no row of “Scores”: M21 (row 20)."),
+    preview);
+  await md.getByRole("button", { name: "Create merged table" }).click();
+  await md.waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("treeitem", { name: "Scores merged (linked)", exact: true }).first().waitFor({ timeout: 10000 });
+  const cell = (label) => page.locator(`.data-table input[aria-label="${label}"]`).inputValue();
+  await page.waitForSelector('.data-table table[data-rows="20"]', { timeout: 15000 }).catch(() => {});
+  const merged = [];
+  for (let r = 1; r <= 20; r++) merged.push([await cell(`Mouse, row ${r}`), await cell(`Score, row ${r}`), await cell(`Sex, row ${r}`), await cell(`Weight, row ${r}`)]);
+  expect("P-79: the linked table holds the 20 rows pandas.merge gives, M14's metadata blank",
+    JSON.stringify(merged) === JSON.stringify(left.rows) && merged[13][2] === "" && merged[13][3] === "",
+    JSON.stringify(merged.slice(12, 15)));
+  await nav("Merge of Scores").click();
+  const report = page.locator(".pane-results .mv-results");
+  await report.getByText("Not found in “Metadata”:").first().waitFor({ timeout: 30000 });
+  const reportText = (await report.innerText()).replace(/\s+/g, " ");
+  expect("P-79: the results sheet reports the merge and names the unmatched ID",
+    reportText.includes("Not found in “Metadata”: M14 (row 14).") && /Matched in “Metadata” 19/.test(reportText), reportText.slice(0, 400));
+  // a repeated ID in the metadata stops the merge with the ID and its rows
+  await nav("Metadata").click();
+  const m5 = page.locator('.data-table input[aria-label="Mouse, row 5"]');
+  await m5.click();
+  await m5.fill("M04");
+  await m5.press("Enter");
+  await nav("Merge of Scores").click();
+  const stop = page.locator(".pane-results .results-error");
+  const stopped = await appears(stop.filter({ hasText: "“M04” is on rows 4 and 5" }), 30000);
+  expect("P-79: a repeated ID in Metadata stops the merge, naming the ID and the rows",
+    stopped, stopped ? "" : await stop.allInnerTexts().then((x) => x.join(" | ")));
+  await page.locator("header").getByRole("button", { name: "Undo", exact: true }).click();
+  await report.getByText("Not found in “Metadata”:").first().waitFor({ timeout: 30000 });
+  // the merged table follows an edit to the metadata
+  await nav("Metadata").click();
+  const sex1 = page.locator('.data-table input[aria-label="Sex, row 1"]');
+  await sex1.click();
+  await sex1.fill("M");
+  await sex1.press("Enter");
+  await nav("Scores merged (linked)").click();
+  const followed = await page.waitForFunction(() => document.querySelector('.data-table input[aria-label="Sex, row 1"]')?.value === "M",
+    null, { timeout: 30000 }).then(() => true, () => false);
+  expect("P-79: the merged table follows an edit to the metadata", followed, await cell("Sex, row 1").catch(() => ""));
+  // append the second week's rows under the same columns, naming each table
+  await nav("Scores").click();
+  md = await openMerge();
+  await md.getByRole("radio", { name: /Append rows/ }).check();
+  await md.getByRole("checkbox", { name: "Scores week 2" }).check();
+  await md.getByLabel("Column naming each row’s table").fill("Week");
+  const apText = (await md.getByRole("region", { name: "What the merge makes" }).innerText()).replace(/\s+/g, " ");
+  expect("P-79: append previews 25 rows, Scores then Scores week 2", apText.includes("25 rows: those of “Scores”, “Scores week 2”, in that order."), apText);
+  await md.getByLabel("Name of the merged table").fill("Both weeks");
+  await md.getByRole("button", { name: "Create merged table" }).click();
+  await md.waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("treeitem", { name: "Both weeks (linked)", exact: true }).first().waitFor({ timeout: 10000 });
+  await page.waitForSelector('.data-table table[data-rows="25"]', { timeout: 15000 }).catch(() => {});
+  expect("P-79: the appended table has 25 rows, the last from week 2 and named so",
+    await page.locator('.data-table table[data-rows="25"]').count() === 1
+    && await cell("Week, row 25") === "Scores week 2" && await cell("Week, row 1") === "Scores"
+    && await cell("Mouse, row 21") === "M01", `${await cell("Week, row 25").catch(() => "")}`);
+}
+
 // --- a file Open cannot read: the error names what it opens
 {
   await dropFiles([join(FIX, "encodings", "make_fixtures.py")]);

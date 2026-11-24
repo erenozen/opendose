@@ -1226,3 +1226,18 @@ const longData = (name, names, rows, categorical) => data(name, {
   const hg = graph(hand, hr, "xy", "Graph of Cpd C by hand");
   write("split-screen.json", project("Compound screen", [screen, sr, sg, hand, hr, hg], { selected: screen.id }));
 }
+
+// merge-mice.json (P-79): scores of 20 mice and a metadata table of 19
+// of them plus one more (engine/tests/reference/merge_tables.py, the
+// plan's acceptance case), and a second week of scores to append
+{
+  n = 0;
+  const ref = JSON.parse(readFileSync(join(here, "..", "..", "..", "engine", "tests", "reference", "merge_tables.json"), "utf8"));
+  const c = ref.joins.find((x) => x.id === "left-20-19");
+  const asRows = (cols) => cols[Object.keys(cols)[0]].map((_, r) => Object.keys(cols).map((k) => cols[k][r]));
+  const scores = longData("Scores", Object.keys(c.first.columns), asRows(c.first.columns), ["Mouse"]);
+  const meta = longData("Metadata", Object.keys(c.other.columns), asRows(c.other.columns), ["Mouse", "Sex"]);
+  const week2 = longData("Scores week 2", ["Mouse", "Score"],
+    c.first.columns.Mouse.slice(0, 5).map((m, i) => [m, (11 + i * 0.7).toFixed(1)]), ["Mouse"]);
+  write("merge-mice.json", project("Mouse study", [scores, meta, week2], { selected: scores.id }));
+}

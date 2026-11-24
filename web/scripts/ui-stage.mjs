@@ -1362,6 +1362,32 @@ const scenes = [
     await d.getByRole("button", { name: "Make 6 families" }).click();
     await d.getByRole("checkbox", { name: "Response · IC50" }).waitFor({ timeout: 240000 });
   } },
+  // P-79: merge with another table: the dialog's preview of a join (19 of
+  // 20 matched, the missing ID named), the merge's results sheet, and the
+  // dialog stopped by a repeated ID in the table merged in
+  { name: "grid-merge-dialog", setup: async (s) => {
+    await fixture(s, "merge-mice.json");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Merge with…" }).click();
+    await dialog(s, "Merge “Scores” with another table").getByText("Not found in “Metadata”:").waitFor();
+  } },
+  { name: "results-merge", setup: async (s) => {
+    await fixture(s, "merge-mice.json");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Merge with…" }).click();
+    await dialog(s, "Merge “Scores” with another table").getByRole("button", { name: "Create merged table" }).click();
+    await selectSheet(s, "Merge of Scores");
+    await s.page.locator(".pane-results .mv-results").getByText("Not found in “Metadata”:").waitFor({ timeout: 60000 });
+  } },
+  { name: "grid-merge-append", setup: async (s) => {
+    await fixture(s, "merge-mice.json");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Merge with…" }).click();
+    const d = dialog(s, "Merge “Scores” with another table");
+    await d.getByRole("radio", { name: /Append rows/ }).check();
+    await d.getByRole("checkbox", { name: "Metadata" }).check();
+    await d.getByText("Could not append “Metadata”").waitFor();
+  } },
   // P-68: leave a value out of one analysis (the dialog, filled in), and
   // the Exclusions block of the sensitivity results with them put back
   { name: "results-leave-out-dialog", setup: async (s) => {

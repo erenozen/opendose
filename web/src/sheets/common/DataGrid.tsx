@@ -59,6 +59,8 @@ import { lazy, Suspense } from "react";
 const ReshapeDialog = lazy(() => import("../../share/ReshapeDialog"));
 // Split a long table into families (P-77).
 const SplitDialog = lazy(() => import("../../share/SplitDialog"));
+// Merge with another table on an ID, or append rows (P-79).
+const MergeDialog = lazy(() => import("../../share/MergeDialog"));
 // Convert table to… another type or layout (project/convertType.ts).
 const ConvertTypeDialog = lazy(() => import("./ConvertTypeDialog"));
 const CONVERTIBLE: TableType[] = ["column", "grouped", "xy", "multivariable"];
@@ -93,7 +95,7 @@ type Dialog =
   | { kind: "convert" } | { kind: "reshape" } | { kind: "convertType" }
   | { kind: "formula"; dataset: number; isNew: boolean }
   | { kind: "excludeIds" } | { kind: "blind" } | { kind: "unblind" }
-  | { kind: "split" };
+  | { kind: "split" } | { kind: "merge" };
 
 /** Set (or, with formula null, remove) a column's formula; a calculated
  *  column's values are filled by app/useCalculatedSync. */
@@ -844,7 +846,9 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
               onSelect: () => setDialog({ kind: "reshape" }) },
               ...(t.type === "multivariable" ? [{ label: "Split into families…",
                 description: "One family per value of a column (compound, plate, donor)",
-                onSelect: () => setDialog({ kind: "split" }) }] : []),
+                onSelect: () => setDialog({ kind: "split" }) }, { label: "Merge with…",
+                description: "Add another table's columns by matching IDs, or append its rows",
+                onSelect: () => setDialog({ kind: "merge" }) }] : []),
               "sep",
               sheet.blinding
                 ? { label: "Unblind…", description: "Put the group names back, with the key",
@@ -1107,6 +1111,11 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
       {dialog?.kind === "split" && (
         <Suspense fallback={null}>
           <SplitDialog sheet={sheet} onClose={() => setDialog(null)} />
+        </Suspense>
+      )}
+      {dialog?.kind === "merge" && (
+        <Suspense fallback={null}>
+          <MergeDialog sheet={sheet} onClose={() => setDialog(null)} />
         </Suspense>
       )}
       {dialog?.kind === "convertType" && (

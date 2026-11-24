@@ -831,7 +831,7 @@ const DESCRIPTIVE = new Set([
   "descriptive", "normalize", "transform", "frequency_distribution", "row_means", "fraction_of_total",
   "fraction_of_total_table", "formula_transform", "transform_concentrations", "remove_baseline",
   "transpose", "prune_rows", "simulate_xy", "simulate_column", "simulate_contingency",
-  "multivar_descriptive", "pca", "mv_rearrange", "growth_transform", "summary_convert", "randomize",
+  "multivar_descriptive", "pca", "mv_rearrange", "mv_merge", "growth_transform", "summary_convert", "randomize",
   "power", "residuals_column", "superplot", "smooth_xy", "curve_ops",
 ]);
 

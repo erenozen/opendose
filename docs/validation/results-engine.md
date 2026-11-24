@@ -3834,3 +3834,33 @@ entered by hand; a split into copies of the family gives each compound's
 (`share/__tests__/split.test.ts`): the rule, every row in exactly one
 family, exclusions and their reasons travel, the source table unchanged,
 row order does not change what a family holds, one value, a blank column.
+
+### P-79 Merge tables on an ID and append rows
+
+No engine computation: a merge copies values. Reference
+(`engine/tests/reference/merge_tables.py`): pandas `merge`
+(`validate="many_to_one"`, `sort=False`) and `concat` on fixtures with
+duplicate, missing and differently typed keys; dplyr's `left_join` was
+not run (R is not installed). The app's stated rules are applied to the
+key columns before pandas sees them: IDs trimmed; a blank ID matches
+nothing; IDs compared as numbers when every ID of both columns is one
+(so "01" and 1 match), else as exact text (case counts); a clashing
+column is renamed "name (other table)". Cases: left join of 20 mice
+with 19 in the metadata (20 rows, M14 blank), the same as an inner join
+(19 rows), a repeated ID in the table merged in (pandas MergeError; the
+app stops with "“M05” is on rows 5 and 6"), blank IDs on both sides,
+"01" against 1, "07" against 7 when another ID is text (no match), IDs
+repeated in the first table (each copy gets the same values), a column
+name clash, and case. `engine/tests/test_merge_reference.py` re-runs
+pandas and checks the committed JSON; the web unit test
+(`project/__tests__/joinTables.test.ts`) checks every case's columns and
+rows against it, the report (matched 19, M14 not found, M21 not used),
+exclusions and their reasons carried, invariance to the other table's
+row order, append against `concat` (columns matched by name), and that
+stacking the families of a split (P-77) gives the table back. e2e
+(`e2e-import.mjs`, project `e2e-fixtures/stage/merge-mice.json`): the
+dialog names M14 before anything is made; the linked table's 20 rows
+equal pandas' cell for cell; the results sheet names M14; a repeated ID
+typed into the metadata stops the merge naming the ID and rows; the
+merged table follows an edit to the metadata; a second week appends
+under the same columns (25 rows) with a column naming each table.

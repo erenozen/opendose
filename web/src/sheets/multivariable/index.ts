@@ -27,6 +27,7 @@ import {
   type MixedGroupingOptions,
 } from "./mixedGrouping";
 import { DDF_NEW_SHEET } from "../common/ddf";
+import { mvMerge } from "./merge";
 import {
   ANALYSIS_MV_BINOMIAL, ANALYSIS_MV_NEGBIN, defaultBinomial, defaultNegBin, normalizeBinomial, normalizeNegBin,
   runBinomial, runNegBin, type BinomialOptions, type BinomialResult, type NegBinOptions, type NegBinResult,
@@ -460,6 +461,6 @@ export const multivariableTable: TableTypeDef = {
     + "variable. Set a column to categorical for text levels such as "
     + "\"male\" / \"female\". Row titles can hold subject IDs.",
   analyses: [mvDescriptive, mvCorrelation, mvRegression, mvAncova, mvLogistic, mvBinomial, mvPoisson, mvNegBin, mvOrdinal,
-    mvCox.analysis, mvPca, mvRearrange, mvMixedGrouping],
+    mvCox.analysis, mvPca, mvRearrange, mvMixedGrouping, mvMerge],
   graphs: [...mvGraphs, ...mvCox.graphs, mixedNestedGraph],
 };
