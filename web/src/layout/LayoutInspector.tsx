@@ -1,5 +1,8 @@
 import { useId, useState, type ReactNode } from "react";
-import { Button, NumberField } from "../components/ui";
+import { Button, Menu, NumberField } from "../components/ui";
+import {
+  choiceLabel, JOURNALS, JOURNALS_FETCHED, journalLetters, type Journal, type JournalColumn,
+} from "../export/journals";
 import { findSheet } from "../project/ops";
 import { DEFAULT_PAGE, MIN_ITEM_MM, PAGE_SIZES, pageDims, type ResolvedLayout } from "../project/layout";
 import type {
@@ -83,6 +86,23 @@ export default function LayoutInspector(p: InspectorProps) {
   const setLetters = (patch: Partial<PanelLetters>, key: string | null = null) =>
     p.edit((l) => ({ ...l, letters: { ...l.letters, ...patch } }), key);
   const dims = pageDims(page);
+  // A journal's page (P-108): its column width, its maximum height (or
+  // the page's own), and its panel-letter style where it states one. One
+  // edit, undone with Undo.
+  const fitJournal = (j: Journal, c: JournalColumn) => p.edit((l) => {
+    const height = j.maxHeightMm.value ?? pageDims(l.page).h;
+    const letters = journalLetters(j, l.letters);
+    return { ...l, page: { ...l.page, size: "custom", width: c.widthMm, height,
+      orientation: c.widthMm > height ? "landscape" : "portrait" },
+    ...(letters ? { letters } : {}) };
+  });
+  const journalItem = (j: Journal, c: JournalColumn) => {
+    const h = j.maxHeightMm.value;
+    const l = j.panelLetters.value;
+    return [`${c.widthMm} mm wide`, h !== null ? `${h} mm high` : "",
+      l ? `letters ${l.case === "lower" ? "a, b" : "A, B"} in ${l.sizePt} pt${l.bold ? " bold" : ""}` : ""]
+      .filter(Boolean).join(", ");
+  };
   const graphLabel = (g: GraphSheet) => {
     const parent = findSheet(project, g.parentId);
     return parent ? `${g.name} · ${parent.name}` : g.name;
@@ -226,6 +246,24 @@ export default function LayoutInspector(p: InspectorProps) {
                 onCommit={(v) => setPage({ height: v }, "page:h")} />
             </div>
           )}
+          <Menu>
+            <Menu.Trigger variant="secondary" size="sm" disabled={readOnly}>Fit to a journal…</Menu.Trigger>
+            <Menu.Content aria-label="Fit the page to a journal">
+              {JOURNALS.map((j) => (
+                <Menu.Group key={j.id} label={j.name}>
+                  {j.columns.map((c) => (
+                    <Menu.Item key={c.id} description={journalItem(j, c)}
+                      onSelect={() => fitJournal(j, c)}>
+                      {choiceLabel(j, c)}
+                    </Menu.Item>
+                  ))}
+                </Menu.Group>
+              ))}
+            </Menu.Content>
+          </Menu>
+          <p className="hint-block">
+            From each journal&apos;s author guidelines, read {JOURNALS_FETCHED}.
+          </p>
           <Segmented label="Orientation" value={page.orientation}
             options={[["portrait", "Portrait"], ["landscape", "Landscape"]]}
             onChange={(orientation) => setPage({ orientation })} />

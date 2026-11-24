@@ -1,10 +1,15 @@
-// "Figure" section of a graph's Settings panel: the theme (default or
-// classic) and the colour-vision check. The check reads the colours the
+// "Figure" section of a graph's Settings panel: a house style (P-109,
+// figureStyle.ts), the theme (default or classic), the P style and the
+// colour-vision check. The check reads the colours the
 // graph actually draws (from the Plotly div of the same card), so it
 // covers every graph kind, custom colours, transparency and SuperPlot
 // replicate colours alike.
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Button, notify } from "../components/ui";
 import type { SchemeId } from "../lib/palette";
+import {
+  applyStyle, describeStyle, loadStyles, onStylesChange, storeStyles, styleFromGraph,
+} from "./figureStyle";
 import { CVD_LABELS, cvdReport, type CvdRow } from "./cvd";
 import { drawnColors, type Drawn } from "./drawnColors";
 import { withField, type GraphFormat, type GraphTheme } from "./format";
@@ -16,14 +21,22 @@ interface Props {
   format: GraphFormat;
   onFormat: (f: GraphFormat) => void;
   scheme: SchemeId;
+  /** A house style (P-109): the format and scheme it gives, one edit. */
+  onStyle?: (f: GraphFormat, scheme: SchemeId) => void;
+  /** How many data sets the Format graph dialog lists (each gets the style's widths). */
+  datasets?: number;
+  /** The graph sheet's name, for the messages. */
+  graphName?: string;
 }
 
-export default function FigurePanel({ format, onFormat, scheme }: Props) {
+export default function FigurePanel({ format, onFormat, scheme, onStyle, datasets = 0, graphName }: Props) {
   const id = useId();
   const theme: GraphTheme = format.theme ?? "default";
   return (
     <div className="figure-section" role="group" aria-labelledby={`${id}-h`}>
       <span className="axis-titles-label" id={`${id}-h`}>Figure style</span>
+      {onStyle && <HouseStyle format={format} scheme={scheme} datasets={datasets}
+        graphName={graphName ?? "this graph"} onStyle={onStyle} />}
       <label className="figure-row">
         Theme
         <select value={theme} aria-label="Graph theme"
@@ -42,6 +55,63 @@ export default function FigurePanel({ format, onFormat, scheme }: Props) {
         </select>
       </label>
       <CvdCheck scheme={scheme} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------- house style
+
+/** Apply a saved house style to this graph, or save this graph's look as
+ *  one. Applying is one undoable edit and says so; nothing restyles a
+ *  graph on its own. */
+function HouseStyle({ format, scheme, datasets, graphName, onStyle }: {
+  format: GraphFormat; scheme: SchemeId; datasets: number; graphName: string;
+  onStyle: (f: GraphFormat, scheme: SchemeId) => void;
+}) {
+  const id = useId();
+  const [styles, setStyles] = useState(loadStyles);
+  useEffect(() => onStylesChange(() => setStyles(loadStyles())), []);
+  const [pick, setPick] = useState("");
+  const [name, setName] = useState("");
+  const chosen = styles.find((s) => s.id === pick) ?? null;
+  const apply = () => {
+    if (!chosen) return;
+    const out = applyStyle(format, scheme, chosen, datasets);
+    onStyle(out.format, out.scheme);
+    notify(`Applied the house style “${chosen.name}” to “${graphName}”. Undo puts the graph back.`,
+      { tone: "success" });
+  };
+  const save = () => {
+    const n = name.trim();
+    if (!n) return;
+    const style = styleFromGraph(n, format, scheme, datasets);
+    const old = styles.find((s) => s.name === n);
+    const next = old ? styles.map((s) => (s === old ? { ...style, id: old.id } : s)) : [...styles, style];
+    if (!storeStyles(next)) {
+      notify(`Could not save the house style “${n}”: this browser refused to store it. `
+        + "Free space in Preferences, then save it again.", { tone: "error" });
+      return;
+    }
+    setName("");
+    setPick(old ? old.id : style.id);
+    notify(`${old ? "Updated" : "Saved"} the house style “${n}”: ${describeStyle(style)}.`, { tone: "success" });
+  };
+  return (
+    <div className="house-style">
+      <div className="figure-row">
+        <label htmlFor={id} className="house-style-label">House style</label>
+        <select id={id} value={pick} onChange={(e) => setPick(e.target.value)}>
+          <option value="">{styles.length ? "Choose a style…" : "No saved styles yet"}</option>
+          {styles.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+        <Button size="sm" disabled={!chosen} onClick={apply}>Apply</Button>
+      </div>
+      {chosen && <p className="house-style-note">{describeStyle(chosen)}</p>}
+      <form className="figure-row" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <input aria-label="New house style name" value={name} placeholder="Name this graph's style"
+          autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        <Button size="sm" type="submit" disabled={!name.trim()}>Save style</Button>
+      </form>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { Button, FileButton, Popover, SwapLabel, notify, useLabelSwap } from "./
 import { downloadKit, openLabKitImport } from "../app/labKit";
 import StorageNote from "./StorageNote";
 import GroupColorPins from "./GroupColorPins";
+import FigureStylesPrefs from "./FigureStylesPrefs";
 
 /** Every keyboard binding in the app, by where it works. Keep in sync
  *  with useShortcuts, the navigator, the data grid, the layout canvas,
@@ -207,8 +208,9 @@ export default function PreferencesPopover({ open, onOpenChange, anchor }: {
           </label>
           <h3 className="prefs-subtitle">Lab kit</h3>
           <p className="prefs-note prefs-kit-note">
-            Your templates, import recipes, plate layouts, equations, preferences and image
-            export settings in one file, to set up another computer or a new lab member.
+            Your templates, import recipes, plate layouts, equations, house figure styles,
+            preferences and image export settings in one file, to set up another computer or a
+            new lab member.
           </p>
           <div className="prefs-kit-actions">
             <Button size="sm" onClick={() => { void exportKit(); }}>
@@ -219,6 +221,7 @@ export default function PreferencesPopover({ open, onOpenChange, anchor }: {
               Import lab kit…
             </FileButton>
           </div>
+          <FigureStylesPrefs onImport={() => onOpenChange(false)} />
           <h3 className="prefs-subtitle">Privacy on this computer</h3>
           <label className="field field-check">
             <input type="checkbox" checked={autosaveOn}

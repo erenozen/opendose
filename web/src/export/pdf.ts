@@ -44,6 +44,13 @@ function setFaces(svg: Element, used: Set<string>) {
     const own = [...t.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
     const text = own.map((n) => n.nodeValue ?? "").join("");
     const cs = getComputedStyle(t);
+    // svg2pdf reads a relative size (Plotly's super- and subscripts are
+    // "font-size:70%", shifted by dy in em) as 0: give it the px the
+    // browser computed
+    const px = parseFloat(cs.fontSize);
+    if (/%|em$/.test(t.style.getPropertyValue("font-size"))) t.style.setProperty("font-size", `${px}px`);
+    const dy = t.getAttribute("dy");
+    if (dy && /em$/.test(dy)) t.setAttribute("dy", String(parseFloat(dy) * px));
     const face = pdfFace(cs.fontFamily, cs.fontWeight, cs.fontStyle, text);
     if (face.family) {
       t.style.setProperty("font-family", face.family);

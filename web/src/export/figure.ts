@@ -15,12 +15,16 @@ import {
 } from "../lib/chrome";
 import { CSS_DPI } from "./settings";
 import { inlineWebFonts } from "./webFonts";
+import { applyTextRule, type TextRule } from "./journals";
 
 export interface ExportLook {
   transparent: boolean;
   /** Map dark-theme colours to the light (print) palette. */
   paper: boolean;
   scheme?: SchemeId;
+  /** A journal's font and text-size range (P-108), applied to the file
+   *  only; absent = the figure's own text. */
+  text?: TextRule;
 }
 
 export interface Figure {
@@ -32,6 +36,7 @@ type PlotDiv = HTMLElement & {
   data?: Plotly.Data[];
   layout?: Partial<Plotly.Layout>;
   _fullLayout?: Record<string, unknown>;
+  _fullData?: Record<string, unknown>[];
 };
 
 const TRANSPARENT = "rgba(0,0,0,0)";
@@ -121,6 +126,11 @@ export function exportFigure(gd: PlotDiv, look: ExportLook): Figure {
   if (look.transparent) {
     layout.paper_bgcolor = TRANSPARENT;
     layout.plot_bgcolor = TRANSPARENT;
+  }
+  if (look.text) {
+    const out = applyTextRule(data as never, layout as never, gd._fullLayout ?? {}, gd._fullData ?? [],
+      look.text);
+    return { data: out.data as Plotly.Data[], layout: out.layout as Partial<Plotly.Layout> };
   }
   return { data, layout };
 }

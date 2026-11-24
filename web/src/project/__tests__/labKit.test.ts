@@ -31,6 +31,8 @@ const kit: Omit<LabKit, "version"> = {
   equations: [{ ...newEquation(), id: "eq-1", name: "Decay", text: "Y = A*exp(-k*X)" }],
   preferences: { ...DEFAULT_PREFS, digits: 6, theme: "dark", report: { pStyle: "apa", hideNs: true, smd: "g", variance: "omega2", pFloor: "1e-4" } },
   exportSettings: { format: "tiff", width: 600, height: 450, dpi: 600, unit: "mm", transparent: false, paper: true, scaleText: false },
+  figureStyles: [{ id: "style-1", name: "Lab style", savedAt: 1790000000000, theme: "classic",
+    font: { family: "arial", size: 28 / 3 }, axisLineWidth: 4 / 3, lineWidth: 2, scheme: "colorblind" }],
 };
 
 test("a kit round trips to identical lists", () => {
@@ -56,8 +58,27 @@ test("the version rule: a newer kit is refused with what to do; a project file i
 test("unknown sections are ignored and missing ones are empty (no version change)", () => {
   const k = parseKit(JSON.stringify({ [KIT_MARKER]: 1, houseStyles: [{ name: "Lab" }], templates: [template] }));
   assert.equal(k.templates.length, 1);
-  assert.deepEqual([k.recipes, k.plateLayouts, k.equations, k.preferences, k.exportSettings], [[], [], [], null, null]);
+  assert.deepEqual([k.recipes, k.plateLayouts, k.equations, k.preferences, k.exportSettings, k.figureStyles],
+    [[], [], [], null, null, []]);
   assert.deepEqual(["templates", "recipes", "preferences"].map((s) => sectionCount(k, s as never)), [1, 0, 0]);
+});
+
+test("house figure styles (P-109) are a new section: a kit from before them imports unchanged", () => {
+  // a version 1 kit written before the section existed
+  const { figureStyles: _fs, ...old } = kit;
+  void _fs;
+  const before = JSON.stringify({ [KIT_MARKER]: 1, ...old }, null, 2);
+  const k = parseKit(before);
+  assert.deepEqual(k.figureStyles, []);
+  assert.equal(sectionCount(k, "figureStyles"), 0);
+  assert.deepEqual({ ...k, figureStyles: undefined, version: undefined },
+    { ...old, figureStyles: undefined, version: undefined });
+  // the version did not change, and a kit without styles writes no section
+  assert.equal(KIT_VERSION, 1);
+  assert.equal(serializeKit({ ...old, figureStyles: [] }), JSON.stringify({ [KIT_MARKER]: 1, ...old }, null, 2));
+  // damaged styles are skipped
+  const d = parseKit(JSON.stringify({ [KIT_MARKER]: 1, figureStyles: [{ name: "" }, 3, kit.figureStyles[0]] }));
+  assert.deepEqual(d.figureStyles, kit.figureStyles);
 });
 
 test("damaged entries are skipped, the rest imported", () => {

@@ -129,3 +129,15 @@
 @media (max-width: 420px) {
   .fmt-grid { grid-template-columns: 1fr; }
 }
+
+/* The marks toolbar of label fields (MarksToolbar.tsx, P-107). */
+.marks {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-8);
+  flex: 1 1 100%;
+}
+.marks-bar { display: flex; align-items: center; gap: var(--space-2); }
+.marks-bar .btn--icon { font-size: var(--text-body-s); font-weight: var(--weight-semibold); }
+.marks-bar sup, .marks-bar sub { font-size: var(--text-caption); line-height: 0; }
+.marks-i { font-style: italic; }
+.marks-hint { color: var(--muted); font-size: var(--text-caption); }
+.marks-name { color: var(--muted); font-size: var(--text-caption); }

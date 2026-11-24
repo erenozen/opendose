@@ -98,7 +98,7 @@ export default function AnnotationsDialog({ format, results, paperOnly, onApply,
             </div>
             <div className="fmt-grid">
               {a.kind === "text" && (
-                <TextField label="Text" multiline value={a.text}
+                <TextField label="Text" multiline marks value={a.text}
                   onChange={(v) => update(i, { text: v ?? "" })} />
               )}
               {!paperOnly && (

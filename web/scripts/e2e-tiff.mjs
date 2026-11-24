@@ -147,6 +147,79 @@ const guard = page.locator('.toast[data-tone="error"] .toast-message', { hasText
 await guard.waitFor({ timeout: 5000 });
 console.log("ok   oversize guard:", await guard.innerText());
 
+// --- journal presets (P-108). Nature, single column: the plan's
+// acceptance in TIFF (Nature itself asks for PDF, which e2e-export
+// checks): 89 mm at 450 dpi is floor(89 / 25.4 × 450) = 1576 px wide, the
+// DPI tag says 450, Deflate as before (Nature states no compression).
+// PLOS, full width: TIFF with LZW ("LZW compression is required"), 2250 px
+// at 300 dpi ("Width: 789 – 2250 pixels (at 300 dpi)"), decoded by Pillow
+// (libtiff's LZW, an independent decoder) and equal pixel for pixel to
+// the PNG export of the same graph at the same settings.
+const tiffTags = (b) => {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const at = v.getUint32(4, true);
+  const out = new Map();
+  for (let i = 0; i < v.getUint16(at, true); i++) {
+    const p = at + 2 + i * 12;
+    const type = v.getUint16(p + 2, true), n = v.getUint32(p + 4, true);
+    out.set(v.getUint16(p, true), type === 3 && n === 1 ? v.getUint16(p + 8, true) : v.getUint32(p + 8, true));
+  }
+  const res = out.get(282);
+  return { tags: out, dpi: v.getUint32(res, true) / v.getUint32(res + 4, true) };
+};
+const pick = async (label) => {
+  await panel.getByRole("button", { name: "Options" }).click();
+  await page.getByRole("dialog", { name: "Export options" }).getByLabel("Journal preset")
+    .selectOption({ label });
+  await page.keyboard.press("Escape");
+};
+const download2 = async (name) => {
+  const [d] = await Promise.all([page.waitForEvent("download", { timeout: 90000 }),
+    panel.getByRole("button", { name: /Download/ }).click()]);
+  const f = join(mkdtempSync(join(tmpdir(), "opendose-tiff-")), name ?? d.suggestedFilename());
+  await d.saveAs(f);
+  return f;
+};
+await panel.locator("input").nth(2).fill("150");
+await pick("Nature, single column");
+await panel.getByLabel("Export format").selectOption("tiff");
+const natHint = await panel.locator(".export-notes").innerText();
+const nat = tiffTags(readFileSync(await download2()));
+check("P-108 Nature, single column: TIFF 1576 px wide (89 mm at 450 dpi)", nat.tags.get(256), 1576);
+check("P-108 Nature, single column: the DPI tag says 450", nat.dpi, 450);
+check("P-108 Nature: Deflate (no compression stated)", nat.tags.get(259), deflateOff ? 1 : 8);
+const said = /Nature, single column: text ([\d.]+)(?: to ([\d.]+))? pt/.exec(natHint);
+const lo = Number(said?.[1]), hi = Number(said?.[2] ?? said?.[1]);
+check(`P-108 the panel says the text prints within 5 to 7 pt (${natHint.replace(/\s+/g, " ")})`,
+  !!said && lo >= 5 && hi <= 7 && lo <= hi, true);
+if (!deflateOff) {
+  await pick("PLOS, full width");
+  const plosFile = await download2("plos.tif");
+  const plos = tiffTags(readFileSync(plosFile));
+  check("P-108 PLOS: LZW (compression 5)", plos.tags.get(259), 5);
+  check("P-108 PLOS: 2250 px wide at 300 dpi", plos.tags.get(256), 2250);
+  check("P-108 PLOS: DPI tag 300", plos.dpi, 300);
+  await panel.getByLabel("Export format").selectOption("png");
+  const pngFile = await download2("plos.png");
+  const py = process.env.PYTHON ?? "python3";
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(py, ["-c", [
+    "import sys", "from PIL import Image", "import numpy as np",
+    "t = Image.open(sys.argv[1]); c = t.info.get('compression'); t.load()",
+    "p = Image.open(sys.argv[2]).convert('RGBA')",
+    "bg = Image.new('RGBA', p.size, (255, 255, 255, 255)); p = Image.alpha_composite(bg, p).convert('RGB')",
+    "a = np.asarray(t.convert('RGB')).astype(int); b = np.asarray(p).astype(int)",
+    "print(c, t.mode, t.size, round(t.info['dpi'][0]), a.shape == b.shape and int(np.abs(a - b).max()))",
+  ].join("\n"), plosFile, pngFile], { encoding: "utf8" });
+  if (r.status !== 0 && /No module named .(PIL|numpy)/.test(r.stderr)) {
+    console.log(`skip Pillow is not installed for ${py}: set PYTHON to an interpreter that has it`);
+  } else {
+    check("P-108 Pillow decodes the PLOS TIFF: LZW, RGB, its size, 300 dpi, pixels equal the PNG's (max difference 0)",
+      r.stdout.trim(), `tiff_lzw RGB (${plos.tags.get(256)}, ${plos.tags.get(257)}) 300 0`);
+  }
+}
+await pick("None: size and text as set here");
+
 console.log("file:", file, `(${(buf.length / 1024).toFixed(0)} KB)`);
 console.log("errors:", errors.length ? errors : "none");
 await page.screenshot({ path: join(here, "tiff-export.png") });

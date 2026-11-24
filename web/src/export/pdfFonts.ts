@@ -9,20 +9,21 @@
 // Both are registered under the names the SVG asks for, so the browser
 // measures the text svg2pdf anchors with the same advance widths the PDF
 // draws (Inter Variable is the page's web font; Arial resolves to Arial
-// or, where it is missing, to Liberation Sans). Other families (system,
-// serif, mono) and italics stay in the PDF's standard fonts, spelled in
-// WinAnsi; a label one of those cannot spell, or a classic label with a
-// character Liberation Sans lacks (⁺, ⁻), is set upright in Inter
-// instead of losing characters. Pure, except loadPdfFonts.
+// or, where it is missing, to Liberation Sans). Each family has upright and
+// italic faces, regular and bold (italics since P-107: an italic gene name
+// in a label). Other families (system, serif, mono) stay in the PDF's
+// standard fonts, spelled in WinAnsi; a label those cannot spell, or a
+// classic label with a character Liberation Sans lacks (⁺, ⁻), is set in
+// Inter instead of losing characters. Pure, except loadPdfFonts.
 
 import coverage from "./fonts/coverage.json" with { type: "json" };
 
 export const INTER = "Inter Variable";
 export const CLASSIC = "Arial";
 
-export type PdfFace =
-  | { family: typeof INTER | typeof CLASSIC; weight: 400 | 700; italic: false }
-  | { family: null; weight: 400 | 700; italic: boolean };
+export type PdfFace = {
+  family: typeof INTER | typeof CLASSIC | null; weight: 400 | 700; italic: boolean;
+};
 
 function parseRanges(s: string): [number, number][] {
   return s.split(",").map((r) => {
@@ -30,13 +31,16 @@ function parseRanges(s: string): [number, number][] {
     return [a, b ?? a];
   });
 }
-const COVER = { inter: parseRanges(coverage.inter), classic: parseRanges(coverage.classic) };
+const COVER = {
+  inter: parseRanges(coverage.inter), classic: parseRanges(coverage.classic),
+  interItalic: parseRanges(coverage.interItalic), classicItalic: parseRanges(coverage.classicItalic),
+};
 
 const has = (ranges: [number, number][], cp: number) => ranges.some(([a, b]) => cp >= a && cp <= b);
 
 /** Every character of `text` has a glyph in the font (spaces and line
  *  breaks always pass). */
-export function covers(font: "inter" | "classic", text: string): boolean {
+export function covers(font: keyof typeof COVER, text: string): boolean {
   for (const ch of text) {
     const cp = ch.codePointAt(0)!;
     if (cp === 0x0a || cp === 0x0d || cp === 0x09) continue;
@@ -67,15 +71,16 @@ export function pdfFace(fontFamily: string, fontWeight: string | number, fontSty
   const w = Number(fontWeight);
   const weight: 400 | 700 = (Number.isFinite(w) ? w >= 600 : fontWeight === "bold") ? 700 : 400;
   const italic = fontStyle === "italic" || fontStyle === "oblique";
-  const inter = { family: INTER, weight, italic: false } as const;
+  const inter = { family: INTER, weight, italic } as const;
   const own = first === "inter variable" || first === "inter" ? "inter"
     : first === "arial" || first === "helvetica" ? "classic" : null;
-  if (!italic && own === "inter" && covers("inter", text)) return inter;
-  if (!italic && own === "classic") {
-    if (covers("classic", text)) return { family: CLASSIC, weight, italic: false };
+  const interCovers = covers(italic ? "interItalic" : "inter", text);
+  if (own === "inter" && interCovers) return inter;
+  if (own === "classic") {
+    if (covers(italic ? "classicItalic" : "classic", text)) return { family: CLASSIC, weight, italic };
     return inter;
   }
-  if (winAnsiSafe(text) || !covers("inter", text)) return { family: null, weight, italic };
+  if (winAnsiSafe(text) || !interCovers) return { family: null, weight, italic };
   return inter;
 }
 
@@ -86,8 +91,8 @@ export interface PdfFontHost {
   internal: { getFont: (family: string, style: string) => { fontName: string } };
 }
 
-/** "family|weight" of a face pdfFace chose, for loadPdfFonts. */
-export const faceKey = (f: PdfFace) => `${f.family}|${f.weight}`;
+/** "family|weight|style" of a face pdfFace chose, for loadPdfFonts. */
+export const faceKey = (f: PdfFace) => `${f.family}|${f.weight}|${f.italic ? "italic" : "normal"}`;
 
 /** Register the embedded faces a document uses (faceKey values) with
  *  jsPDF; a registered face is embedded even when unused (about 4.7 KB
@@ -99,12 +104,20 @@ export async function loadPdfFonts(doc: PdfFontHost, used: ReadonlySet<string>):
   const files = ([
     [new URL("./fonts/Inter-Regular.ttf", import.meta.url).href, "Inter-Regular.ttf", INTER, "normal"],
     [new URL("./fonts/Inter-Bold.ttf", import.meta.url).href, "Inter-Bold.ttf", INTER, "bold"],
+    [new URL("./fonts/Inter-Italic.ttf", import.meta.url).href, "Inter-Italic.ttf", INTER, "italic"],
+    [new URL("./fonts/Inter-BoldItalic.ttf", import.meta.url).href, "Inter-BoldItalic.ttf", INTER,
+      "bolditalic"],
     [new URL("./fonts/OpenDoseSansClassic-Regular.ttf", import.meta.url).href,
       "OpenDoseSansClassic-Regular.ttf", CLASSIC, "normal"],
     [new URL("./fonts/OpenDoseSansClassic-Bold.ttf", import.meta.url).href,
       "OpenDoseSansClassic-Bold.ttf", CLASSIC, "bold"],
+    [new URL("./fonts/OpenDoseSansClassic-Italic.ttf", import.meta.url).href,
+      "OpenDoseSansClassic-Italic.ttf", CLASSIC, "italic"],
+    [new URL("./fonts/OpenDoseSansClassic-BoldItalic.ttf", import.meta.url).href,
+      "OpenDoseSansClassic-BoldItalic.ttf", CLASSIC, "bolditalic"],
   ] as [string, string, string, string][])
-    .filter(([, , family, style]) => used.has(`${family}|${style === "bold" ? 700 : 400}`));
+    .filter(([, , family, style]) => used.has(`${family}|${style.startsWith("bold") ? 700 : 400}|${
+      style.endsWith("italic") ? "italic" : "normal"}`));
   const bytes = await Promise.all(files.map(async ([url]) => {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`The PDF font ${url} did not load (${r.status}).`);

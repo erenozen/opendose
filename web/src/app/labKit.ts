@@ -5,6 +5,7 @@ import { APP_VERSION } from "../export/cite";
 import { saveBlob } from "../export/download";
 import { browserExportDefault, setBrowserExportDefault } from "../export/useExportSettings";
 import { savedEquations, saveEquation } from "../lib/userEquation";
+import { loadStyles, storeStyles } from "../graph/figureStyle";
 import {
   KIT_EXTENSION, mergeEntries, nextName, serializeKit, type KitSection, type LabKit,
 } from "../project/labKit";
@@ -41,7 +42,21 @@ export async function gatherKit(now = new Date()): Promise<Omit<LabKit, "version
     equations: savedEquations(),
     preferences: loadPrefs(),
     exportSettings: browserExportDefault(),
+    figureStyles: loadStyles(),
   };
+}
+
+/** Download a kit with only this browser's house figure styles (File ›
+ *  Export figure styles; any kit import reads it); how many it holds, 0
+ *  (and no file) when none is saved. */
+export function downloadStyles(now = new Date()): number {
+  const figureStyles = loadStyles();
+  if (!figureStyles.length) return 0;
+  const kit = { exportedAt: now.toISOString(), software: `OpenDose ${APP_VERSION}`, templates: [],
+    recipes: [], plateLayouts: [], equations: [], preferences: null, exportSettings: null, figureStyles };
+  saveBlob(new Blob([serializeKit(kit)], { type: "application/json" }),
+    `opendose-figure-styles-${now.toISOString().slice(0, 10)}${KIT_EXTENSION}`);
+  return figureStyles.length;
 }
 
 export function kitFileName(now = new Date()): string {
@@ -137,6 +152,16 @@ export async function importKit(kit: LabKit, sections: ReadonlySet<KitSection>,
   if (sections.has("preferences") && kit.preferences) {
     setPrefs(kit.preferences);
     out.added.preferences = 1;
+  }
+  if (sections.has("figureStyles") && kit.figureStyles.length) {
+    const have = loadStyles();
+    const m = mergeEntries(have, kit.figureStyles, {
+      key: (s) => s.name,
+      rekey: (s, taken) => ({ ...s, name: nextName(s.name, taken), id: `${s.id}-${Date.now().toString(36)}` }),
+      content: (s) => ({ ...s, id: "", savedAt: 0 }),
+    });
+    note("figureStyles", m);
+    if (m.added && !storeStyles(m.list)) out.failed += m.added;
   }
   if (sections.has("exportSettings") && kit.exportSettings) {
     if (setBrowserExportDefault(kit.exportSettings)) out.added.exportSettings = 1;

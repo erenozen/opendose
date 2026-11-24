@@ -107,7 +107,7 @@ function AxisEditor({ which, value: a, unit, onChange, categorical, zeroBreak, t
   return (
     <>
       <Section title="Title and visibility">
-        <TextField label="Axis title" value={title} placeholder={titlePlaceholder}
+        <TextField label="Axis title" marks value={title} placeholder={titlePlaceholder}
           onChange={(v) => onTitle(v ?? "")} />
         <SizeField label="Title size" unit={unit} value={a.titleSize}
           onChange={(v) => set({ titleSize: v })} />

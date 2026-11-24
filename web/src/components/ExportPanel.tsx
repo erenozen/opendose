@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useProject } from "../app/context";
 import { useBatchExport } from "../export/BatchExport";
 import { canCopySvg, copyGraphImage } from "../export/clipboard";
 import { saveBlob } from "../export/download";
-import { graphBlob, graphPngBlob, graphSmallestPt, graphSvg } from "../export/graph";
+import { graphBlob, graphPngBlob, graphSvg, graphTextPt, type JournalExport } from "../export/graph";
+import {
+  choiceLabel, findJournal, JOURNALS, JOURNALS_FETCHED, journalPrefs, journalSummary,
+  readJournalChoice, textRule, writeJournalChoice, type JournalChoice,
+} from "../export/journals";
 import { PPTX_EDIT_HINT } from "../export/officeText";
 import { openPptxExport } from "../share/events";
 import {
@@ -16,7 +20,7 @@ import { useExportSettings } from "../export/useExportSettings";
 import { DENSE_POINTS, hasWebglTraces } from "../graph/dense";
 import type { SchemeId } from "../lib/palette";
 import type { ExportFormat, ExportPrefs } from "../project/types";
-import { Button, notify, NumberField, SwapLabel, useLabelSwap } from "./ui";
+import { Button, Field, notify, Num, NumberField, SwapLabel, useLabelSwap } from "./ui";
 import Popover from "./ui/Popover";
 import { belowStickyHeader } from "./ui/Popover.anchor";
 
@@ -52,7 +56,17 @@ export default function ExportPanel({
   const [note, setNote] = useState("");
   const [open, setOpen] = useState(false);
   const [onePdf, setOnePdf] = useState(true);
-  const [minPt, setMinPt] = useState<number | null>(null);
+  const [textPt, setTextPt] = useState<{ min: number | null; max: number | null }>(
+    { min: null, max: null });
+  const minPt = textPt.min;
+  // A journal preset (P-108): kept per browser; it sets the size, format
+  // and resolution when picked, and the text and TIFF compression of
+  // every export while it stays picked.
+  const [journal, setJournal] = useState<JournalChoice | null>(() => readJournalChoice());
+  const journalId = useId();
+  const jc = findJournal(journal);
+  const jx: JournalExport | undefined = jc
+    ? { text: textRule(jc.journal), tiff: jc.journal.tiffCompression.value ?? undefined } : undefined;
   const panelRef = useRef<HTMLDivElement>(null);
   const batch = useBatchExport();
   const downloaded = useLabelSwap();
@@ -82,12 +96,27 @@ export default function ExportPanel({
     ?.querySelector<HTMLElement>(".plot.js-plotly-plot")
     ?? document.querySelector<HTMLElement>(".plot.js-plotly-plot"));
 
-  // Font floor: smallest text at the exported size.
+  // Font floor: smallest (and largest) text at the exported size.
   const { width: ew, height: eh, scaleText } = eff;
+  const jKey = journal ? `${journal.journal}:${journal.column}` : "";
   useEffect(() => {
     const gd = target();
-    setMinPt(gd ? graphSmallestPt(gd, { ...s, width: ew, height: eh, scaleText }) : null);
-  }, [ew, eh, scaleText, open, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+    setTextPt(gd ? graphTextPt(gd, { ...s, width: ew, height: eh, scaleText }, jx)
+      : { min: null, max: null });
+  }, [ew, eh, scaleText, open, busy, jKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickJournal = (value: string) => {
+    const [id, column] = value.split(":");
+    const next = value ? { journal: id, column } : null;
+    const found = findJournal(next);
+    setJournal(found ? next : null);
+    writeJournalChoice(found ? next : null);
+    if (found) {
+      const n = journalPrefs(eff, found.journal, found.column);
+      setSettings(n);
+      resync(n);
+    }
+  };
 
   const file = (ext: string) => `${filename}.${ext}`;
   // Failures name the graph as the user named it (the sheet), not its file.
@@ -106,7 +135,7 @@ export default function ExportPanel({
     setSettings(eff);
     setBusy(true);
     try {
-      const blob = await graphBlob(gd, eff, scheme);
+      const blob = await graphBlob(gd, eff, scheme, jx);
       const name = file(EXTENSIONS[eff.format]);
       saveBlob(blob, name);
       downloaded.flash(`Downloaded “${name}”.`);
@@ -134,8 +163,8 @@ export default function ExportPanel({
       return;
     }
     const svg = canCopySvg();
-    const outcome = await copyGraphImage(() => graphPngBlob(gd, png, scheme),
-      () => graphSvg(gd, { ...eff, format: "svg" }, scheme));
+    const outcome = await copyGraphImage(() => graphPngBlob(gd, png, scheme, jx),
+      () => graphSvg(gd, { ...eff, format: "svg" }, scheme, jx));
     if (outcome === "copied") {
       copied.flash(svg ? "Copied as PNG and SVG: paste into Word or PowerPoint."
         : "Copied as PNG: paste into Word or PowerPoint.");
@@ -144,7 +173,7 @@ export default function ExportPanel({
       // No image clipboard here (or permission refused): download instead.
       try {
         const name = file("png");
-        saveBlob(await graphPngBlob(gd, png, scheme), name);
+        saveBlob(await graphPngBlob(gd, png, scheme, jx), name);
         notify(`This browser cannot copy pictures, so “${name}” was downloaded instead.`,
           { tone: "info" });
       } catch {
@@ -162,7 +191,7 @@ export default function ExportPanel({
     const id = "export-all-graphs";
     notify(`Exporting ${ids.length} graph${ids.length === 1 ? "" : "s"}…`, { tone: "progress", id });
     const msg = await batch.run(ids, eff, `${fileStem(project.title, "opendose")}-graphs`,
-      eff.format === "pdf" && onePdf);
+      eff.format === "pdf" && onePdf, jx);
     notify(msg, { tone: /^Could not/.test(msg) ? "error" : "success", id });
   };
 
@@ -199,7 +228,32 @@ export default function ExportPanel({
               ))}
             </fieldset>
             <fieldset className="export-fieldset">
-              <legend>Journal figure width</legend>
+              <legend>Journal figure</legend>
+              <Field label="Journal preset" id={journalId}
+                description={jc ? `${journalSummary(jc.journal, jc.column)}.` : undefined}>
+                <select id={journalId} value={jKey} onChange={(e) => pickJournal(e.target.value)}>
+                  <option value="">None: size and text as set here</option>
+                  {JOURNALS.flatMap((j) => j.columns.map((c) => (
+                    <option key={`${j.id}:${c.id}`} value={`${j.id}:${c.id}`}>{choiceLabel(j, c)}</option>
+                  )))}
+                </select>
+              </Field>
+              <p className="hint-block">
+                {jc ? (
+                  <>
+                    Read from <a href={jc.column.source} target="_blank" rel="noreferrer">
+                    {jc.journal.name}&apos;s author guidelines</a> on <Num>{JOURNALS_FETCHED}</Num>; they change, so
+                    check them before you submit. The graph on screen stays as it is.
+                  </>
+                ) : (
+                  <>
+                    Sets the width, the format and resolution, and the text font and sizes of the file.
+                    Science, Cell Press and JBC are not listed: their guideline pages could not be
+                    read on <Num>{JOURNALS_FETCHED}</Num>.
+                  </>
+                )}
+              </p>
+              <span className="export-sub">Typical widths</span>
               <div className="export-presets">
                 {JOURNAL_PRESETS.map((p) => (
                   <Button key={p.id} size="sm" title={`Typical: ${p.note}`}
@@ -284,10 +338,11 @@ export default function ExportPanel({
               </p>
               <p>
                 EPS is not offered: modern journal systems and vector
-                editors accept PDF or SVG instead. In PDFs, the standard
-                fonts used cannot show every symbol, so a few (the minus
-                sign, Greek letters) are written as their closest
-                equivalent; use SVG when that matters.
+                editors accept PDF or SVG instead. PDFs embed Inter and an
+                Arial-compatible sans, so symbols come out as typed; text
+                in the system, serif or monospace fonts uses the PDF&apos;s
+                standard fonts, which spell a few symbols (the minus sign,
+                Greek letters) with their closest equivalent.
               </p>
             </details>
           </Popover.Content>
@@ -314,7 +369,13 @@ export default function ExportPanel({
             : `${px.w} × ${px.h} px, ${(px.w / eff.dpi).toFixed(1)} × ${(px.h / eff.dpi).toFixed(1)} in`}
         </span>
         <span className="status-slot" role="status">
-          {belowFontFloor(minPt) && (
+          {jc ? (
+            <span className="export-hint">
+              {choiceLabel(jc.journal, jc.column)}
+              {textPt.min !== null && textPt.max !== null
+                && `: text ${textPt.min === textPt.max ? textPt.min : `${textPt.min} to ${textPt.max}`} pt`}
+            </span>
+          ) : belowFontFloor(minPt) && (
             <span className="export-warn">
               Smallest text prints at {minPt} pt; journals usually want at least {FONT_FLOOR_PT} pt.
             </span>

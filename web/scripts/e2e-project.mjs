@@ -585,6 +585,10 @@ await ctx.close();
     localStorage.setItem("opendose-export", JSON.stringify({
       format: "tiff", width: 600, height: 450, dpi: 600, unit: "mm", transparent: false, paper: true, scaleText: false,
     }));
+    // a house figure style (P-109): the kit carries it as its figureStyles section
+    localStorage.setItem("opendose-figure-styles", JSON.stringify([{ id: "style-lab", name: "Lab style",
+      savedAt: 1790000000000, theme: "classic", font: { family: "arial", size: 28 / 3 }, axisLineWidth: 4 / 3,
+      scheme: "colorblind" }]));
   });
   await p.reload({ waitUntil: "domcontentloaded" });
   await p.locator(".shell").waitFor({ timeout: 60000 });
@@ -631,13 +635,14 @@ await ctx.close();
     return {
       templates, recipes: ls("opendose-import-recipes"), plateLayouts: ls("opendose-plate-layouts"),
       equations: ls("opendose.userEquations.v1")?.equations ?? null, prefs: ls("opendose-prefs"),
-      exportSettings: ls("opendose-export"),
+      exportSettings: ls("opendose-export"), figureStyles: ls("opendose-figure-styles"),
     };
   });
   const before = await lists();
   expect("P-75 the browser holds one of each before the export",
     before.templates?.length === 1 && before.recipes?.length === 1 && before.plateLayouts?.length === 1
-    && before.equations?.length === 1 && before.prefs?.digits === 6 && before.exportSettings?.dpi === 600,
+    && before.equations?.length === 1 && before.prefs?.digits === 6 && before.exportSettings?.dpi === 600
+    && before.figureStyles?.length === 1,
     JSON.stringify(before).slice(0, 300));
 
   pop = await prefs();
@@ -651,7 +656,8 @@ await ctx.close();
   expect("P-75 the kit file is versioned and holds every list",
     kit.opendose_lab_kit === 1 && /^opendose-lab-kit-\d{4}-\d\d-\d\d\.odkit\.json$/.test(download.suggestedFilename())
     && kit.templates.length === 1 && kit.recipes.length === 1 && kit.plateLayouts.length === 1
-    && kit.equations.length === 1 && kit.preferences.digits === 6 && kit.exportSettings.dpi === 600,
+    && kit.equations.length === 1 && kit.preferences.digits === 6 && kit.exportSettings.dpi === 600
+    && kit.figureStyles?.length === 1,
     download.suggestedFilename());
   expect("P-75 Export lab kit says it downloaded on the button",
     (await pop.locator('.prefs-kit-actions .btn-swap-label[data-shown="true"]').first().innerText()
@@ -684,13 +690,14 @@ await ctx.close();
   await kd.waitFor({ timeout: 15000 });
   const offered = (await kd.locator(".check-row").allInnerTexts()).map((t) => t.split("\n")[0].trim());
   expect("P-75 the import dialog offers each list with its count",
-    ["1 template", "1 import recipe", "1 plate layout", "1 equation", "Preferences", "Image export settings"]
+    ["1 template", "1 import recipe", "1 plate layout", "1 equation", "Preferences", "Image export settings",
+      "1 house figure style"]
       .every((x) => offered.includes(x)), offered.join(" | "));
   await kd.getByRole("button", { name: "Import" }).click();
   expect("P-75 the import says what came in",
-    await toast(p, /Imported the lab kit “lab\.odkit\.json”: 1 template, 1 import recipe, 1 plate layout, 1 equation, preferences, image export settings\./));
+    await toast(p, /Imported the lab kit “lab\.odkit\.json”: 1 template, 1 import recipe, 1 plate layout, 1 equation, preferences, image export settings, 1 house figure style\./));
   const after = await lists();
-  for (const k of ["templates", "recipes", "plateLayouts", "equations", "prefs", "exportSettings"]) {
+  for (const k of ["templates", "recipes", "plateLayouts", "equations", "prefs", "exportSettings", "figureStyles"]) {
     expect(`P-75 after the round trip: identical ${k}`, JSON.stringify(after[k]) === JSON.stringify(before[k]),
       `${JSON.stringify(after[k]).slice(0, 160)} vs ${JSON.stringify(before[k]).slice(0, 160)}`);
   }
@@ -701,7 +708,7 @@ await ctx.close();
   await toast(p, /Imported the lab kit .*not doubled/);
   const again = await lists();
   expect("P-75 a second import doubles nothing",
-    ["templates", "recipes", "plateLayouts", "equations"].every((k) => again[k]?.length === 1));
+    ["templates", "recipes", "plateLayouts", "equations", "figureStyles"].every((k) => again[k]?.length === 1));
   // the templates picker hands a kit to the kit dialog
   await fileMenu(p, "New data table…");
   await nd.getByRole("radio", { name: "From a template" }).check();

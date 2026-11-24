@@ -1,13 +1,16 @@
 // A lab kit file (P-75): what a lab sets up once in a browser, as one file
 // a new member (or another computer) imports: saved templates, import
-// recipes, plate layouts, "My equations", the preferences and the image
-// export settings. Pure: reading and writing the browser's stores is in
-// app/labKit.ts.
+// recipes, plate layouts, "My equations", the preferences, the image
+// export settings and the house figure styles (P-109). Pure: reading and
+// writing the browser's stores is in app/labKit.ts.
 //
 // Format (`*.odkit.json`):
 //   { "opendose_lab_kit": 1, "exportedAt": ISO date, "software": "...",
 //     "templates": [...], "recipes": [...], "plateLayouts": [...],
-//     "equations": [...], "preferences": {...}, "exportSettings": {...} }
+//     "equations": [...], "preferences": {...}, "exportSettings": {...},
+//     "figureStyles": [...] }
+// figureStyles was added in version 1 as a new section (the rule below):
+// kits made before it import as before, with no styles.
 // Version rule: the number after the marker is the kit format version
 // (KIT_VERSION). Adding a section or an optional field does not change
 // it: a reader ignores sections it does not know, and a section missing
@@ -17,6 +20,7 @@
 // still imports. A kit with a version above KIT_VERSION is refused with a
 // message to update OpenDose, never half read.
 import { sanitizeExport } from "../export/settings.ts";
+import { normalizeStyle, type FigureStyle } from "../graph/figureStyle.ts";
 import { normalizeEquation, type UserEquationDef } from "../lib/userEquation.ts";
 import { sanitizePrefs } from "./prefs.ts";
 import { normalizeRecipes, type ProjectRecipe } from "./recipes.ts";
@@ -40,10 +44,13 @@ export interface LabKit {
   equations: UserEquationDef[];
   preferences: Prefs | null;
   exportSettings: ExportPrefs | null;
+  figureStyles: FigureStyle[];
 }
 
-export type KitSection = "templates" | "recipes" | "plateLayouts" | "equations" | "preferences" | "exportSettings";
-export const KIT_SECTIONS: KitSection[] = ["templates", "recipes", "plateLayouts", "equations", "preferences", "exportSettings"];
+export type KitSection = "templates" | "recipes" | "plateLayouts" | "equations" | "preferences"
+  | "exportSettings" | "figureStyles";
+export const KIT_SECTIONS: KitSection[] = ["templates", "recipes", "plateLayouts", "equations", "preferences",
+  "exportSettings", "figureStyles"];
 
 /** Steps from kit version N to N + 1 (none yet: version 1 is the first). */
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {};
@@ -63,6 +70,7 @@ export function serializeKit(k: Omit<LabKit, "version">): string {
     equations: k.equations,
     ...(k.preferences ? { preferences: k.preferences } : {}),
     ...(k.exportSettings ? { exportSettings: k.exportSettings } : {}),
+    ...(k.figureStyles.length ? { figureStyles: k.figureStyles } : {}),
   }, null, 2);
 }
 
@@ -117,6 +125,7 @@ export function parseKit(text: string): LabKit {
     preferences: r.preferences && typeof r.preferences === "object" ? sanitizePrefs(r.preferences) : null,
     exportSettings: r.exportSettings && typeof r.exportSettings === "object"
       ? sanitizeExport(r.exportSettings) : null,
+    figureStyles: list(r.figureStyles).map(normalizeStyle).filter((s): s is FigureStyle => !!s),
   };
 }
 

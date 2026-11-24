@@ -132,7 +132,7 @@ export default function FormatGraphDialog({
           <Section title="Show">
             <CheckField label="Show on graph" checked={cur.show !== false}
               onChange={(v) => set({ show: v ? undefined : false })} />
-            <TextField label="Legend text" value={cur.legend} placeholder={names[sel]}
+            <TextField label="Legend text" marks value={cur.legend} placeholder={names[sel]}
               onChange={(v) => set({ legend: v })} />
           </Section>
 
@@ -286,7 +286,7 @@ export default function FormatGraphDialog({
           </Section>
           )}
           <Section title="Title and legend">
-            <TextField label="Graph title" value={draft.title} placeholder="None"
+            <TextField label="Graph title" marks value={draft.title} placeholder="None"
               onChange={(v) => setG("title", v)} />
             <SelectField label="Legend" value={legendF.show ?? "auto"}
               options={[["auto", "Automatic"], ["show", "Show"], ["hide", "Hide"]]}
