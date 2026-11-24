@@ -165,3 +165,64 @@ SHA-256 History shows for `web/e2e-fixtures/plate-reader.csv`
 (743dcd3c…a6ffea) equals `sha256sum` of the file; scipy `f_oneway` on
 `web/e2e-fixtures/blind-4groups.json` gives F = 7.809057, P = 0.00121029
 (3 and 20 df), the ANOVA before blinding and while blind.
+
+## Kinetic plate-reader tables (P-113), 2026-11-24
+
+- Recipe "Plate reader, kinetic table" (`share/recipes/kineticTable.ts`):
+  one row per read time, one column per well, to an XY table (X = the
+  read time in minutes, seconds or hours), one data set per well, or the
+  plate map's conditions with the wells as replicate subcolumns; with
+  "Concentration only" the samples are named by their concentration, which
+  the kinetic rates module reads as the substrate.
+- Layouts read, each from a published source (the fixtures are
+  constructed from them, not captured; `web/e2e-fixtures/plate-exports/
+  make_fixtures.py` writes them):
+  - Gen5 (BioTek / Agilent) well data table: "Kinetic read", A1, A2 …,
+    times "0:00:30 s" (Gen5 / Gen5 Secure User's Guide PN 5321001 rev D,
+    "Report Examples, Well Data Table", p.342). Gen5's text file export of
+    a kinetic read: "Time", "T° <read>" (temperature), A1 … H12, times
+    h:mm:ss with hours past 24, tab separated (File Export, p.358 to 361);
+    the header cells as in the public Gen5 sample exports of Benchling's
+    allotropy test data (agilent_gen5/testdata at commit 5bcc4c9, not
+    vendor-published), three of which were read during development:
+    96 wells × 13 reads, 24 wells × 311 reads, and a file of 3 kinetic
+    tables of 96 wells × 577 reads (the second and third offered under
+    "Kinetic table").
+  - SoftMax Pro "Kinetic Data Exported in Column Format": "Time",
+    "Temperature", A1 …, times h:mm:ss (SoftMax Pro 7.2 User Guide
+    5305581 A, appendix C).
+- Not read, for want of published cell text: Tecan Spark, i-control and
+  Magellan kinetic lists (the SparkControl IFU 30245640 v2.4 p.54 to 55,
+  i-control IFU 30018668 p.88 to 90 and Magellan IFU 30143531 p.66 to 67
+  name the orientation options, not the row and column headers; Magellan's
+  printed "Table (well data in rows)" has no well names), and BMG MARS
+  kinetic table views (PHERAstar MARS manual 0470F0027A p.34 shows column
+  headers such as "1 - 12 / 18 min 33 s" without saying how they read).
+  Gen5's own "Max V" / "Mean V" results matrix is not read: it sits below
+  the table, and no Gen5-computed value was available to compare with.
+- Reported, never dropped silently: temperature columns ("Temperature
+  (T° Read 1:405) is not imported."); text in a reading cell, counted per
+  mark with its wells and read as missing (Gen5's OVRFLW, MISSED, ?????,
+  Tecan's OVER: Gen5 User's Guide p.317 to 318, Tecan Knowledge Portal
+  401817-019); times that do not read as a time ("5:30" is minutes or
+  hours, so it is refused); wells named twice; columns that are not wells;
+  further kinetic tables in the file.
+- Unit (`share/__tests__/kineticTable.test.ts`): the Gen5 fixture (96 wells
+  × 60 reads, four decimals, 24 OVRFLW readings in column 2) reads as 96
+  data sets of 60 reads with the OVRFLW cells empty; grouped by the plate map (column 1
+  blank, columns 2 to 12 substrate 1600 µM halving to 1.5625 µM, rows A to
+  H replicates) it equals the same file split by hand into an XY table, and
+  the kinetic module's engine payloads of the two are identical; the
+  report-layout and SoftMax Pro fixtures; time formats; edge cases.
+- e2e-share (the acceptance test): the Gen5 fixture through the recipe,
+  the plate map drawn in the dialog, an XY table of 12 data sets (n = 480
+  per data set, 456 for 1600 µM, whose late reads overflowed); the kinetic
+  rates module's mean rate and SD per sample equal `reference.json`, which
+  numpy computes from the same numbers independently of the engine (per
+  well the steepest least-squares slope over 5 consecutive reads, the mean
+  no-enzyme slope over every read subtracted; a near tie of opposite
+  slopes is refused, so the reference never rests on rounding): every
+  sample's mean and SD at display precision, e.g. 1600 µM 0.1465, 100 µM
+  0.05756 and 1.5625 µM 0.002764 A405 per minute (8 wells each). The
+  engine's own kinetic_rates on the same numbers agrees with numpy to
+  1e-12 for all 11 samples.

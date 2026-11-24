@@ -8,14 +8,15 @@ import { findPlateGrid, plateNumber, ROW_LABELS } from "./plate.ts";
 import { parseText } from "./source.ts";
 import { incucyteRecipe } from "./incucyte.ts";
 import { labchartRecipe } from "./labchart.ts";
-import { multiReadRecipe } from "./multiRead.ts";
+import { multiReadRecipe, type PlateMapUse } from "./multiRead.ts";
+import { kineticTableRecipe } from "./kineticTable.ts";
 import { imagesRecipe } from "./multiFile.ts";
 import {
   makeStaging, type AggFn, type OutputType, type Role, type Staging,
 } from "./staging.ts";
 
 export type RecipeId = "flowjo" | "cellprofiler" | "qupath" | "plate" | "qpcr" | "tidy"
-  | "incucyte" | "labchart" | "multiread" | "images";
+  | "incucyte" | "labchart" | "multiread" | "images" | "kinetic";
 
 /** A setting a recipe reads before staging (LabChart's time unit and
  *  down-sampling, how the reads of a plate run are laid out). Values are
@@ -51,8 +52,8 @@ export interface Staged {
   name: string;
   notes: string[];
   /** Staging column of well names (A1 …) with the plate format, so a
-   *  plate map can set the groups (multiPlate.ts). */
-  wells?: { column: number; format: 96 | 384 };
+   *  plate map can set the groups (multiRead.ts, applyPlateMap). */
+  wells?: { column: number; format: 96 | 384 } & PlateMapUse;
   /** Column and grouped tables get a replicate map (experiment = the
    *  subject column) so SuperPlots and replicate-mean statistics work. */
   replicateMap?: boolean;
@@ -378,7 +379,7 @@ const tidy: Recipe = {
 };
 
 export const RECIPES: Recipe[] = [flowjo, cellprofiler, qupath, plate, qpcr,
-  incucyteRecipe, labchartRecipe, multiReadRecipe, imagesRecipe, tidy];
+  incucyteRecipe, labchartRecipe, multiReadRecipe, kineticTableRecipe, imagesRecipe, tidy];
 
 export function recipeById(id: RecipeId): Recipe {
   return RECIPES.find((r) => r.id === id)!;

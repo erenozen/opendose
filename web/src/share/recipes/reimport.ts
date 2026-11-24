@@ -27,7 +27,7 @@ export function runRecipe(matrix: string[][], spec: RecipeSpec): DataTableModel 
   const staged = recipe.stage(matrix, params);
   const base = { ...initialConfig(staged), params };
   const cfg = { ...configFromSpec(staged, base, spec), params };
-  const out = runPipeline(staged.staging, cfg, { wellColumn: staged.wells?.column, yTitle: staged.yTitle });
+  const out = runPipeline(staged.staging, cfg, { wells: staged.wells, yTitle: staged.yTitle });
   if (!out.result) throw new Error(out.error || "the recipe made no table from this file");
   return out.result.table;
 }
