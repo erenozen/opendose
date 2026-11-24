@@ -7,7 +7,7 @@
 // rewritten until React replaces it, and the observer then rewrites the
 // new text. Copy, Copy for Word and the CSV read the page, so they carry
 // the same separators. The default style rewrites nothing.
-import { useEffect, useSyncExternalStore, type RefObject } from "react";
+import { useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 import {
   getNumberStyle, isDefaultStyle, localizeText, subscribeNumberStyle, type NumberStyle,
 } from "../../lib/numberStyle";
@@ -26,7 +26,8 @@ const SKIP = "input, textarea, select, code, pre, kbd, samp, script, style, svg,
  *  while it is mounted; restores the text when the style goes back. */
 export function useLocalizedNumbers(ref: RefObject<HTMLElement | null>) {
   const style = useNumberStyle();
-  useEffect(() => {
+  // a layout effect: the first rewrite lands before the first paint
+  useLayoutEffect(() => {
     const root = ref.current;
     if (!root || isDefaultStyle(style)) return;
     // node -> [the text React wrote, the text shown]
