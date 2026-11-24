@@ -228,6 +228,44 @@ expect("the same grid without labels: 384 wells", /Read 1 plate of 384 wells/.te
 await wizard().getByRole("button", { name: "Cancel" }).click();
 await wizard().waitFor({ state: "detached", timeout: 10000 });
 
+// --- P-114 well-list plate exports. The plan's acceptance test: well-list
+// and grid exports of the same plate give identical Z′ (and identical
+// tables, unit suite wellList.test.ts). One endpoint plate written as a
+// labelled grid, as a BMG MARS table view (Well Row, Well Col, Content)
+// and as a LIMS list of two plates (Plate, Well as A01, Signal), from
+// e2e-fixtures/plate-exports/make_fixtures.py; Z′ (vehicle column 2, kill
+// column 12, the example map's controls) computed there with numpy.
+{
+  const PX = new URL("../e2e-fixtures/plate-exports/", import.meta.url);
+  const ref = JSON.parse(readFileSync(new URL("reference.json", PX), "utf8")).endpoint;
+  const z3 = (v) => String(Number(v.toPrecision(3)));
+  const qc = async (file) => {
+    await page.getByRole("button", { name: "Open setup wizard…" }).click();
+    await wizard().waitFor();
+    await wizard().getByLabel("Reader file").setInputFiles(new URL(file, PX).pathname);
+    await waitText("dialog.assay-wizard", "Read ", 15000);
+    const said = (await wizard().locator("[role=status]").allInnerTexts()).join(" ");
+    await nextStep(); await nextStep();
+    await waitText("dialog.assay-wizard .results-table", "Plate 1", 30000);
+    const rows = (await wizard().locator(".results-table tbody tr").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+    await wizard().getByRole("button", { name: "Cancel" }).click();
+    await wizard().waitFor({ state: "detached", timeout: 10000 });
+    return { said, rows };
+  };
+  const grid = await qc("plate-grid.txt");
+  const mars = await qc("mars-table-view.csv");
+  const list = await qc("well-list-2plates.csv");
+  expect("P-114: the grid export, Z′ as numpy computes it",
+    grid.rows.length === 1 && grid.rows[0].startsWith(`Plate 1 ${z3(ref.z_prime_plate1)} `), grid.rows.join(" | "));
+  expect("P-114: the MARS table view of the same plate: read as a well list, identical QC row",
+    mars.said.includes("Read 1 plate of 96 wells. Read from a well list: the “1” column of one plate.")
+    && JSON.stringify(mars.rows) === JSON.stringify(grid.rows), `${mars.said} | ${mars.rows.join(" | ")}`);
+  expect("P-114: the two-plate well list: plate 1 identical to the grid, plate 2 its own Z′",
+    list.said.includes("Read 2 plates of 96 wells. Read from a well list: the “Signal” column of 2 plates (plate 1, plate 2).")
+    && list.rows[0] === grid.rows[0] && list.rows[1].startsWith(`Plate 2 ${z3(ref.z_prime_plate2)} `),
+    `${list.said} | ${list.rows.join(" | ")}`);
+}
+
 // --- standard curve / ELISA ---
 await startAssay("Standard curve / ELISA");
 await finishWizard();

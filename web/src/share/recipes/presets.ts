@@ -6,7 +6,8 @@ import { findCqHeader, isUndeterminedCq } from "../../sheets/assays/qpcr/headers
 import { guessDelimiter, guessParts, type NamePattern } from "./pattern.ts";
 import { findPlateGrid, plateNumber, ROW_LABELS } from "./plate.ts";
 import { parseText } from "./source.ts";
-import { incucyteRecipe } from "./incucyte.ts";
+import { incucyteRecipe, wellId } from "./incucyte.ts";
+import { findWellList, wellListFormat, wellOfRow, type WellList } from "./wellList.ts";
 import { labchartRecipe } from "./labchart.ts";
 import { multiReadRecipe, type PlateMapUse } from "./multiRead.ts";
 import { kineticTableRecipe } from "./kineticTable.ts";
@@ -300,6 +301,8 @@ const plate: Recipe = {
     return {
       recipe: "plate", staging: st, pattern: null, aggregate: [], output: "column",
       name: "Plate", notes: [`${g.rows * g.cols}-well plate found at row ${g.top + 1}.`, ...g.warnings],
+      // a plate map groups the wells, as for a well list of the same plate
+      ...(g.format === 96 || g.format === 384 ? { wells: { column: 0, format: g.format, asSubject: true } } : {}),
     };
   },
 };
@@ -341,42 +344,76 @@ const tidy: Recipe = {
   id: "tidy",
   label: "Long (tidy) table",
   description: "Any table with one observation per row and explicit columns for group, "
-    + "replicate or subject, time and value.",
+    + "replicate or subject, time and value. A well column (A1 or A01, or a row and a column "
+    + "column) is recognised: a plate map then groups the wells, plate by plate.",
+  layouts: "Well lists: BMG MARS table view (Well Row, Well Col, Content) and any sheet with a Well "
+    + "column; see the import fidelity record for the exact layouts.",
   detect: (m) => {
-    const h = (m[0] ?? []).map(norm);
+    const wl = findWellList(m, 40);
+    const h = (m[wl?.header ?? 0] ?? []).map(norm);
     const hits = [GROUP_RE, SUBJECT_RE, TIME_RE, VALUE_RE].filter((re) => h.some((c) => re.test(c))).length;
-    return h.length >= 2 ? 0.1 + hits * 0.15 : 0;
+    return Math.max(h.length >= 2 ? 0.1 + hits * 0.15 : 0, wl ? 0.6 : 0);
   },
   stage: (m) => {
-    const headers = m[0] ?? [];
-    const roles: Role[] = headers.map((x) => {
-      const n = norm(x);
-      if (GROUP_RE.test(n)) return "group";
-      if (SUBJECT_RE.test(n)) return "subject";
-      if (TIME_RE.test(n)) return "time";
-      if (EVENT_RE.test(n)) return "event";
-      if (VALUE_RE.test(n)) return "value";
-      return "meta";
-    });
-    const st = makeStaging(headers, body(m, 0), roles);
-    if (!st.columns.some((c) => c.role === "value")) {
-      const last = st.columns.map((_, i) => i).reverse()
-        .find((i) => st.columns[i].numeric && st.columns[i].role === "meta");
-      if (last !== undefined) st.columns[last].role = "value";
-    }
-    if (!st.columns.some((c) => c.role === "group")) {
-      const text = st.columns.findIndex((c) => !c.numeric && c.role === "meta");
-      if (text >= 0) st.columns[text].role = "group";
-    }
-    const time = st.columns.find((c) => c.role === "time");
-    const event = st.columns.some((c) => c.role === "event");
-    return {
-      recipe: "tidy", staging: st, pattern: null, aggregate: [],
-      output: event ? "survival" : time ? (time.numeric ? "xy" : "grouped") : "column",
-      name: "Imported data", notes: [],
-    };
+    // a well list may sit below a few lines about the run: start at its header
+    const wl = findWellList(m);
+    if (!wl) return tidyStage(m[0] ?? [], body(m, 0), null);
+    // a well in a row and a column column (MARS) gets a Well column of its own
+    const headers = wl.rowCol ? [...(m[wl.header] ?? []), "Well"] : m[wl.header] ?? [];
+    const rows = wl.rowCol ? wl.rows.map((r) => [...headers.slice(0, -1).map((_, i) => r[i] ?? ""),
+      wellOfRow(wl, r) ?? ""]) : wl.rows;
+    return tidyStage(headers, rows, { ...wl, well: wl.rowCol ? headers.length - 1 : wl.well });
   },
 };
+
+function tidyStage(headers: string[], rows: string[][], wl: WellList | null): Staged {
+  const plates = wl && wl.plate >= 0 ? new Set(wl.rows.map((r) => (r[wl.plate] ?? "").trim())).size : 1;
+  const wellish = (i: number) => !!wl && (i === wl.well || i === wl.plate || i === wl.repeat
+    || (wl.rowCol?.includes(i) ?? false));
+  const roles: Role[] = headers.map((x, i) => {
+    const n = norm(x);
+    if (wl && i === wl.well) return plates > 1 ? "meta" : "subject";
+    if (wellish(i)) return "meta";
+    if (GROUP_RE.test(n) || (wl && /^content$/.test(n))) return "group";
+    if (SUBJECT_RE.test(n)) return wl && plates <= 1 ? "level" : "subject";
+    if (TIME_RE.test(n)) return "time";
+    if (EVENT_RE.test(n)) return "event";
+    if (VALUE_RE.test(n)) return "value";
+    return "meta";
+  });
+  if (wl && !roles.includes("value")) roles[wl.value] = "value";
+  const st = makeStaging(headers, rows, roles);
+  if (!st.columns.some((c) => c.role === "value")) {
+    const last = st.columns.map((_, i) => i).reverse()
+      .find((i) => st.columns[i].numeric && st.columns[i].role === "meta");
+    if (last !== undefined) st.columns[last].role = "value";
+  }
+  if (!st.columns.some((c) => c.role === "group")) {
+    const text = st.columns.findIndex((c, i) => !c.numeric && c.role === "meta" && !wellish(i));
+    if (text >= 0) st.columns[text].role = "group";
+  }
+  const time = st.columns.find((c) => c.role === "time");
+  const event = st.columns.some((c) => c.role === "event");
+  const notes: string[] = [];
+  let wells: Staged["wells"];
+  if (wl) {
+    const names = rows.map((r) => (r[wl.well] ?? "").trim());
+    const ids = names.map((w) => wellId(w)).filter((w): w is string => !!w);
+    const padded = names.some((w) => /^[A-Pa-p]0\d$/.test(w));
+    notes.push(`${wl.rowCol ? `Wells read from “${headers[wl.rowCol[0]]}” and “${headers[wl.rowCol[1]]}”`
+      : `Well column “${headers[wl.well]}” recognised`}: ${new Set(ids).size} wells`
+      + `${plates > 1 ? ` on ${plates} plates (“${headers[wl.plate]}”)` : ""}`
+      + `${padded ? "; A01 is read as A1" : ""}; values from “${headers[wl.value]}”. `
+      + "Group the wells with a plate map on the Columns step.");
+    wells = { column: wl.well, format: wellListFormat(ids), asSubject: true, plate: wl.plate };
+  }
+  return {
+    recipe: "tidy", staging: st, pattern: null, aggregate: [],
+    output: event ? "survival" : time ? (time.numeric ? "xy" : "grouped") : "column",
+    name: "Imported data", notes,
+    ...(wells ? { wells } : {}),
+  };
+}
 
 export const RECIPES: Recipe[] = [flowjo, cellprofiler, qupath, plate, qpcr,
   incucyteRecipe, labchartRecipe, multiReadRecipe, kineticTableRecipe, imagesRecipe, tidy];

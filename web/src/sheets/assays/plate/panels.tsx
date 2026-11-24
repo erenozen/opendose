@@ -326,7 +326,8 @@ function ImportStep({ table, format, onFormat, onTable }: {
     const found = findPlates(matrices, format);
     if (!found.plates.length) {
       setMsg("No plate block was found: the export needs rows labelled A, B, C … with the "
-        + "readings beside them, or a bare 8 × 12 (16 × 24) grid of numbers.");
+        + "readings beside them, a bare 8 × 12 (16 × 24) grid of numbers, or a well list "
+        + "(a Well column of A1 or A01 with the readings beside it).");
       return;
     }
     const kept = keptRef.current;

@@ -226,3 +226,42 @@ SHA-256 History shows for `web/e2e-fixtures/plate-reader.csv`
   0.05756 and 1.5625 µM 0.002764 A405 per minute (8 wells each). The
   engine's own kinetic_rates on the same numbers agrees with numpy to
   1e-12 for all 11 samples.
+
+## Well-list plate exports (P-114), 2026-11-24
+
+- A well list is one row per well: the well in one column (Well, Well ID,
+  Well Position, Position; written A1 or A01) or in a row and a column
+  column (BMG MARS Well Row, Well Col), the reading beside it, optionally a
+  plate column (Plate, Plate ID, Barcode …) and a repeat column. The tidy
+  recipe recognises it (`share/recipes/wellList.ts`), takes the reading
+  column (Signal, Result, Value, Raw Data …, else the first numeric column)
+  and offers the plate map on the Columns step: the map sets the groups,
+  the wells become the replicates, and with several plates the subject is
+  plate and well, so the same well on two plates is never paired. The
+  plate wizard reads the same list back into plate grids, plate by plate
+  (and repeat by repeat), so a well list gives the plate table a grid
+  export gives.
+- Layouts read: BMG MARS table view (PHERAstar Software Manual part III,
+  MARS Data Analysis, 0470F0027A, section 3.5 "Table View", p.33 to 34:
+  Well Row, Well Col, Content, Group, one column per data node; CSV export
+  section 3.20.3) and any sheet with a Well column (LIMS lists, Gen5's
+  statistics table with its Well column, Gen5 User's Guide p.321). Not
+  read, for want of a published layout: EnVision well lists (no public
+  export specification; EnVision's plate-format CSV is a grid, which the
+  plate rule already reads) and Magellan's "Table (well data in rows)",
+  which carries no well names (Magellan IFU 30143531 p.66 to 67).
+- Reported, never dropped silently: wells listed twice on one plate (the
+  first reading kept), text readings (read as missing, counted per mark),
+  each repeat read as its own plate, the column the readings came from.
+- Unit (`share/__tests__/wellList.test.ts`): one endpoint plate written as
+  a labelled grid, a MARS table view and a two-plate LIMS list
+  (`make_fixtures.py`). Grouped by one plate map, the MARS list and the
+  grid give tables with identical values; the LIMS list gives plate 1's
+  values then plate 2's in every group; the wizard reads identical plates
+  from the grid and the MARS list and sends identical QC payloads.
+- e2e-assays (the acceptance test): the plate wizard's QC row for the grid
+  and for the MARS list is identical, Z′ 0.804 as numpy computes it
+  (0.80384); the two-plate list gives plate 1 the same row and plate 2
+  Z′ 0.824 (numpy 0.82378). e2e-share: through the recipes with one
+  template, the MARS list and the grid give the same data sets and counts
+  and the same A3 reading (0.1256).

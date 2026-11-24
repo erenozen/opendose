@@ -791,6 +791,46 @@ await priv.getByRole("button", { name: "Close" }).last().click();
     JSON.stringify(flat.slice(1)) === JSON.stringify(want), `${flat.slice(1).join(" | ")} vs ${want.join(" | ")}`);
 }
 
+// --- P-114 well lists through the recipes: a BMG MARS table view (Well
+// Row, Well Col, Content) is a long table whose wells a plate map groups;
+// grouped by the same map it gives the table the grid of the same plate
+// gives (the unit suite compares every value; here the counts and A3).
+{
+  const PX = join(here, "..", "e2e-fixtures", "plate-exports");
+  const ref = JSON.parse(readFileSync(join(PX, "reference.json"), "utf8")).endpoint;
+  const viaMap = async (file, name) => {
+    await page.getByRole("button", { name: "Import…" }).click();
+    await page.getByRole("tab", { name: "Recipes" }).click();
+    const d = page.getByRole("dialog", { name: "Import with a recipe" });
+    await d.waitFor({ timeout: 10000 });
+    await d.getByLabel("Export file to import").setInputFiles(join(PX, file));
+    await d.locator(".recipe-option.checked", { hasText: "Recognise the file" }).waitFor();
+    const detected = await d.locator(".recipe-option", { has: page.locator(".recipe-detected") }).innerText();
+    const said = await d.innerText();
+    await d.getByRole("tab", { name: "Columns" }).click();
+    await d.getByRole("checkbox", { name: /Group the wells with a plate map/ }).check();
+    await d.getByLabel("Plate layout template").selectOption({ label: "Concentrations across columns, compounds in rows" });
+    await d.getByRole("button", { name: "Apply template" }).click();
+    await d.getByRole("tab", { name: "Table" }).click();
+    const counts = await d.getByRole("list", { name: "Values per dataset" }).innerText();
+    await d.getByLabel("Table name").fill(name);
+    await d.getByRole("button", { name: "Create table" }).click();
+    await page.getByRole("treeitem", { name, exact: true }).first().waitFor({ timeout: 10000 });
+    const a3 = await page.getByLabel("Drug A 10, row 1", { exact: true }).first().inputValue();
+    return { detected, said, counts, a3 };
+  };
+  const mars = await viaMap("mars-table-view.csv", "MARS plate");
+  const grid = await viaMap("plate-grid.txt", "Grid plate");
+  expect("P-114: the MARS table view is read as a long table with its wells recognised",
+    mars.detected.includes("Long (tidy) table") && mars.said.includes("Wells read from “Well Row” and “Well Col”: 96 wells"),
+    mars.detected);
+  expect("P-114: grouped by the same plate map, the well list and the grid give the same data sets and counts",
+    mars.counts === grid.counts && mars.counts.includes("Blank n = 8") && mars.counts.includes("Drug A 10 n = 3"),
+    `${mars.counts} vs ${grid.counts}`);
+  expect("P-114: A3 (Drug A at 10) is the same reading from both", mars.a3 === String(ref.A3) && grid.a3 === mars.a3,
+    `${mars.a3} ${grid.a3}`);
+}
+
 // --- P-76 import provenance. The plan's acceptance test: a plate-reader
 // file imported through a recipe, one cell edited; History shows the file
 // name, its SHA-256 (node's, of the same bytes), the recipe and "1 cell

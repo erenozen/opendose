@@ -8,6 +8,7 @@
 // (A–P), and further plates stacked below the first (row titles "P2 A"
 // ...). One plate map serves every plate.
 import { findPlateGrid } from "../../../share/recipes/plate.ts";
+import { findWellList, wellListPlates } from "../../../share/recipes/wellList.ts";
 import { normalizeTable, parseCell, withExclusionsBlanked } from "../../../project/table.ts";
 import type { DataTableModel } from "../../../project/types.ts";
 import { cellOf } from "../kit/columns.ts";
@@ -407,6 +408,23 @@ export function findPlates(matrices: string[][][], requested?: PlateFormat): {
   const warnings = new Set<string>();
   let format: PlateFormat = 96;
   for (const m of matrices) {
+    // a well list (one row per well, P-114) is read back into grids, plate
+    // by plate. Its rows (plate number, row letter A, A, … B, well, reading)
+    // can look like a small grid; only a whole labelled plate (rows A–H
+    // under columns 1–12, or 16 × 24) takes precedence over it.
+    const wl = findWellList(m);
+    const g0 = wl ? findPlateGrid(m) : null;
+    const wholePlate = !!g0 && g0.labelledRows && g0.labelledColumns && (g0.format === 96 || g0.format === 384)
+      && g0.blockRows === g0.rows && g0.blockCols === g0.cols;
+    if (wl && !wholePlate) {
+      const got = wellListPlates(wl);
+      if (got.format === 384) format = 384;
+      plates.push(...got.plates);
+      warnings.add(`Read from a well list: the “${got.valueColumn}” column of `
+        + `${got.plates.length === 1 ? "one plate" : `${got.plates.length} plates (${got.names.join(", ")})`}.`);
+      for (const w of got.warnings) warnings.add(w);
+      continue;
+    }
     let rest = m;
     for (let guard = 0; guard < 64; guard++) {
       const g = findPlateGrid(rest, requested);
