@@ -68,7 +68,7 @@ export default function MarksToolbar({ target, hint = true }: {
       </div>
       {hint && (
         <span className="marks-hint">
-          *italic*, 10^-6^, IC~50~, \mu for μ; \* types a *
+          Type *italic*, 10^-6^ for a superscript, IC~50~ for a subscript, \mu for μ.
         </span>
       )}
     </div>

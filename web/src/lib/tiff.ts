@@ -4,9 +4,11 @@
 // asking for it at a stated resolution, so we take the rendered pixels
 // and write the container ourselves: little-endian ("II"), 8-bit RGB,
 // a single strip, Deflate (Adobe's compression tag 8) when the platform
-// can compress and uncompressed otherwise. The resolution tags carry the
-// requested DPI so the file reports its physical size to the submission
-// system. Reference: TIFF 6.0 spec, sections 2 and 8 (baseline RGB).
+// can compress and uncompressed otherwise, or LZW (tag 5) for journals
+// that require it (PLOS: "LZW compression is required"; P-108). The
+// resolution tags carry the requested DPI so the file reports its
+// physical size to the submission system. Reference: TIFF 6.0 spec,
+// sections 2 and 8 (baseline RGB) and 13 (LZW).
 
 const TYPE_ASCII = 2;
 const TYPE_SHORT = 3;
@@ -14,7 +16,10 @@ const TYPE_LONG = 4;
 const TYPE_RATIONAL = 5;
 
 const COMPRESSION_NONE = 1;
+const COMPRESSION_LZW = 5;
 const COMPRESSION_DEFLATE = 8;
+
+export type TiffCompression = "deflate" | "lzw";
 
 const SOFTWARE = "OpenDose";
 
@@ -62,9 +67,60 @@ async function deflate(
   }
 }
 
-export async function encodeTiff(img: TiffSource, dpi = 300): Promise<Blob> {
+const CLEAR = 256;
+const EOI = 257;
+
+/**
+ * TIFF LZW (TIFF 6.0 section 13): 9- to 12-bit codes packed high bit
+ * first, a Clear code first and again when the table reaches 4094
+ * entries, End of Information last. The reader adds each table entry one
+ * code later than the writer and widens its codes when its table reaches
+ * 2^width - 1 entries ("early change"), so the writer widens once its next
+ * code passes 2^width - 1: the sequence libtiff writes.
+ */
+export function lzw(data: Uint8Array): Uint8Array<ArrayBuffer> {
+  // 12 bits per input byte is the worst case, plus the Clear codes and EOI
+  const out = new Uint8Array(Math.ceil(data.length * 1.5) + 16 + Math.ceil(data.length / 1000) * 2);
+  let pos = 0, acc = 0, bits = 0;
+  const put = (code: number, width: number) => {
+    acc = (acc << width) | code;
+    bits += width;
+    while (bits >= 8) { bits -= 8; out[pos++] = (acc >>> bits) & 0xff; }
+    acc &= (1 << bits) - 1;
+  };
+  let width = 9, next = 258;
+  const table = new Map<number, number>();
+  // after each code goes out the table grows by one: widen, or start over
+  const grow = () => {
+    next++;
+    if (next === 4094) { put(CLEAR, width); table.clear(); next = 258; width = 9; }
+    else if (next > (1 << width) - 1) width++;
+  };
+  put(CLEAR, width);
+  if (data.length) {
+    let prefix = data[0];
+    for (let i = 1; i < data.length; i++) {
+      const c = data[i];
+      const key = prefix * 256 + c;
+      const code = table.get(key);
+      if (code !== undefined) { prefix = code; continue; }
+      put(prefix, width);
+      table.set(key, next);
+      grow();
+      prefix = c;
+    }
+    put(prefix, width);
+    grow();
+  }
+  put(EOI, width);
+  if (bits > 0) out[pos++] = (acc << (8 - bits)) & 0xff;
+  return out.slice(0, pos);
+}
+
+export async function encodeTiff(img: TiffSource, dpi = 300,
+  compression: TiffCompression = "deflate"): Promise<Blob> {
   const rgb = toRgb(img.data, img.width * img.height);
-  const packed = await deflate(rgb);
+  const packed = compression === "lzw" ? lzw(rgb) : await deflate(rgb);
   const strip = packed ?? rgb;
 
   // Layout: header, pixel strip, IFD, then the values too big to sit
@@ -107,7 +163,8 @@ export async function encodeTiff(img: TiffSource, dpi = 300): Promise<Blob> {
   entry(256, TYPE_LONG, 1, img.width); // ImageWidth
   entry(257, TYPE_LONG, 1, img.height); // ImageLength
   entry(258, TYPE_SHORT, 3, bitsOffset); // BitsPerSample
-  entry(259, TYPE_SHORT, 1, packed ? COMPRESSION_DEFLATE : COMPRESSION_NONE);
+  entry(259, TYPE_SHORT, 1, !packed ? COMPRESSION_NONE
+    : compression === "lzw" ? COMPRESSION_LZW : COMPRESSION_DEFLATE);
   entry(262, TYPE_SHORT, 1, 2); // PhotometricInterpretation: RGB
   entry(273, TYPE_LONG, 1, dataOffset); // StripOffsets
   entry(277, TYPE_SHORT, 1, 3); // SamplesPerPixel

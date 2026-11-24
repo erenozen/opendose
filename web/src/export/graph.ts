@@ -1,6 +1,7 @@
 // One graph -> one file, in any export format.
 import type { SchemeId } from "../lib/palette";
-import { encodeTiff } from "../lib/tiff";
+import { encodeTiff, type TiffCompression } from "../lib/tiff";
+import { fitSize, type TextRule } from "./journals";
 import type { ExportPrefs } from "../project/types";
 import {
   dataUrlToBytes, exportFigure, figureFontSizes, figureToRaster, figureToSvg,
@@ -8,7 +9,7 @@ import {
 } from "./figure";
 import { svgPagesToPdf } from "./pdf";
 import { withPngDpi } from "./png";
-import { MIME, smallestFontPt, supportsTransparency } from "./settings";
+import { CSS_DPI, MIME, smallestFontPt, supportsTransparency } from "./settings";
 
 type PlotDiv = Parameters<typeof exportFigure>[0];
 
@@ -30,20 +31,35 @@ export function geometry(gd: HTMLElement, s: ExportPrefs): GraphGeometry {
   return { layoutW: screenW, layoutH: screenW * s.height / s.width, k: s.width / screenW };
 }
 
-/** Smallest text in the exported figure, in pt. */
-export function graphSmallestPt(gd: HTMLElement, s: ExportPrefs): number | null {
-  return smallestFontPt(figureFontSizes(gd as PlotDiv), geometry(gd, s).k);
+/** What a journal preset (P-108) adds to an export: the text rule and
+ *  the TIFF compression. Absent = the figure as drawn, Deflate. */
+export interface JournalExport { text?: TextRule; tiff?: TiffCompression }
+
+/** Smallest and largest text in the exported figure, in pt. */
+export function graphTextPt(gd: HTMLElement, s: ExportPrefs, j?: JournalExport):
+  { min: number | null; max: number | null } {
+  const k = geometry(gd, s).k;
+  const sizes = figureFontSizes(gd as PlotDiv).map((v) => (j?.text ? fitSize(v, j.text) : v));
+  const pts = sizes.filter((v) => Number.isFinite(v) && v > 0)
+    .map((v) => Math.round(v * k * 72 / CSS_DPI * 10) / 10);
+  return { min: smallestFontPt(sizes, k), max: pts.length ? Math.max(...pts) : null };
 }
 
-export function lookFor(s: ExportPrefs, scheme?: SchemeId): ExportLook {
-  return { transparent: s.transparent && supportsTransparency(s.format), paper: s.paper, scheme };
+/** Smallest text in the exported figure, in pt. */
+export function graphSmallestPt(gd: HTMLElement, s: ExportPrefs, j?: JournalExport): number | null {
+  return graphTextPt(gd, s, j).min;
+}
+
+export function lookFor(s: ExportPrefs, scheme?: SchemeId, j?: JournalExport): ExportLook {
+  return { transparent: s.transparent && supportsTransparency(s.format), paper: s.paper, scheme,
+    ...(j?.text ? { text: j.text } : {}) };
 }
 
 /** SVG markup of the graph at the export size. */
-export async function graphSvg(gd: HTMLElement, s: ExportPrefs, scheme?: SchemeId):
-  Promise<string> {
+export async function graphSvg(gd: HTMLElement, s: ExportPrefs, scheme?: SchemeId,
+  j?: JournalExport): Promise<string> {
   const g = geometry(gd, s);
-  const fig = exportFigure(gd as PlotDiv, lookFor({ ...s, format: "svg" }, scheme));
+  const fig = exportFigure(gd as PlotDiv, lookFor({ ...s, format: "svg" }, scheme, j));
   const svg = await figureToSvg(fig, g.layoutW, g.layoutH);
   return g.k === 1 ? svg : resizeSvg(svg, s.width, s.height, g.layoutW, g.layoutH);
 }
@@ -58,35 +74,35 @@ export function resizeSvg(svg: string, w: number, h: number, vw: number, vh: num
   return new XMLSerializer().serializeToString(root);
 }
 
-export async function graphPngBlob(gd: HTMLElement, s: ExportPrefs, scheme?: SchemeId):
-  Promise<Blob> {
+export async function graphPngBlob(gd: HTMLElement, s: ExportPrefs, scheme?: SchemeId,
+  j?: JournalExport): Promise<Blob> {
   const g = geometry(gd, s);
-  const fig = exportFigure(gd as PlotDiv, lookFor({ ...s, format: "png" }, scheme));
+  const fig = exportFigure(gd as PlotDiv, lookFor({ ...s, format: "png" }, scheme, j));
   const url = await figureToRaster(fig, "png", g.layoutW, g.layoutH, g.k * scaleFor(s.dpi));
   return new Blob([withPngDpi(await dataUrlToBytes(url), s.dpi)], { type: "image/png" });
 }
 
 /** The graph as a file in `s.format`. */
-export async function graphBlob(gd: HTMLElement, s: ExportPrefs, scheme?: SchemeId):
-  Promise<Blob> {
+export async function graphBlob(gd: HTMLElement, s: ExportPrefs, scheme?: SchemeId,
+  j?: JournalExport): Promise<Blob> {
   const g = geometry(gd, s);
   switch (s.format) {
     case "svg":
-      return new Blob([await graphSvg(gd, s, scheme)], { type: MIME.svg });
+      return new Blob([await graphSvg(gd, s, scheme, j)], { type: MIME.svg });
     case "pdf":
-      return svgPagesToPdf([{ svg: await graphSvg(gd, s, scheme), width: s.width, height: s.height }]);
+      return svgPagesToPdf([{ svg: await graphSvg(gd, s, scheme, j), width: s.width, height: s.height }]);
     case "png":
-      return graphPngBlob(gd, s, scheme);
+      return graphPngBlob(gd, s, scheme, j);
     case "tiff": {
       // No browser encodes TIFF: render a PNG at the requested resolution,
       // read the pixels back and write the TIFF container ourselves.
-      const fig = exportFigure(gd as PlotDiv, lookFor(s, scheme));
+      const fig = exportFigure(gd as PlotDiv, lookFor(s, scheme, j));
       const url = await figureToRaster(fig, "png", g.layoutW, g.layoutH, g.k * scaleFor(s.dpi));
-      return encodeTiff(await pngPixels(url), s.dpi);
+      return encodeTiff(await pngPixels(url), s.dpi, j?.tiff ?? "deflate");
     }
     case "jpeg":
     case "webp": {
-      const fig = exportFigure(gd as PlotDiv, lookFor(s, scheme));
+      const fig = exportFigure(gd as PlotDiv, lookFor(s, scheme, j));
       const url = await figureToRaster(fig, s.format, g.layoutW, g.layoutH, g.k * scaleFor(s.dpi));
       return new Blob([await dataUrlToBytes(url)], { type: MIME[s.format] });
     }

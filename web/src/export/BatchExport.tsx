@@ -6,13 +6,15 @@ import { findSheet } from "../project/ops";
 import type { ExportPrefs, GraphSheet } from "../project/types";
 import { saveBlob, zipFiles } from "./download";
 import { waitForPlot } from "./figure";
-import { graphBlob, graphSvg } from "./graph";
+import { graphBlob, graphSvg, type JournalExport } from "./graph";
 import { svgPagesToPdf } from "./pdf";
 import { EXTENSIONS, fileStem, uniqueStems } from "./settings";
 
 interface Job {
   ids: string[];
   settings: ExportPrefs;
+  /** The journal preset's text rule and TIFF compression, if one is chosen. */
+  journal?: JournalExport;
   /** PDF only: one file with a page per graph instead of a zip. */
   onePdf: boolean;
   archive: string;
@@ -35,11 +37,11 @@ export function useBatchExport() {
   const skipped = useRef<string[]>([]);
 
   const run = useCallback((ids: string[], settings: ExportPrefs, archive: string,
-    onePdf = false) => new Promise<string>((resolve) => {
+    onePdf = false, journal?: JournalExport) => new Promise<string>((resolve) => {
     collected.current = [];
     skipped.current = [];
     setIndex(0);
-    setJob({ ids, settings, onePdf, archive, resolve });
+    setJob({ ids, settings, journal, onePdf, archive, resolve });
   }), []);
 
   const graph = job ? findSheet(project, job.ids[index]) as GraphSheet | undefined : undefined;
@@ -54,10 +56,10 @@ export function useBatchExport() {
         if (gd) {
           if (job.onePdf) {
             collected.current.push({ graph, svg: await graphSvg(gd, { ...job.settings,
-              format: "svg", scaleText: false }, graph.settings.scheme) });
+              format: "svg", scaleText: false }, graph.settings.scheme, job.journal) });
           } else {
             collected.current.push({ graph, blob: await graphBlob(gd,
-              { ...job.settings, scaleText: false }, graph.settings.scheme) });
+              { ...job.settings, scaleText: false }, graph.settings.scheme, job.journal) });
           }
         } else skipped.current.push(graph.name);
       }

@@ -632,6 +632,68 @@ console.log(`graph PDF size ${(pdf.buf.length / 1024).toFixed(1)} KB`);
   await page.keyboard.press("Escape");
 }
 
+// --- journal presets (P-108): "Nature, single column" (author guidelines
+// read 2026-11-24, web/src/export/journals.json): 89 mm wide, text 5 to
+// 7 pt in Arial or Helvetica, PDF. The PDF page is 252.28 pt wide, every
+// text run prints between 5 and 7 pt (Tf times the matrices in force) in
+// the embedded Arial-compatible OpenDose Sans Classic; in the SVG every
+// label is set in Arial at 20/3 to 28/3 px. The graph on screen keeps its
+// own font. (The TIFF with its DPI tag is in e2e-tiff.)
+{
+  const screenFont = await page.evaluate(() => document.querySelector(".plot-card .plot").layout.font?.family ?? "");
+  await panel.getByRole("button", { name: "Options" }).click();
+  const opts = page.getByRole("dialog", { name: "Export options" });
+  await opts.getByLabel("Journal preset").selectOption({ label: "Nature, single column" });
+  const said = (await opts.innerText()).replace(/\s+/g, " ");
+  await page.keyboard.press("Escape");
+  expect("P-108: the preset says what it sets and where it was read",
+    said.includes("89 mm wide, at most 170 mm high, text 5 to 7 pt in Arial or Helvetica, PDF, 450 dpi.")
+    && said.includes("Nature's author guidelines on 2026-11-24"), said.slice(0, 400));
+  expect("P-108: Nature, single column sets PDF, 89 mm",
+    await panel.getByLabel("Export format").inputValue() === "pdf"
+    && await panel.getByLabel(/^Width/).inputValue() === "89", await panel.getByLabel(/^Width/).inputValue());
+  const npdf = await save(() => panel.getByRole("button", { name: "Download" }).click());
+  const box = /\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\]/.exec(npdf.buf.toString("latin1"));
+  expect("P-108 acceptance: the PDF is 89 mm wide (252.28 pt) and at most 170 mm (481.89 pt) high",
+    !!box && Math.abs(Number(box[1]) - 89 / 25.4 * 72) < 0.05 && Number(box[2]) <= 170 / 25.4 * 72 + 0.05,
+    box ? `${box[1]} × ${box[2]} pt` : "no MediaBox");
+  const sizes = pdfGeometry(npdf.buf).texts.map((t) => Math.round(t.size * 1000) / 1000);
+  expect(`P-108 acceptance: every text run prints between 5 and 7 pt (${sizes.length} runs)`,
+    sizes.length >= 6 && sizes.every((v) => v >= 5 - 1e-2 && v <= 7 + 1e-2), JSON.stringify([...new Set(sizes)]));
+  // Liberation Sans has no superscript plus or minus: the X title
+  // "Ca²⁺ (10⁻⁶ M)" keeps its characters in Inter (P-02), every other label
+  // is in the Arial-compatible sans
+  const nRuns = readPdf(npdf.buf).runs;
+  const offFont = nRuns.filter((r) => !/^OpenDoseSansClassic-/.test(r.font));
+  expect("P-108 acceptance: in the chosen font (the embedded Arial-compatible sans)",
+    nRuns.length >= 6 && offFont.every((r) => /[⁺⁻]/.test(r.text) && /^Inter-/.test(r.font)),
+    JSON.stringify(offFont.map((r) => [r.text, r.font])));
+  await panel.getByLabel("Export format").selectOption("svg");
+  const nsvg = await save(() => panel.getByRole("button", { name: "Download" }).click());
+  const svgFonts = await page.evaluate((s) => {
+    const host = document.createElement("div");
+    host.innerHTML = s;
+    document.body.append(host);
+    const out = [...host.querySelectorAll("text")].filter((t) => t.textContent.trim()).map((t) => {
+      const cs = getComputedStyle(t);
+      return { size: parseFloat(cs.fontSize), family: cs.fontFamily.split(",")[0].replace(/["']/g, "").trim() };
+    });
+    host.remove();
+    return out;
+  }, nsvg.buf.toString("utf8"));
+  expect(`P-108: every SVG label in Arial at 20/3 to 28/3 px (${svgFonts.length} labels)`,
+    svgFonts.length >= 6 && svgFonts.every((f) => f.family === "Arial" && f.size >= 20 / 3 - 1e-2 && f.size <= 28 / 3 + 1e-2),
+    JSON.stringify([...new Set(svgFonts.map((f) => `${f.family} ${f.size.toFixed(3)}`))]));
+  expect("P-108: the graph on screen keeps its font",
+    await page.evaluate(() => document.querySelector(".plot-card .plot").layout.font?.family ?? "") === screenFont);
+  // back to no preset, pixels and PNG for the steps below
+  await panel.getByRole("button", { name: "Options" }).click();
+  await opts.getByLabel("Journal preset").selectOption({ label: "None: size and text as set here" });
+  await opts.getByLabel("Pixels (96 per inch)").check();
+  await page.keyboard.press("Escape");
+  await panel.getByLabel("Export format").selectOption("png");
+}
+
 // --- graph as transparent PNG at a stated resolution ---
 await panel.getByLabel("Export format").selectOption("png");
 await panel.getByLabel(/^Width/).fill("400");
@@ -813,6 +875,34 @@ const svgText = pageSvg.buf.toString("utf8");
 expect("layout SVG embeds both graphs as vector",
   (svgText.match(/class="main-svg"/g) ?? []).length >= 2 && svgText.startsWith("<svg"));
 await exportBar.getByLabel("Page export format").selectOption("png");
+
+// P-108: Fit to a journal… "Nature, double column" makes the page 183 ×
+// 170 mm and the panel letters lowercase, bold, 8 pt ("labelled with
+// 8-pt bold, upright (not italic) and lowercase a, b, c"); one Undo puts
+// A4 and A, B back.
+{
+  await page.getByRole("button", { name: "Fit to a journal…" }).click();
+  await page.getByRole("menuitem", { name: /^Nature, double column/ }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll(".layout-letters text")]
+    .map((t) => t.textContent).join(",") === "a,b", null, { timeout: 10000 }).catch(() => {});
+  await exportBar.getByLabel("Page export format").selectOption("pdf");
+  const jpdf = await save(() => exportBar.getByRole("button", { name: "Export page" }).click());
+  const jbox = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(jpdf.buf.toString("latin1"));
+  expect("P-108 layout: Nature, double column gives a 183 × 170 mm page (518.74 × 481.89 pt)",
+    !!jbox && Math.abs(Number(jbox[1]) - 183 / 25.4 * 72) < 0.05 && Math.abs(Number(jbox[2]) - 170 / 25.4 * 72) < 0.05,
+    jbox ? `${jbox[1]} × ${jbox[2]}` : "no MediaBox");
+  const jr = readPdf(jpdf.buf).runs, jg = pdfGeometry(jpdf.buf).texts;
+  const lettersPdf = jr.map((r, i) => ({ ...r, pt: jg[i]?.size })).filter((r) => r.text === "a" || r.text === "b");
+  expect("P-108 layout: panel letters a, b in bold at 8 pt",
+    lettersPdf.length === 2 && lettersPdf.every((r) => /Bold/.test(r.font) && Math.abs(r.pt - 8) < 1e-2),
+    JSON.stringify(lettersPdf.map((r) => [r.text, r.font, r.pt])));
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(() => [...document.querySelectorAll(".layout-letters text")]
+    .map((t) => t.textContent).join(",") === "A,B", null, { timeout: 10000 }).catch(() => {});
+  expect("P-108 layout: one Undo restores the page and the letters",
+    (await page.locator(".layout-letters text").allTextContents()).join(",") === "A,B");
+  await exportBar.getByLabel("Page export format").selectOption("png");
+}
 
 // --- the layout as a PowerPoint slide at its own page size
 await page.getByRole("treeitem", { name: "Layout 1", exact: true }).first()

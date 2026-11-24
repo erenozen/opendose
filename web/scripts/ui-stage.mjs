@@ -1978,6 +1978,47 @@ const scenes = [
     await s.page.locator(".js-plotly-plot").first().waitFor({ timeout: 60000 });
     await settle(s, 2000);
   } },
+  // P-107: the marks toolbar under the axis titles, a marked-up Y title
+  { name: "graphs-rich-labels", setup: async (s) => {
+    await example(s);
+    await into(s, ".plot-card", "center");
+    await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }));
+    const pop = dialog(s, "Graph settings");
+    await pop.getByLabel("Y axis title").fill("*Gapdh* mRNA (10^-6^ M)");
+    await pop.getByRole("group", { name: "Text marks" }).waitFor();
+    await settle(s, 800);
+  } },
+  // P-107: Format graph's title field with its marks toolbar and the Greek menu open
+  { name: "graphs-format-title-marks", setup: async (s) => {
+    await example(s);
+    await into(s, ".plot-card", "center");
+    await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }));
+    await click(s, dialog(s, "Graph settings").getByRole("button", { name: "Format graph…" }));
+    const fmt = s.page.locator("dialog.fmt-dialog");
+    await click(s, fmt.getByRole("tab", { name: "Whole graph" }));
+    await fmt.getByLabel("Graph title", { exact: true }).fill("IC~50~ of \\Delta*Gapdh*");
+    await click(s, fmt.getByRole("button", { name: "Greek letter" }));
+    await s.page.getByRole("menu", { name: "Greek letters" }).waitFor();
+    await settle(s, 400);
+  } },
+  // P-108: Export options with "Nature, single column" chosen
+  { name: "graphs-export-journal", setup: async (s) => {
+    await example(s);
+    await into(s, ".plot-card", "center");
+    await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Options", exact: true }));
+    const opts = dialog(s, "Export options");
+    await opts.getByLabel("Journal preset").selectOption({ label: "Nature, single column" });
+    await settle(s, 600);
+  } },
+  // P-108: the layout's Fit to a journal menu
+  { name: "graphs-layout-journal", setup: async (s) => {
+    await fixture(s, "long-names.json", { live: true });
+    await selectSheet(s, /^Figure 2: viability/);
+    await s.page.locator(".js-plotly-plot").first().waitFor({ timeout: 60000 });
+    await click(s, s.page.getByRole("button", { name: "Fit to a journal…" }));
+    await s.page.getByRole("menu", { name: "Fit the page to a journal" }).waitFor();
+    await settle(s, 600);
+  } },
   { name: "graphs-layout-source", setup: async (s) => {
     // P-65: the layout's export group with Source data (.xlsx)
     await fixture(s, "source-data.json");

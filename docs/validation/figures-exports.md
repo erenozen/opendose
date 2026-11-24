@@ -565,3 +565,49 @@ title (subscript, Δ, italic), a data set named "*Actb* KO" on its tick
 and in the legend, legend text "WT^+/+^" and an annotation "α= 0.05",
 on screen and in the SVG export. pdf.js is not a dependency of the
 project, so the PDF text is read by the suite's own reader and pypdf.
+
+## Journal figure presets (P-108, 2026-11-24)
+
+Export options › Journal preset sets a journal's width, height (the graph's
+aspect kept under the journal's maximum), format and resolution; while a
+preset is chosen every export of a graph sets its text in the journal's
+font, each size held between the journal's smallest and largest, and
+writes TIFF with the journal's compression. The graph on screen does not
+change; the choice is kept per browser. A layout's page setup gains Fit
+to a journal (column width, maximum height, panel-letter style; one
+undoable edit). Every number is in `web/src/export/journals.json` with the
+guideline page and its own words, read on 2026-11-24:
+
+| Journal | Widths | Max height | Font | Text | Panel letters | Format, DPI | TIFF |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Nature | 89, 183 mm | 170 mm | Arial or Helvetica | 5 to 7 pt | a, b bold 8 pt | PDF, 450 dpi | not stated (not accepted) |
+| PLOS | 66.81 mm (789 px at 300 dpi), 190.5 mm (2250 px) | 222.25 mm (2625 px) | Arial (Times, Symbol) | 8 to 12 pt | not required | TIFF, 300 dpi | LZW required |
+| eLife | 100 mm (10 cm minimum), 200 mm (full page) | not stated | not stated | not stated | not stated | TIFF, 300 dpi | 8-bit RGB, no compression stated |
+
+Line weights are stated by none of the three. Science, Cell Press and JBC
+are left out: their guideline pages answered HTTP 403 to automated
+reading on that date, and no number was guessed. Nature's page gives two
+image resolutions (300 dpi minimum for photographs and 450 dpi in its
+export list): the preset uses 450. Grayscale TIFF is not offered: none of
+the readable guidelines asks for it (PLOS allows RGB or grayscale).
+
+The TIFF writer gains LZW (TIFF 6.0 section 13, the code-width change
+libtiff makes). `lib/__tests__/tiff.test.ts` decodes it with a reader
+written from the specification over inputs that reach every code width
+and the table reset, and checks the compression tag; Pillow (libtiff)
+decoded a 300 × 200 noise image to the same pixels. `export/__tests__/journals.test.ts`
+checks that every stated number names an https source and quotes it, the
+numbers themselves, PLOS's widths and height in pixels at 300 dpi (789,
+2250, 2625), the preset's size and format, the 5 to 7 pt rule in px
+(20/3 to 28/3) and its application to every text of a figure, and the
+panel letters. `scripts/e2e-export.mjs` (the acceptance test): Nature,
+single column gives a PDF 252.28 pt (89 mm) wide whose every text run
+prints between 5 and 7 pt (Tf times the matrices) in the embedded
+Arial-compatible sans (Inter only for the superscript plus and minus
+Liberation Sans lacks), an SVG whose every label is Arial at 20/3 to 28/3
+px, and an unchanged graph on screen; Nature, double column on a layout
+gives a 518.74 × 481.89 pt page with letters a, b in bold at 8 pt, undone
+by one Undo. `scripts/e2e-tiff.mjs`: Nature, single column as TIFF is 1576
+px wide (89 mm at 450 dpi) with a DPI tag of 450; PLOS, full width is LZW
+(compression 5), 2250 px wide at 300 dpi, and Pillow decodes it to the
+PNG export's pixels exactly.
