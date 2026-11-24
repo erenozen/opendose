@@ -1,7 +1,11 @@
 """Make the fonts that PDF and image exports embed (src/export/fonts/).
 
   python scripts/make-export-fonts.py <Inter-Regular.ttf> <Inter-Bold.ttf> \
-      <LiberationSans-Regular.ttf> <LiberationSans-Bold.ttf>
+      <LiberationSans-Regular.ttf> <LiberationSans-Bold.ttf> \
+      <Inter-Italic.ttf> <Inter-BoldItalic.ttf> \
+      <LiberationSans-Italic.ttf> <LiberationSans-BoldItalic.ttf>
+
+The italic faces (P-107: italic gene names in labels) are the last four.
 
 Sources: Inter 4.1, extras/ttf/ in
 https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip (the
@@ -74,16 +78,23 @@ def ranges(path: Path) -> str:
 
 
 if __name__ == "__main__":
-    inter_r, inter_b, lib_r, lib_b = sys.argv[1:5]
+    inter_r, inter_b, lib_r, lib_b, inter_i, inter_bi, lib_i, lib_bi = sys.argv[1:9]
     OUT.mkdir(parents=True, exist_ok=True)
     cut(inter_r, OUT / "Inter-Regular.ttf", None, "Regular")
     cut(inter_b, OUT / "Inter-Bold.ttf", None, "Bold")
     cut(lib_r, OUT / "OpenDoseSansClassic-Regular.ttf", "OpenDose Sans Classic", "Regular")
     cut(lib_b, OUT / "OpenDoseSansClassic-Bold.ttf", "OpenDose Sans Classic", "Bold")
+    cut(inter_i, OUT / "Inter-Italic.ttf", None, "Italic")
+    cut(inter_bi, OUT / "Inter-BoldItalic.ttf", None, "BoldItalic")
+    cut(lib_i, OUT / "OpenDoseSansClassic-Italic.ttf", "OpenDose Sans Classic", "Italic")
+    cut(lib_bi, OUT / "OpenDoseSansClassic-BoldItalic.ttf", "OpenDose Sans Classic", "BoldItalic")
     # bold and regular cover the same characters in both families
     both = lambda a, b: ranges(a) if ranges(a) == ranges(b) else sys.exit(f"{a} and {b} differ")  # noqa: E731
     cover = {
         "inter": both(OUT / "Inter-Regular.ttf", OUT / "Inter-Bold.ttf"),
         "classic": both(OUT / "OpenDoseSansClassic-Regular.ttf", OUT / "OpenDoseSansClassic-Bold.ttf"),
+        "interItalic": both(OUT / "Inter-Italic.ttf", OUT / "Inter-BoldItalic.ttf"),
+        "classicItalic": both(OUT / "OpenDoseSansClassic-Italic.ttf",
+                              OUT / "OpenDoseSansClassic-BoldItalic.ttf"),
     }
     (OUT / "coverage.json").write_text(json.dumps(cover, indent=1) + "\n")

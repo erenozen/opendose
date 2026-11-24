@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CLASSIC, covers, INTER, pdfFace, registerPdfFont, winAnsiSafe } from "../pdfFonts.ts";
+import { CLASSIC, covers, faceKey, INTER, pdfFace, registerPdfFont, winAnsiSafe } from "../pdfFonts.ts";
 import { toWinAnsi } from "../pdf.ts";
 
 const PLOT = '"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -35,15 +35,25 @@ test("classic theme: the Arial-compatible font, Inter only for characters it lac
   assert.deepEqual(pdfFace(ARIAL, "400", "normal", X), { family: INTER, weight: 400, italic: false });
 });
 
-test("other families and italics: standard fonts while WinAnsi can spell the label, else upright Inter", () => {
+test("other families: standard fonts while WinAnsi can spell the label, else Inter", () => {
   const serif = '"Times New Roman", Times, Georgia, serif';
   assert.deepEqual(pdfFace(serif, "400", "normal", "Dose (mg)"), { family: null, weight: 400, italic: false });
   assert.deepEqual(pdfFace(serif, "400", "normal", Y), { family: INTER, weight: 400, italic: false });
-  assert.deepEqual(pdfFace(PLOT, "400", "italic", "n.s."), { family: null, weight: 400, italic: true });
-  assert.deepEqual(pdfFace(PLOT, "400", "italic", X), { family: INTER, weight: 400, italic: false });
+  assert.deepEqual(pdfFace(serif, "400", "italic", "n.s."), { family: null, weight: 400, italic: true });
+  assert.deepEqual(pdfFace(serif, "400", "italic", X), { family: INTER, weight: 400, italic: true });
   // a character no embedded font has: the standard font's spelling
   assert.deepEqual(pdfFace(PLOT, "400", "normal", "漢"), { family: null, weight: 400, italic: false });
   assert.equal(toWinAnsi("漢"), "?");
+});
+
+test("italics (P-107) keep their family: embedded italic Inter and Arial-compatible faces", () => {
+  assert.ok(covers("interItalic", Y) && covers("interItalic", X) && covers("classicItalic", "Gapdh"));
+  assert.deepEqual(pdfFace(PLOT, "400", "italic", "Gapdh"), { family: INTER, weight: 400, italic: true });
+  assert.deepEqual(pdfFace(PLOT, "700", "italic", X), { family: INTER, weight: 700, italic: true });
+  assert.deepEqual(pdfFace(ARIAL, "700", "italic", "Gapdh"), { family: CLASSIC, weight: 700, italic: true });
+  assert.deepEqual(pdfFace(ARIAL, "400", "oblique", X), { family: INTER, weight: 400, italic: true });
+  assert.equal(faceKey(pdfFace(PLOT, "400", "italic", "Gapdh")), `${INTER}|400|italic`);
+  assert.equal(faceKey(pdfFace(PLOT, "700", "normal", "x")), `${INTER}|700|normal`);
 });
 
 test("WinAnsi: Latin-1 and cp1252 extras pass, the minus sign does not", () => {
@@ -57,19 +67,22 @@ test("jsPDF embeds the vendored fonts as CIDFontType2 subsets with a ToUnicode m
   const doc = new jsPDF({ unit: "pt", format: [200, 100], compress: false });
   const dir = new URL("../fonts/", import.meta.url);
   for (const [file, family, style] of [["Inter-Regular.ttf", INTER, "normal"],
-    ["OpenDoseSansClassic-Bold.ttf", CLASSIC, "bold"]]) {
+    ["OpenDoseSansClassic-Bold.ttf", CLASSIC, "bold"], ["Inter-Italic.ttf", INTER, "italic"]]) {
     registerPdfFont(doc as never, file, readFileSync(new URL(file, dir)).toString("base64"), family, style);
   }
   doc.setFont(INTER, "normal");
   doc.text(Y, 10, 30);
   doc.setFont(CLASSIC, "bold");
   doc.text("Dose", 10, 60);
+  doc.setFont(INTER, "italic");
+  doc.text("Gapdh", 10, 90);
   const out = doc.output();
-  assert.equal((out.match(/\/FontFile2/g) ?? []).length, 2);
-  assert.equal((out.match(/\/Subtype \/CIDFontType2/g) ?? []).length, 2);
+  assert.equal((out.match(/\/FontFile2/g) ?? []).length, 3);
+  assert.equal((out.match(/\/Subtype \/CIDFontType2/g) ?? []).length, 3);
   assert.match(out, /\/ToUnicode/);
   assert.match(out, /\/BaseFont \/Inter-Regular/);
   assert.match(out, /\/BaseFont \/OpenDoseSansClassic-Bold/);
+  assert.match(out, /\/BaseFont \/Inter-Italic/);
   // the shown glyph ids read back through the ToUnicode map as typed
   const map = new Map<string, string>();
   for (const m of out.matchAll(/<([0-9a-f]{4})><([0-9a-f]{4})>/g)) {
@@ -77,15 +90,16 @@ test("jsPDF embeds the vendored fonts as CIDFontType2 subsets with a ToUnicode m
   }
   const shown = [...out.matchAll(/<([0-9a-f]+)> Tj/g)].map((m) =>
     (m[1].match(/.{4}/g) ?? []).map((g) => map.get(g) ?? "?").join(""));
-  assert.deepEqual(shown, [Y, "Dose"]);
+  assert.deepEqual(shown, [Y, "Dose", "Gapdh"]);
   // the embedded subsets are far smaller than the 44 KB sources
-  assert.ok(out.length < 60_000, `${out.length} bytes`);
+  assert.ok(out.length < 90_000, `${out.length} bytes`);
 });
 
 test("vendored fonts are small TrueType files and ship with their licences", () => {
   const dir = new URL("../fonts/", import.meta.url);
   for (const f of ["Inter-Regular.ttf", "Inter-Bold.ttf", "OpenDoseSansClassic-Regular.ttf",
-    "OpenDoseSansClassic-Bold.ttf"]) {
+    "OpenDoseSansClassic-Bold.ttf", "Inter-Italic.ttf", "Inter-BoldItalic.ttf",
+    "OpenDoseSansClassic-Italic.ttf", "OpenDoseSansClassic-BoldItalic.ttf"]) {
     const b = readFileSync(new URL(f, dir));
     assert.equal(b.readUInt32BE(0), 0x00010000, `${f} is TrueType`);
     assert.ok(b.length < 60_000, `${f}: ${b.length} bytes`);

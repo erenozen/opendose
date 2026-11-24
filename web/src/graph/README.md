@@ -163,6 +163,32 @@ Two other placements (P-105, P-111):
 
 Colours are replaced in per-point colour arrays too (grouped bars).
 
+## Rich text in labels (richText.ts, P-107)
+
+Axis titles, the graph title, legend text, category tick labels (data
+set names) and text annotations take a small markup, compiled by
+`richLabels` at the end of `applyFormat` (formatted or not):
+
+| Type | Draws | Plotly tag |
+|------|-------|------------|
+| `*Gapdh*` | italic | `<i>` |
+| `10^-6^` | superscript (no spaces inside) | `<sup>` |
+| `IC~50~` | subscript (no spaces inside) | `<sub>` |
+| `\alpha`, `\Delta`, `\muM` | α, Δ, μM (the longest Greek name wins) | none |
+| `\*`, `\^`, `\~`, `\\` | the character itself | none |
+
+Plotly writes the tags as tspans (italic as `font-style`, super- and
+subscripts at 70 % with a `dy` of -0.6em / 0.3em), so SVG, PNG, TIFF,
+PDF and PowerPoint draw the same thing; PDFs embed Inter Italic and the
+Arial-compatible italic (export/pdfFonts.ts), and export/pdf.ts turns
+the relative sizes and shifts into px for svg2pdf. Generated labels
+(stars, P values, letters, the legend sentence) are never read as markup.
+Labels typed before keep their meaning: a label with none of `* ^ ~ \`
+comes back as the same string, and `<`, `&` and Plotly's own tags pass
+through as they always have. `MarksToolbar.tsx` (in Graph settings and
+the title, legend and annotation fields of the format dialogs) only types
+the markup around the selection.
+
 ## Coordinates
 
 Shapes and annotations are placed in Plotly "axis units": data values on

@@ -525,3 +525,43 @@ groups, Holm: ns, *, ns and P = 0.1753, 0.0209, 0.0687,
 `engine/tests/reference/logrank_brackets.py`); `scripts/e2e-check.mjs`
 (the 2 x 2 x 2 three-way graph: its cross-panel pairs carry the labels
 of their rows in the results).
+
+## Rich text in labels (P-107, 2026-11-24)
+
+Axis titles, the graph title, legend text, data set names on category
+ticks and text annotations take a markup: `*italic*`, `^superscript^`,
+`~subscript~`, Greek letters by name (`\alpha`, `\Delta`, `\muM` for
+μM) and `\*` for a literal marker (`web/src/graph/richText.ts`). It
+compiles to Plotly's `<i>`, `<sup>`, `<sub>`, which Plotly draws as SVG
+tspans; every export starts from that SVG. PDFs now embed italic faces
+(Inter 4.1 Italic and Bold Italic, Liberation Sans 2.1.5 Italic and Bold
+Italic cut as OpenDose Sans Classic; `scripts/make-export-fonts.py`, same
+character coverage as the upright cuts), and export/pdf.ts hands svg2pdf
+the computed px of a 70 % tspan and of an em `dy`, which it otherwise
+read as size 0 (a superscript typed as a Plotly tag was invisible in PDFs
+before). Labels without `* ^ ~ \` are returned as the same string; an
+unpaired or loose marker stays literal ("P < 0.05 *", "~5 µM", "a^2 + b^2").
+
+`graph/__tests__/richText.test.ts`: the acceptance title, sub- and
+superscripts, nesting, escapes, 21 old labels returned unchanged (with
+`<`, `&`, `<i>` and loose markers), the figure walk (titles, ticks,
+legend entries, user annotations; stars untouched; same objects when
+nothing is marked), the broken-Y-axis title, and the toolbar's wrap.
+`export/__tests__/pdfFonts.test.ts`: italic labels keep their family
+and jsPDF embeds Inter Italic as a CIDFontType2 subset whose ToUnicode
+map reads "Gapdh" back. `scripts/e2e-export.mjs` types the plan's
+acceptance title through the marks toolbar ("*Gapdh* mRNA (10^-6^ M)")
+and checks: on screen and in the SVG export a `font-style:italic` tspan
+"Gapdh" and a `font-size:70%`, `dy=-0.6em` tspan "-6"; in the PDF
+"Gapdh" in the embedded Inter-Italic, the rest in Inter-Regular, "-6" at
+0.7 of the title's size (8.4 of 12 pt) and 5.04 pt above its baseline
+(0.6 × 0.7 × 16 px × 0.75), the text read back as Unicode by the
+suite's ToUnicode reader and by pypdf ("Gapdh mRNA (10 -6 M)"); in the
+PNG at 300 dpi the title's pixels equal a reference drawn with the
+page's Inter Italic files (overlap 1.000, against 0.52 for a slanted
+upright face). An old title "<i>Gapdh</i> P < 0.05" still draws an
+italic "Gapdh" and a literal "<". `scripts/e2e-figures.mjs` checks the
+title (subscript, Δ, italic), a data set named "*Actb* KO" on its tick
+and in the legend, legend text "WT^+/+^" and an annotation "α= 0.05",
+on screen and in the SVG export. pdf.js is not a dependency of the
+project, so the PDF text is read by the suite's own reader and pypdf.

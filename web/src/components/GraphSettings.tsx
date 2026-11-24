@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import SchemePicker from "./SchemePicker";
 import type { SchemeId } from "../lib/palette";
 import type { FormatAction } from "../graph/useFormatDialogs";
 import { Button } from "./ui";
 import Popover from "./ui/Popover";
 import { belowStickyHeader } from "./ui/Popover.anchor";
+import MarksToolbar from "../graph/MarksToolbar";
 
 export interface AxisTitles {
   x: string;
@@ -41,6 +42,9 @@ export default function GraphSettings({
   actions, formatted, options, figure,
 }: Props) {
   const [open, setOpen] = useState(false);
+  // the marks toolbar acts on the title field used last (Y until then)
+  const fields = { x: useRef<HTMLInputElement>(null), y: useRef<HTMLInputElement>(null) };
+  const last = useRef<"x" | "y">("y");
 
   // Say what has been changed from the automatic titles, so the button
   // still carries the information the open panel would.
@@ -72,8 +76,10 @@ export default function GraphSettings({
               <label>
                 X
                 <input
+                  ref={fields.x}
                   type="text"
                   value={titles.x}
+                  onFocus={() => { last.current = "x"; }}
                   placeholder={autoX || "Automatic"}
                   aria-label="X axis title"
                   onChange={(e) =>
@@ -84,14 +90,20 @@ export default function GraphSettings({
             <label>
               Y
               <input
+                ref={fields.y}
                 type="text"
                 value={titles.y}
+                onFocus={() => { last.current = "y"; }}
                 placeholder={autoY || "Automatic"}
                 aria-label="Y axis title"
                 onChange={(e) =>
                   onTitlesChange({ ...titles, y: e.target.value })}
               />
             </label>
+            <MarksToolbar target={() => {
+              const k = showX ? last.current : "y";
+              return { el: fields[k].current, set: (v) => onTitlesChange({ ...titles, [k]: v }) };
+            }} />
             <span className="axis-titles-hint">
               Leave empty to keep the automatic title.
             </span>

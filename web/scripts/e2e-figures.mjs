@@ -1941,6 +1941,90 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
       && Math.abs(dd.lo - d.bca_low) < 0.05 * dw && Math.abs(dd.hi - d.bca_high) < 0.05 * dw, JSON.stringify(dd));
 }
 
+// --- rich text in labels (P-107) on the figure's other labels: a data set
+// named "*Actb* KO" (its category tick and its legend entry), a graph
+// title "IC~50~ of \Delta*Gapdh*" typed in Format graph, the legend text
+// of another data set "WT^+/+^" made with the marks toolbar, and a text
+// annotation "\alpha = 0.05". Each draws as SVG tspans: italic as
+// font-style, super- and subscripts as a 70 % tspan shifted by dy (-0.6em
+// up, 0.3em down: Plotly's baseline shift), Greek names as the letters.
+{
+  const RICH = join(tmp, "rich.json");
+  writeFileSync(RICH, JSON.stringify({ version: 2, title: "Rich labels",
+    prefs: { defaultTableType: "column", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    sheets: [
+      { id: "d", kind: "data", name: "Expression", table: { type: "column", x: Array(4).fill(""), xTitle: "",
+        xFormat: "numbers", xUnit: "", yTitle: "", rowTitles: Array(4).fill(""), subcolumnFormat: "replicates",
+        replicateLayout: "side_by_side", datasets: [
+          { name: "*Actb* KO", rows: [["10"], ["12"], ["11"], ["13"]] },
+          { name: "WT", rows: [["14"], ["15"], ["13"], ["16"]] }] } },
+      { id: "g", kind: "graph", parentId: "d", resultsId: null, graphType: "scatter", name: "Graph of Expression",
+        settings: { titles: { x: "", y: "" }, scheme: "default",
+          column: { spread: "symmetric", caption: "below", summary: "auto" }, format: { legend: { show: "show" } } } },
+    ] }));
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', RICH);
+  await page.waitForFunction(() => document.querySelector(".plot-card .graph-name")?.textContent === "Graph of Expression"
+    && (document.querySelector(".plot-card .plot")?.data ?? []).length > 0, null, { timeout: 60000 });
+  const fmtDlg = page.locator("dialog.fmt-dialog");
+  await (await graphSettings()).getByRole("button", { name: "Format graph…" }).click();
+  await fmtDlg.getByRole("tab", { name: "Whole graph" }).click();
+  await fmtDlg.getByLabel("Graph title", { exact: true }).fill("IC~50~ of \\Delta*Gapdh*");
+  await fmtDlg.getByRole("tab", { name: "Data sets" }).click();
+  await fmtDlg.getByLabel("Data set to format").selectOption("1");
+  const legendField = fmtDlg.getByLabel("Legend text");
+  await legendField.fill("WT+/+");
+  await legendField.evaluate((el) => { el.focus(); el.setSelectionRange(2, 5); });
+  await fmtDlg.getByRole("group", { name: "Text marks" }).getByRole("button", { name: "Superscript" }).click();
+  const legendTyped = await legendField.inputValue();
+  await fmtDlg.getByRole("button", { name: "Apply and close" }).click();
+  await (await graphSettings()).getByRole("button", { name: "Annotations…" }).click();
+  await fmtDlg.getByRole("button", { name: "Add an annotation…" }).click();
+  await page.getByRole("menuitem", { name: "Text", exact: true }).click();
+  const ann = fmtDlg.getByLabel("Text", { exact: true });
+  await ann.fill("= 0.05");
+  await ann.evaluate((el) => { el.focus(); el.setSelectionRange(0, 0); });
+  await fmtDlg.getByRole("button", { name: "Greek letter" }).click();
+  await page.getByRole("menuitem", { name: "α", exact: true }).click();
+  await page.waitForTimeout(200);
+  const annTyped = await ann.inputValue();
+  await fmtDlg.getByRole("button", { name: "Apply and close" }).click();
+  expect("P-107: the marks toolbar types WT^+/+^ in the legend field and α in the annotation",
+    legendTyped === "WT^+/+^" && annTyped === "α= 0.05", `${legendTyped} | ${annTyped}`);
+  await page.waitForFunction(() => !!document.querySelector(".plot-card .plot .gtitle tspan"), null,
+    { timeout: 15000 }).catch(() => {});
+  const labels = (svg) => page.evaluate((s) => {
+    const root = s ? new DOMParser().parseFromString(s, "image/svg+xml") : document.querySelector(".plot-card .plot");
+    const read = (el) => el ? { text: el.textContent.replace(/​/g, ""),
+      spans: [...el.querySelectorAll("tspan")].map((x) => [x.textContent.replace(/​/g, ""),
+        x.getAttribute("style") ?? "", x.getAttribute("dy") ?? ""]) } : null;
+    return {
+      title: read(root.querySelector(".gtitle")),
+      tick: read([...root.querySelectorAll(".xtick text")].find((t) => t.textContent.includes("Actb"))),
+      legend: [...root.querySelectorAll(".legendtext")].map(read),
+      ann: read([...root.querySelectorAll(".annotation-text")].find((t) => t.textContent.includes("0.05"))),
+    };
+  }, svg ?? null);
+  const ok = (l) => !!l.title && l.title.text === "IC50 of ΔGapdh"
+    && l.title.spans.some(([t, st, dy]) => t === "50" && /font-size:\s*70%/.test(st) && dy === "0.3em")
+    && l.title.spans.some(([t, st]) => t === "Gapdh" && /font-style:\s*italic/.test(st))
+    && !!l.tick && l.tick.text === "Actb KO" && l.tick.spans.some(([t, st]) => t === "Actb" && /italic/.test(st))
+    && l.legend.some((x) => x?.text === "Actb KO" && x.spans.some(([t, st]) => t === "Actb" && /italic/.test(st)))
+    && l.legend.some((x) => x?.text === "WT+/+" && x.spans.some(([t, st, dy]) => t === "+/+" && /70%/.test(st) && dy === "-0.6em"))
+    && !!l.ann && l.ann.text === "α= 0.05";
+  const screen = await labels();
+  expect("P-107: title (subscript, Greek, italic), category tick and legend (italic), legend (superscript) and annotation (α) on screen",
+    ok(screen), JSON.stringify(screen));
+  const panel = page.locator(".plot-card .export-panel");
+  await panel.getByLabel("Export format").selectOption("svg");
+  const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }),
+    panel.getByRole("button", { name: "Download" }).click()]);
+  const f = join(tmp, "rich.svg");
+  await d.saveAs(f);
+  const inSvg = await labels(readFileSync(f, "utf8"));
+  expect("P-107: the same tspans in the SVG export", ok(inSvg), JSON.stringify(inSvg));
+  await shot("rich-labels");
+}
+
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
 if (fail.length || errors.length) {

@@ -182,7 +182,7 @@ function pdfGeometry(buf) {
       if (tok[0] === "/" || tok[0] === "[" || tok[0] === "<" || tok[0] === "(") {
         if (tok[0] === "<" || tok[0] === "(") {
           // x: where the run starts on the page, in pt (P-104 reads the order of tick labels)
-          out.texts.push({ size: tf * scale(mul(tm, ctm)), raw: tok, x: mul(tm, ctm)[4] });
+          out.texts.push({ size: tf * scale(mul(tm, ctm)), raw: tok, x: mul(tm, ctm)[4], y: mul(tm, ctm)[5] });
         }
         if (tok[0] !== "/") nums.length = 0;
         continue;
@@ -453,6 +453,183 @@ console.log(`graph PDF size ${(pdf.buf.length / 1024).toFixed(1)} KB`);
     || document.querySelector(".plot-card .plot").layout.yaxis.linewidth !== 4 / 3, null, { timeout: 15000 })
     .catch(() => {});
   await page.evaluate(() => localStorage.removeItem("opendose-size-unit"));
+}
+
+// --- rich text in labels (P-107): the plan's acceptance title, typed
+// through the marks toolbar of Graph settings ("Gapdh" made italic,
+// "-6" made a superscript), "*Gapdh* mRNA (10^-6^ M)". In the SVG export
+// the gene name is a tspan in italic and the exponent a 70 % tspan
+// shifted up (Plotly's dy = -0.6em, its form of a baseline shift); the
+// PDF sets "Gapdh" in the embedded Inter Italic and "-6" at 0.7 of the
+// title's size, and its text reads back as Unicode (this suite's
+// ToUnicode reader, then pypdf); the PNG draws the title in the page's
+// own Inter Italic (pixels against a reference drawn with the font files).
+{
+  const RICH = "*Gapdh* mRNA (10^-6^ M)";
+  await page.locator(".plot-card").getByRole("button", { name: "Settings" }).click();
+  const gs = page.getByRole("dialog", { name: "Graph settings" });
+  const xField = gs.getByLabel("X axis title");
+  await xField.fill("Gapdh mRNA (10-6 M)");
+  const mark = async (from, to, name) => {
+    await xField.evaluate((el, [a, b]) => { el.focus(); el.setSelectionRange(a, b); }, [from, to]);
+    await gs.getByRole("group", { name: "Text marks" }).getByRole("button", { name, exact: true }).click();
+  };
+  await mark(0, 5, "Italic");
+  // "Gapdh" became "*Gapdh*": the exponent moved two characters right
+  await mark(16, 18, "Superscript");
+  const typed = await xField.inputValue();
+  expect(`P-107: the marks toolbar types the markup: ${RICH}`, typed === RICH, typed);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !!document.querySelector(".plot-card .plot .xtitle tspan"), null,
+    { timeout: 15000 }).catch(() => {});
+  const spans = (svgText) => page.evaluate((s) => {
+    const root = s ? new DOMParser().parseFromString(s, "image/svg+xml") : document.querySelector(".plot-card .plot");
+    const t = root.querySelector(".xtitle");
+    // Plotly puts zero-width spaces around a super- or subscript
+    return { text: (t?.textContent ?? "").replace(/\u200b/g, ""), spans: [...(t?.querySelectorAll("tspan") ?? [])].map((x) => ({
+      text: x.textContent.replace(/\u200b/g, ""), style: x.getAttribute("style") ?? "", dy: x.getAttribute("dy") ?? "" })) };
+  }, svgText ?? null);
+  const okSpans = (r) => r.text === "Gapdh mRNA (10-6 M)"
+    && r.spans.some((x) => x.text === "Gapdh" && /font-style:\s*italic/.test(x.style))
+    && r.spans.some((x) => x.text === "-6" && /font-size:\s*70%/.test(x.style) && x.dy === "-0.6em");
+  const screen = await spans();
+  expect("P-107: on screen the X title has an italic tspan (Gapdh) and a raised 70 % tspan (-6)",
+    okSpans(screen), JSON.stringify(screen));
+  await panel.getByLabel("Export format").selectOption("svg");
+  const rsvg = await save(() => panel.getByRole("button", { name: "Download" }).click());
+  const inSvg = await spans(rsvg.buf.toString("utf8"));
+  expect("P-107 acceptance (SVG): the exported title keeps the italic and the superscript tspans",
+    okSpans(inSvg), JSON.stringify(inSvg));
+  // PDF
+  await panel.getByLabel("Export format").selectOption("pdf");
+  const rpdf = await save(() => panel.getByRole("button", { name: "Download" }).click());
+  const rd2 = readPdf(rpdf.buf);
+  const rr = rd2.runs.map((r) => ({ ...r, text: r.text.replace(/\u200b/g, "") }));
+  const g = rr.find((r) => r.text === "Gapdh"), e6 = rr.find((r) => r.text === "-6");
+  const rest = rr.find((r) => /^ ?mRNA \(10$/.test(r.text));
+  expect("P-107 acceptance (PDF): Gapdh is set in the embedded Inter Italic, the rest upright",
+    !!g && g.font === "Inter-Italic" && !!rest && rest.font === "Inter-Regular",
+    JSON.stringify(rr.filter((r) => /Gapdh|mRNA|-6|M\)/.test(r.text))));
+  // printed size and baseline (text matrices applied): 0.7 of the title,
+  // raised 0.6 of its own em, 0.6 × 0.7 × 16 px × 0.75 = 5.04 pt
+  const geo2 = pdfGeometry(rpdf.buf).texts;
+  const at = (run) => geo2[rd2.runs.findIndex((r) => r.text.replace(/\u200b/g, "") === run?.text)];
+  const pe6 = at(e6), prest = at(rest);
+  expect("P-107 acceptance (PDF): the exponent prints at 0.7 of the title's size, raised 5.04 pt",
+    !!pe6 && !!prest && Math.abs(pe6.size / prest.size - 0.7) < 1e-3 && Math.abs(pe6.y - prest.y - 5.04) < 0.05,
+    `${pe6?.size} / ${prest?.size} pt, baseline ${pe6 && prest ? (pe6.y - prest.y).toFixed(3) : "?"} pt up`);
+  const italicFace = rd2.fonts.find((f) => f.base === "Inter-Italic");
+  expect("P-107 (PDF): the italic face is embedded (/FontFile2) with a ToUnicode map",
+    !!italicFace?.fontFile2 && italicFace.map?.size > 0);
+  {
+    const py = process.env.PYTHON ?? "python3";
+    const r = spawnSync(py, ["-c", "import sys, pypdf; print(pypdf.PdfReader(sys.argv[1]).pages[0].extract_text())",
+      rpdf.file], { encoding: "utf8" });
+    if (r.status !== 0 && /No module named .pypdf/.test(r.stderr)) {
+      console.log(`skip pypdf is not installed for ${py}: set PYTHON to an interpreter that has it`);
+    } else {
+      const flat = r.stdout.replace(/\u200b/g, "").replace(/\s+/g, " ");
+      expect("P-107 (PDF, pypdf): the title's text extracts as Unicode (Gapdh, mRNA (10, -6, M))",
+        /Gapdh ?mRNA \(10 ?-6 ?M\)/.test(flat), flat.slice(0, 200));
+    }
+  }
+  // PNG at 300 dpi against references drawn from the SVG's title with the
+  // page's Inter files inlined, italic faces included or left out (then
+  // the browser slants the upright face)
+  const size = await page.evaluate(() => {
+    const full = document.querySelector(".plot-card .plot.js-plotly-plot")._fullLayout;
+    return { w: Math.round(full.width), hh: Math.round(full.height) };
+  });
+  await panel.getByLabel("Export format").selectOption("svg");
+  await panel.getByLabel(/^Width/).fill(String(size.w));
+  await panel.getByLabel(/^Height/).fill(String(size.hh));
+  const vsvg = await save(() => panel.getByRole("button", { name: "Download" }).click());
+  const ref = await page.evaluate(({ svg, size }) => {
+    const host = document.createElement("div");
+    host.innerHTML = svg;
+    document.body.append(host);
+    const t = host.querySelector(".xtitle");
+    const box = t.getBoundingClientRect(), root = host.querySelector("svg").getBoundingClientRect();
+    const m = t.getCTM();
+    const out = { ...size, top: box.top - root.top, h: box.height,
+      el: `<g transform="matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})">${t.outerHTML}</g>`,
+      font: getComputedStyle(t).fontFamily };
+    host.remove();
+    return out;
+  }, { svg: vsvg.buf.toString("utf8"), size });
+  await panel.getByLabel("Export format").selectOption("png");
+  await panel.getByLabel(/^Resolution/).fill("300");
+  const rpng = await save(() => panel.getByRole("button", { name: "Download" }).click());
+  const px = await page.evaluate(async ({ b64, r, s }) => {
+    const y0 = Math.max(0, Math.floor((r.top - 4) * s));
+    const y1 = Math.min(Math.floor(r.hh * s), Math.ceil((r.top + r.h + 4) * s));
+    const band = async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = Math.floor(r.w * s); c.height = Math.floor(r.hh * s);
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      const d = ctx.getImageData(0, y0, c.width, y1 - y0).data;
+      const ink = new Uint8Array(d.length / 4);
+      for (let i = 0; i < ink.length; i++) {
+        ink[i] = d[4 * i + 3] > 128 && 0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2] < 160 ? 1 : 0;
+      }
+      return ink;
+    };
+    const fam = r.font.split(",")[0].trim().replace(/^["']|["']$/g, "");
+    const faces = async (italic) => {
+      const out = [];
+      for (const sheet of document.styleSheets) {
+        for (const rule of sheet.cssRules) {
+          if (!(rule instanceof CSSFontFaceRule)
+            || rule.style.getPropertyValue("font-family").replace(/["']/g, "") !== fam) continue;
+          const style = rule.style.getPropertyValue("font-style") || "normal";
+          if (style === "italic" && !italic) continue;
+          const u = /url\(\s*["']?([^"')]+)/.exec(rule.style.getPropertyValue("src"))[1];
+          const b = new Uint8Array(await (await fetch(new URL(u, sheet.href ?? document.baseURI))).arrayBuffer());
+          let bin = "";
+          for (let k = 0; k < b.length; k += 0x8000) bin += String.fromCharCode(...b.subarray(k, k + 0x8000));
+          out.push(`@font-face{font-family:"${fam}";font-style:${style};font-weight:${rule.style.getPropertyValue("font-weight")};`
+            + `src:url(data:font/woff2;base64,${btoa(bin)});unicode-range:${rule.style.getPropertyValue("unicode-range")}}`);
+        }
+      }
+      return out.join("");
+    };
+    const svgOf = (css) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${r.w}" height="${r.hh}"><style>${css}</style>${r.el}</svg>`)}`;
+    const got = await band(URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))],
+      { type: "image/png" })));
+    const withItalic = await band(svgOf(await faces(true)));
+    const slanted = await band(svgOf(await faces(false)));
+    const iou = (a, b) => {
+      let both = 0, either = 0;
+      for (let i = 0; i < a.length; i++) { both += a[i] & b[i]; either += a[i] | b[i]; }
+      return either ? both / either : 0;
+    };
+    return { italic: iou(got, withItalic), slanted: iou(got, slanted), refs: iou(withItalic, slanted) };
+  }, { b64: rpng.buf.toString("base64"), r: ref, s: 300 / 96 });
+  expect(`P-107 acceptance (PNG): the title is drawn in the page's Inter Italic: pixel overlap ${px.italic.toFixed(3)} >= 0.98`,
+    px.italic >= 0.98 && px.refs < px.italic,
+    `with a slanted upright face ${px.slanted.toFixed(3)}; the two references ${px.refs.toFixed(3)}`);
+  await panel.getByLabel(/^Resolution/).fill("96");
+  // an X title saved before the markup, with Plotly's own tag and a "<",
+  // draws exactly as before: the same tspans as the raw string in Plotly
+  await page.locator(".plot-card").getByRole("button", { name: "Settings" }).click();
+  await gs.getByLabel("X axis title").fill("<i>Gapdh</i> P < 0.05");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelector(".plot-card .plot .xtitle")?.textContent === "Gapdh P < 0.05",
+    null, { timeout: 15000 }).catch(() => {});
+  const old = await spans();
+  expect("P-107: an old title with Plotly's <i> and a \"<\" keeps its meaning (italic Gapdh, a literal <)",
+    old.text === "Gapdh P < 0.05" && old.spans.some((x) => x.text === "Gapdh" && /italic/.test(x.style)),
+    JSON.stringify(old));
+  // back to the P-02 titles for the steps below
+  await page.locator(".plot-card").getByRole("button", { name: "Settings" }).click();
+  await gs.getByLabel("X axis title").fill(X_TITLE);
+  await page.keyboard.press("Escape");
 }
 
 // --- graph as transparent PNG at a stated resolution ---

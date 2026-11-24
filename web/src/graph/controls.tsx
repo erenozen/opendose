@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { Button } from "../components/ui";
 import { contrastWarning } from "./color";
 import { shownSize, storedSize, type SizeUnit } from "./sizeUnit";
+import MarksToolbar from "./MarksToolbar";
 
 export function NumField({ label, value, onChange, placeholder = "Auto", note, width }: {
   label: string;
@@ -44,24 +45,29 @@ export function NumField({ label, value, onChange, placeholder = "Auto", note, w
   );
 }
 
-export function TextField({ label, value, onChange, placeholder, multiline }: {
+export function TextField({ label, value, onChange, placeholder, multiline, marks }: {
   label: string;
   value: string | undefined;
   onChange: (v: string | undefined) => void;
   placeholder?: string;
   multiline?: boolean;
+  /** A label drawn on the graph: offer the marks toolbar (P-107). */
+  marks?: boolean;
 }) {
   const id = useId();
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const set = (v: string) => onChange(v === "" ? undefined : v);
   return (
     <div className="field fmt-text">
       <label htmlFor={id}>{label}</label>
       {multiline ? (
-        <textarea id={id} rows={3} value={value ?? ""} placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)} />
+        <textarea id={id} ref={ref} rows={3} value={value ?? ""} placeholder={placeholder}
+          onChange={(e) => set(e.target.value)} />
       ) : (
-        <input id={id} value={value ?? ""} placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)} />
+        <input id={id} ref={ref} value={value ?? ""} placeholder={placeholder}
+          onChange={(e) => set(e.target.value)} />
       )}
+      {marks && <MarksToolbar target={() => ({ el: ref.current, set })} hint={false} />}
     </div>
   );
 }

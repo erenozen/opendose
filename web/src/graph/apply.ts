@@ -24,6 +24,7 @@ import {
 import { stackTimeStars, timeStars } from "./timeStars.ts";
 import { laneMarginBrackets, laneWidth } from "./marginBrackets.ts";
 import { applyClassic } from "./theme.ts";
+import { richLabels } from "./richText.ts";
 import { maxOf } from "../lib/extent.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -141,7 +142,16 @@ export function axisMaps(f: GraphFormat): { x: AxisMap; y: AxisMap; y2: AxisMap 
 
 // =================================================================== main
 
+/** The figure with its format applied and the markup in its labels
+ *  compiled (graph/richText.ts). Unformatted, unmarked figures come back
+ *  as the same objects. */
 export function applyFormat(tracesIn: Trace[], layoutIn: Layout, format: GraphFormat,
+  ctx: FormatContext): Formatted {
+  const out = formatFigure(tracesIn, layoutIn, format, ctx);
+  return richLabels(out.traces, out.layout);
+}
+
+function formatFigure(tracesIn: Trace[], layoutIn: Layout, format: GraphFormat,
   ctx: FormatContext): Formatted {
   if (isDefaultFormat(format) && !ctx.caption) return { traces: tracesIn, layout: layoutIn };
   let traces: Trace[] = structuredClone(tracesIn);
@@ -1359,7 +1369,7 @@ function splitAxis(layout: Layout, traces: Trace[], gap: { from: number; to: num
   if (title?.text) {
     layout.annotations.push({ xref: "paper", yref: "paper", x: 0, y: 0.5, xanchor: "center",
       yanchor: "middle", xshift: -((layout.margin?.l ?? 60) - 14), textangle: -90,
-      showarrow: false, text: title.text, font: { ...(title.font ?? {}) } });
+      showarrow: false, text: title.text, font: { ...(title.font ?? {}) }, name: "gap-title" });
   }
 }
 
