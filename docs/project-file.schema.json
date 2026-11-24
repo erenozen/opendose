@@ -241,6 +241,10 @@
         "yTitle": {
           "type": "string"
         },
+        "yUnit": {
+          "type": "string",
+          "description": "Unit of the Y values (\"ng/mL\", \"µM\", \"%\"), P-81: shown in the Y axis title and next to results in Y units (project/units.ts). Display only: no number changes. Absent (every file saved before) = no unit."
+        },
         "rowTitles": {
           "type": "array",
           "items": {

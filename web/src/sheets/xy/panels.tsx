@@ -158,9 +158,11 @@ export function NonlinResults({ sheet, table, result, options }:
     <>
       <RangeFlagsBar sheet={sheet} result={result} options={options} />
       <ZeroDoseBar sheet={sheet} result={result} options={options} />
-      <FitSummaryCard sheet={sheet} result={result} xUnit={concentrationUnit(table) || "M"} />
+      <FitSummaryCard sheet={sheet} result={result} xUnit={concentrationUnit(table) || "M"}
+        yUnit={table.yUnit} />
       <InterpolationCard result={result} table={table} xUnit={concentrationUnit(table) || "M"} />
-      <ResultsPanel result={result} xUnit={concentrationUnit(table) || "M"} options={options} />
+      <ResultsPanel result={result} xUnit={concentrationUnit(table) || "M"} yUnit={table.yUnit}
+        options={options} />
       <RegionCard sheet={sheet} result={result} options={options} />
       <ExperimentsResults sheet={sheet} result={result} xUnit={concentrationUnit(table) || "M"} />
       <SchildResults sheet={sheet} result={result} />
@@ -177,7 +179,8 @@ export function NonlinMethods({ table, result, options }:
   const flagged = (result?.datasets ?? []).some((ds) => displayOf(ds.fit));
   return (
     <>
-      <MethodsText result={result} options={options} xUnit={concentrationUnit(table) || "M"} />
+      <MethodsText result={result} options={options} xUnit={concentrationUnit(table) || "M"}
+        yUnit={table.yUnit} />
       {flagged && (
         <p className="hint-block range-methods">
           {options.extrapolatedReport === "fitted"

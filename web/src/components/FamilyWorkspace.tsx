@@ -17,6 +17,7 @@ import PlaceholderPanel from "../sheets/common/PlaceholderPanel";
 import OriginNote from "../sheets/manipulate/OriginNote";
 import ResultsExport from "../sheets/common/ResultsExport";
 import { useLocalizedNumbers } from "../sheets/common/localizedNumbers";
+import { withYUnitTitle } from "../project/units";
 import type { AsideProps, TableEdit } from "../sheets/types";
 import type { SchemeId } from "../lib/palette";
 import { fileStem } from "../export/settings";
@@ -393,7 +394,8 @@ function GraphCard({ graph, data, result, options }: {
     [snap, data.table, boundLeftOut]);
   const res = snap ? snap.result : result;
   const opts = snap ? snap.options : options;
-  const auto = kind ? kind.autoTitles(table, opts) : { x: "", y: "" };
+  // the Y unit of the table on a title of its values (P-81)
+  const auto = withYUnitTitle(kind ? kind.autoTitles(table, opts) : { x: "", y: "" }, table);
   const titles = graph.settings.titles;
   const resolved = {
     x: titles.x.trim() || auto.x,

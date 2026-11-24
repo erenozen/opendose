@@ -63,12 +63,12 @@ function LinkedTableRow({ result, sheet, xUnit }: { result: unknown; sheet: Resu
   );
 }
 
-export function FitSummaryCard({ sheet, result, xUnit }: {
-  sheet: ResultsSheet; result: unknown; xUnit: string;
+export function FitSummaryCard({ sheet, result, xUnit, yUnit }: {
+  sheet: ResultsSheet; result: unknown; xUnit: string; yUnit?: string;
 }) {
   const id = useId();
   const [sortValue, setSortValue] = useState("order");
-  const s = fitSummary(result, xUnit);
+  const s = fitSummary(result, xUnit, yUnit);
   if (!s) return null;
   const choices = sortChoices(s);
   const value = choices.some((c) => c.value === sortValue) ? sortValue : "order";

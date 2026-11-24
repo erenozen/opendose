@@ -386,6 +386,25 @@ const scenes = [
     await into(s, ".pane-answer");
     await settle(s, 600);
   } },
+  // P-81: Format data table with a Y unit typed, then the fit with it
+  { name: "grid-format-y-unit", setup: async (s) => {
+    await example(s);
+    await s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await s.page.getByRole("menuitem", { name: /^Format…/ }).click();
+    await dialog(s, "Format data table").getByLabel("Y unit").fill("ng/mL");
+    await settle(s, 300);
+  } },
+  { name: "results-y-unit", setup: async (s) => {
+    await example(s);
+    await s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await s.page.getByRole("menuitem", { name: /^Format…/ }).click();
+    const dlg = dialog(s, "Format data table");
+    await dlg.getByLabel("Y unit").fill("ng/mL");
+    await dlg.getByRole("button", { name: "Apply" }).click();
+    await s.page.locator(".pane-results th", { hasText: "Top (ng/mL)" }).first().waitFor();
+    await into(s, ".pane-results");
+    await settle(s, 600);
+  } },
   { name: "shell-preferences-pins", setup: async (s) => {
     await fixture(s, "pins.json");
     await s.page.locator(".js-plotly-plot").first().waitFor();

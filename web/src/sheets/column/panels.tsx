@@ -47,14 +47,14 @@ export function ColumnAnalysisControls({ sheet, table, options, onChange, readOn
   );
 }
 
-export function ColumnAnalysisResults({ sheet, result, options }:
+export function ColumnAnalysisResults({ sheet, table, result, options }:
   ResultsProps<ColumnOptionsState, Record<string, unknown>>) {
   if (result && "withheld" in result) return <WithheldResults result={result} />;
   return (
     <>
       {/* "SD grows with the mean: analyse on the log scale?" (logScale.ts) */}
       <LogScaleChips sheet={sheet} result={result} options={options} />
-      <StatsResults result={result} options={options} />
+      <StatsResults result={result} options={options} yUnit={table.yUnit} />
     </>
   );
 }

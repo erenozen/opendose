@@ -3,7 +3,8 @@
 // convert replicates to summary values.
 import { useId, useState } from "react";
 import Modal from "../../components/Modal";
-import { Button, Field, NumberField, notify, SwapLabel, useLabelSwap } from "../../components/ui";
+import { Button, Field, Input, NumberField, notify, SwapLabel, useLabelSwap } from "../../components/ui";
+import { setYUnit, takesYUnit } from "../../project/units";
 import { runEngine } from "../../lib/engine";
 import {
   DEFAULT_EXPORT, fileSlug, tableMatrix, toDelimited, type ExportOptions,
@@ -172,6 +173,9 @@ export function TableFormatDialog({ table, onApply, onConvert, onClose }: {
   const [order, setOrder] = useState<DateOrder>(table.xDateOrder ?? localeDateOrder());
   const [twoPart, setTwoPart] = useState<"hm" | "ms">(table.xElapsedTwoPart ?? "hm");
   const [dec, setDec] = useState(table.decimals === undefined ? "auto" : String(table.decimals));
+  // P-81: the unit of the Y values (display only)
+  const yUnitOk = takesYUnit(table.type);
+  const [yUnit, setYUnitText] = useState(table.yUnit ?? "");
   const changingFmt = fmt !== table.subcolumnFormat;
   const hasData = hasAnyValue(table);
   const uid = useId();
@@ -197,6 +201,7 @@ export function TableFormatDialog({ table, onApply, onConvert, onClose }: {
           if (xFormat === "elapsed") next.xElapsedTwoPart = twoPart; else delete next.xElapsedTwoPart;
         }
       }
+      if (yUnitOk) next = setYUnit(next, yUnit);
       return setDecimals(next, dec === "auto" ? undefined : Number(dec));
     });
   };
@@ -285,6 +290,13 @@ export function TableFormatDialog({ table, onApply, onConvert, onClose }: {
             </p>
           )}
         </>
+      )}
+      {yUnitOk && (
+        <Field label="Y unit"
+          description="Shown in the Y axis title and beside results in Y units (Top, Bottom, means, differences). The numbers do not change.">
+          <Input value={yUnit} placeholder="None, e.g. ng/mL" autoComplete="off" spellCheck={false}
+            maxLength={24} onChange={(e) => setYUnitText(e.target.value)} />
+        </Field>
       )}
       <Field label="Decimal places shown" id={`${uid}-dec`}
         description="Display only: analyses and exports always use every digit stored. A cell shows all its digits while you edit it.">

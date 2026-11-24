@@ -2041,6 +2041,80 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await p.close();
 }
 
+// P-81: a Y unit on a table (grid More › Format…). Display only: every
+// number stays; the unit goes on the Y axis title and on the results in
+// Y units, never on a Hill slope or a log parameter. The acceptance test
+// sets "ng/mL" on a standard curve (the BCA plate of P-22, reference
+// engine/tests/reference/interpolate_unknowns.py).
+{
+  const REF = JSON.parse(readFileSync(join(here, "../../engine/tests/reference/interpolate_unknowns.json"), "utf8"));
+  const p = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
+  p.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  await p.goto(url);
+  await p.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  const read = () => p.evaluate(() => {
+    const rows = {};
+    for (const tr of document.querySelectorAll(".pane-results .results-table tbody tr")) {
+      const th = tr.querySelector("th");
+      if (th) rows[th.textContent.trim()] = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim()).join(" | ");
+    }
+    const t = document.querySelector(".plot-card .plot")?.layout?.yaxis?.title;
+    const heads = [...document.querySelectorAll(".interpolation-table thead th")].map((th) => th.textContent.trim());
+    const cells = [...document.querySelectorAll(".interpolation-table tbody tr")]
+      .map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent.trim()));
+    return { rows, yTitle: typeof t === "string" ? t : t?.text, heads, cells,
+      answer: document.querySelector(".pane-answer")?.innerText ?? "" };
+  });
+  const setUnit = async (unit) => {
+    await p.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await p.getByRole("menuitem", { name: /^Format…/ }).click();
+    const dlg = p.getByRole("dialog", { name: "Format data table" });
+    await dlg.getByLabel("Y unit").fill(unit);
+    await dlg.getByRole("button", { name: "Apply" }).click();
+  };
+  // the example dose-response fit
+  const before = await read();
+  await setUnit("ng/mL");
+  await p.waitForFunction(() => [...document.querySelectorAll(".pane-results .results-table th")]
+    .some((th) => th.textContent.trim() === "Top (ng/mL)"), null, { timeout: 10000 }).catch(() => {});
+  const after = await read();
+  expect("P-81 the Y axis title carries the unit (Response -> Response (ng/mL))",
+    before.yTitle === "Response" && after.yTitle === "Response (ng/mL)", `${before.yTitle} -> ${after.yTitle}`);
+  expect("P-81 Top, Bottom and Span carry the Y unit, their numbers unchanged",
+    ["Top", "Bottom", "Span"].every((k) => before.rows[k] && after.rows[`${k} (ng/mL)`] === before.rows[k]),
+    JSON.stringify(Object.keys(after.rows)));
+  expect("P-81 no unit is invented: HillSlope and LogIC50 keep their labels, IC50 its X unit",
+    ["HillSlope", "LogIC50", "IC50 (M)"].every((k) => before.rows[k] && after.rows[k] === before.rows[k]));
+  expect("P-81 the sentence gives the plateaus in the unit",
+    /\(Bottom 0\.9801 ng\/mL, Top 99\.86 ng\/mL\)/.test(after.answer), after.answer.slice(0, 300));
+  // the standard curve of the acceptance test
+  await p.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]',
+    join(here, "..", "e2e-fixtures", "stage", "interpolation.json"));
+  await p.waitForSelector(".interpolation-table tbody tr", { timeout: 180000 });
+  const sc0 = await read();
+  await setUnit("ng/mL");
+  await p.waitForFunction(() => [...document.querySelectorAll(".interpolation-table thead th")]
+    .some((th) => th.textContent.trim() === "Y (ng/mL)"), null, { timeout: 10000 }).catch(() => {});
+  const sc = await read();
+  const R = REF.bca.results.slice(0, 3);
+  const xCol = sc.heads.indexOf("X") - (sc.heads[0] === "Unknown" ? 1 : 0);
+  const xs = sc.cells.map((c) => Number(c[xCol]));
+  expect("P-81 acceptance: on the standard curve the axis title and the readings column carry ng/mL",
+    sc0.yTitle === "A562" && sc.yTitle === "A562 (ng/mL)" && sc.heads.includes("Y (ng/mL)") && sc0.heads.includes("Y"),
+    `${sc.yTitle}; ${sc.heads.join(" | ")}`);
+  expect("P-81 the interpolated values are unchanged (reference to 4 significant digits)",
+    JSON.stringify(sc.cells) === JSON.stringify(sc0.cells) && xs.length === 3
+      && xs.every((x, i) => Math.abs(x / R[i].x - 1) < 5e-4), `${xs.join(", ")} vs ${R.map((r) => r.x).join(", ")}`);
+  // blank removes it again
+  await setUnit("");
+  await p.waitForFunction(() => [...document.querySelectorAll(".interpolation-table thead th")]
+    .some((th) => th.textContent.trim() === "Y"), null, { timeout: 10000 }).catch(() => {});
+  const sc2 = await read();
+  expect("P-81 a blank Y unit gives back the table as it was", sc2.yTitle === "A562"
+    && JSON.stringify(sc2.heads) === JSON.stringify(sc0.heads));
+  await p.close();
+}
+
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
 if (fail.length || errors.length) {

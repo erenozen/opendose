@@ -8,6 +8,7 @@ import type {
 import { SUBCOLUMN_FORMAT_TITLES } from "./types.ts";
 import { parseReasons, syncReasons } from "./exclusions.ts";
 import { xNumbers } from "./xformat.ts";
+import { cleanUnit } from "./units.ts";
 import { maxOf } from "../lib/extent.ts";
 
 export function rowCount(t: DataTableModel): number {
@@ -208,6 +209,9 @@ export function normalizeTable(raw: unknown, fallbackType: TableType = "xy"):
     subcolumnFormat: sf,
     replicateLayout: r.replicateLayout === "stacked" ? "stacked" : "side_by_side",
   };
+  // P-81: the Y unit, kept only when there is one (older files: none)
+  const yUnit = typeof r.yUnit === "string" ? cleanUnit(r.yUnit) : "";
+  if (yUnit) table.yUnit = yUnit;
   if (Array.isArray(r.xExcluded)) {
     table.xExcluded = (r.xExcluded as unknown[])
       .filter((n): n is number => typeof n === "number" && n < nRows);

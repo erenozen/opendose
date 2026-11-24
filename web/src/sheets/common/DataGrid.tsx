@@ -825,7 +825,7 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
               { label: "Insert series…", description: "Fill a column with an arithmetic or geometric series",
                 onSelect: () => setDialog({ kind: "series" }) },
               "sep",
-              { label: "Format…", description: "Y value format, X dates or times, decimal places",
+              { label: "Format…", description: "Y value format, Y unit, X dates or times, decimal places",
                 onSelect: () => setDialog({ kind: "format" }) },
               ...(allowsSummaryFormat(t.type) ? [{ label: "Convert…",
                 description: "A new table of means and errors from this one",
