@@ -127,7 +127,8 @@ export default function ResultsAnswer({ sheet, data, result, options, status, re
   const titleId = useId();
   const [all, setAll] = useState(false);
   const xUnit = concentrationUnit(data.table) || "M";
-  const facts = useMemo(() => keyFacts(result, { xUnit }), [result, xUnit]);
+  const yUnit = data.table.yUnit;
+  const facts = useMemo(() => keyFacts(result, { xUnit, yUnit }), [result, xUnit, yUnit]);
   const checks = useChecks({ sheet, data, result, options, readOnly });
   const hasResult = result != null;
   const items = facts?.kind === "figures" ? facts.items.filter((i) => i.figure || i.error) : [];

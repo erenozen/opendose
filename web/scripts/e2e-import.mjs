@@ -826,6 +826,181 @@ const sendInto = async (source, table) => {
   await hist.getByRole("button", { name: "Close" }).click();
 }
 
+// --- P-77 split a long table into families. The plan's acceptance test: a
+// long table of 6 compounds; "Split by Compound" makes 6 families; each
+// family's IC50 equals the one from that subset entered by hand. The table
+// and the IC50s are engine/tests/reference/split_ic50.py (scipy's
+// curve_fit of each compound's rows; test_split_reference.py pins the
+// engine to it). Cpd C's rows are also entered by hand in the project
+// ("Cpd C by hand"), and its family's IC50 row must read the same.
+{
+  const sref = JSON.parse(readFileSync(join(here, "..", "..", "engine", "tests", "reference", "split_ic50.json"), "utf8"));
+  const SPLIT_FIX = join(FIX, "stage", "split-screen.json");
+  const openScreen = async () => {
+    await page.setInputFiles(OPEN_INPUT, SPLIT_FIX);
+    await page.getByRole("treeitem", { name: "Screen", exact: true }).first().waitFor({ timeout: 30000 });
+    await page.getByRole("treeitem", { name: "Screen", exact: true }).first().locator(":scope > .nav-row").click();
+  };
+  const openSplit = async () => {
+    await page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Split into families…" }).click();
+    const d = page.getByRole("dialog", { name: "Split “Screen” into families" });
+    await d.waitFor({ timeout: 10000 });
+    return d;
+  };
+  const ic50Row = async () => (await page.locator(".pane-results .results-table tbody tr")
+    .filter({ hasText: /^\s*IC50\b/ }).first().innerText()).replace(/\s+/g, " ");
+  const fitOf = async (name) => {
+    await page.getByRole("treeitem", { name, exact: true }).first().locator(":scope > .nav-row").click();
+    await page.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 120000 });
+    return ic50Row();
+  };
+  await openScreen();
+  let sd = await openSplit();
+  expect("P-77: Split by offers Compound first (the text column with the fewest values)",
+    await sd.getByLabel("Split by").inputValue() === "1");
+  const setupText = (await sd.innerText()).replace(/\s+/g, " ");
+  expect("P-77: the dialog lists six compounds of 27 rows, the rule, and the row with no compound",
+    setupText.includes("6 values, compared as text, exactly") && setupText.includes("1 row has no Compound (row 41) and goes in no family")
+    && ["Cpd A", "Cpd F"].every((c) => setupText.includes(c)), setupText.slice(0, 400));
+  await sd.getByLabel("Each family is").selectOption({ label: "Cpd C by hand" });
+  await sd.getByRole("checkbox", { name: "Well" }).uncheck();
+  await sd.getByRole("button", { name: "Make 6 families" }).click();
+  await sd.getByText("6 families made from 6 values of Compound.").waitFor({ timeout: 30000 });
+  const ic50Box = sd.getByRole("checkbox", { name: "Response · IC50" });
+  await ic50Box.waitFor({ timeout: 300000 });
+  expect("P-77: the IC50 is offered for the summary, ticked", await ic50Box.isChecked());
+  await sd.getByRole("button", { name: "Make the summary table" }).click();
+  await sd.getByRole("button", { name: "Done" }).click();
+  await sd.waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("treeitem", { name: "Summary of Screen by Compound", exact: true }).first().locator(":scope > .nav-row").click();
+  const cellOf = (label) => page.locator(`.data-table input[aria-label="${label}"]`).inputValue();
+  const shown = [];
+  for (let r = 1; r <= 6; r++) shown.push([await cellOf(`Row ${r} title`).catch(() => ""), await cellOf(`Response · IC50, row ${r}`).catch(() => "")]);
+  console.log("split summary:", JSON.stringify(shown));
+  const names = Object.keys(sref.fits);
+  expect("P-77: the summary holds six IC50s, one per compound in table order, equal to scipy at 4 significant digits",
+    shown.length === 6 && shown.every(([name, v], i) => name === names[i] && v !== ""
+      && Number(v).toPrecision(4) === Number(sref.fits[names[i]].IC50_4sig).toPrecision(4)), JSON.stringify(shown));
+  const groupItem = page.getByRole("treeitem", { name: "Screen by Compound (group)", exact: true });
+  expect("P-77: the six families sit in one navigator group", await appears(groupItem));
+  const splitC = await fitOf("Screen: Cpd C");
+  const handC = await fitOf("Cpd C by hand");
+  const shownC = /IC50 \(M\) (\S+)/.exec(splitC)?.[1] ?? "";
+  expect("P-77: Cpd C's family reads the IC50 of the same rows entered by hand, digit for digit, and scipy's",
+    shownC !== "" && splitC === handC && Number(shownC).toPrecision(4) === Number(sref.fits["Cpd C"].IC50_4sig).toPrecision(4),
+    `${splitC} | ${handC} | ${sref.fits["Cpd C"].IC50_4sig}`);
+  for (const c of ["Cpd A", "Cpd F"]) {
+    const row = await fitOf(`Screen: ${c}`);
+    const v = /IC50 \(M\) (\S+)/.exec(row)?.[1] ?? "";
+    expect(`P-77: ${c}'s family shows scipy's IC50 (4 significant digits)`,
+      v !== "" && Number(v).toPrecision(4) === Number(sref.fits[c].IC50_4sig).toPrecision(4), `${row} vs ${sref.fits[c].IC50_4sig}`);
+  }
+  // copies of the family itself: each keeps every column, its rows and the
+  // family's descriptive statistics and graph
+  await openScreen();
+  sd = await openSplit();
+  await sd.getByRole("button", { name: "Make 6 families" }).click();
+  await sd.getByText("6 families made from 6 values of Compound.").waitFor({ timeout: 30000 });
+  await sd.getByRole("button", { name: "Done" }).click();
+  await sd.waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("treeitem", { name: "Screen: Cpd B", exact: true }).first().locator(":scope > .nav-row").click();
+  await page.waitForSelector('.data-table table[data-rows="27"]', { timeout: 10000 }).catch(() => {});
+  expect("P-77: a copy holds its compound's 27 rows", await page.locator('.data-table table[data-rows="27"]').count() === 1);
+  expect("P-77: and the family's descriptive statistics and graph",
+    await appears(page.getByRole("treeitem", { name: "Descriptive stats of Screen: Cpd B", exact: true }))
+    && await appears(page.getByRole("treeitem", { name: "Graph of Screen: Cpd B", exact: true })));
+}
+
+// --- P-79 merge tables on an ID and append rows. The plan's acceptance
+// test: scores for 20 mice and a metadata table of 19: a left join gives
+// 20 rows, one with blank metadata, and the report names that ID. The
+// tables and the expected merge are engine/tests/reference/merge_tables.py
+// (pandas.merge; joinTables.test.ts checks every case against it). Then: a
+// repeated ID in the metadata stops the merge, naming the ID and rows; the
+// merged table follows an edit to the metadata; rows of a second week
+// append under the same columns.
+{
+  const mref = JSON.parse(readFileSync(join(here, "..", "..", "engine", "tests", "reference", "merge_tables.json"), "utf8"));
+  const left = mref.joins.find((x) => x.id === "left-20-19").expected;
+  await page.setInputFiles(OPEN_INPUT, join(FIX, "stage", "merge-mice.json"));
+  const nav = (name) => page.getByRole("treeitem", { name, exact: true }).first().locator(":scope > .nav-row");
+  await page.getByRole("treeitem", { name: "Scores", exact: true }).first().waitFor({ timeout: 30000 });
+  await nav("Scores").click();
+  const openMerge = async () => {
+    await page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Merge with…" }).click();
+    const d = page.getByRole("dialog", { name: "Merge “Scores” with another table" });
+    await d.waitFor({ timeout: 10000 });
+    return d;
+  };
+  let md = await openMerge();
+  expect("P-79: Metadata is offered first, joined on Mouse", await md.getByLabel("Table to merge in").inputValue() !== ""
+    && await md.getByLabel("ID column of “Scores”").inputValue() === "Mouse"
+    && await md.getByLabel("ID column of “Metadata”").inputValue() === "Mouse");
+  const preview = (await md.getByRole("region", { name: "What the merge makes" }).innerText()).replace(/\s+/g, " ");
+  expect("P-79: before anything is made, the dialog says 19 of 20 matched and names M14",
+    preview.includes("19 of 20 rows of “Scores” matched an ID in “Metadata”; 1 did not")
+    && preview.includes("Not found in “Metadata”: M14 (row 14).") && preview.includes("In “Metadata” but in no row of “Scores”: M21 (row 20)."),
+    preview);
+  await md.getByRole("button", { name: "Create merged table" }).click();
+  await md.waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("treeitem", { name: "Scores merged (linked)", exact: true }).first().waitFor({ timeout: 10000 });
+  const cell = (label) => page.locator(`.data-table input[aria-label="${label}"]`).inputValue();
+  await page.waitForSelector('.data-table table[data-rows="20"]', { timeout: 15000 }).catch(() => {});
+  const merged = [];
+  for (let r = 1; r <= 20; r++) merged.push([await cell(`Mouse, row ${r}`), await cell(`Score, row ${r}`), await cell(`Sex, row ${r}`), await cell(`Weight, row ${r}`)]);
+  expect("P-79: the linked table holds the 20 rows pandas.merge gives, M14's metadata blank",
+    JSON.stringify(merged) === JSON.stringify(left.rows) && merged[13][2] === "" && merged[13][3] === "",
+    JSON.stringify(merged.slice(12, 15)));
+  await nav("Merge of Scores").click();
+  const report = page.locator(".pane-results .mv-results");
+  await report.getByText("Not found in “Metadata”:").first().waitFor({ timeout: 30000 });
+  const reportText = (await report.innerText()).replace(/\s+/g, " ");
+  expect("P-79: the results sheet reports the merge and names the unmatched ID",
+    reportText.includes("Not found in “Metadata”: M14 (row 14).") && /Matched in “Metadata” 19/.test(reportText), reportText.slice(0, 400));
+  // a repeated ID in the metadata stops the merge with the ID and its rows
+  await nav("Metadata").click();
+  const m5 = page.locator('.data-table input[aria-label="Mouse, row 5"]');
+  await m5.click();
+  await m5.fill("M04");
+  await m5.press("Enter");
+  await nav("Merge of Scores").click();
+  const stop = page.locator(".pane-results .results-error");
+  const stopped = await appears(stop.filter({ hasText: "“M04” is on rows 4 and 5" }), 30000);
+  expect("P-79: a repeated ID in Metadata stops the merge, naming the ID and the rows",
+    stopped, stopped ? "" : await stop.allInnerTexts().then((x) => x.join(" | ")));
+  await page.locator("header").getByRole("button", { name: "Undo", exact: true }).click();
+  await report.getByText("Not found in “Metadata”:").first().waitFor({ timeout: 30000 });
+  // the merged table follows an edit to the metadata
+  await nav("Metadata").click();
+  const sex1 = page.locator('.data-table input[aria-label="Sex, row 1"]');
+  await sex1.click();
+  await sex1.fill("M");
+  await sex1.press("Enter");
+  await nav("Scores merged (linked)").click();
+  const followed = await page.waitForFunction(() => document.querySelector('.data-table input[aria-label="Sex, row 1"]')?.value === "M",
+    null, { timeout: 30000 }).then(() => true, () => false);
+  expect("P-79: the merged table follows an edit to the metadata", followed, await cell("Sex, row 1").catch(() => ""));
+  // append the second week's rows under the same columns, naming each table
+  await nav("Scores").click();
+  md = await openMerge();
+  await md.getByRole("radio", { name: /Append rows/ }).check();
+  await md.getByRole("checkbox", { name: "Scores week 2" }).check();
+  await md.getByLabel("Column naming each row’s table").fill("Week");
+  const apText = (await md.getByRole("region", { name: "What the merge makes" }).innerText()).replace(/\s+/g, " ");
+  expect("P-79: append previews 25 rows, Scores then Scores week 2", apText.includes("25 rows: those of “Scores”, “Scores week 2”, in that order."), apText);
+  await md.getByLabel("Name of the merged table").fill("Both weeks");
+  await md.getByRole("button", { name: "Create merged table" }).click();
+  await md.waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("treeitem", { name: "Both weeks (linked)", exact: true }).first().waitFor({ timeout: 10000 });
+  await page.waitForSelector('.data-table table[data-rows="25"]', { timeout: 15000 }).catch(() => {});
+  expect("P-79: the appended table has 25 rows, the last from week 2 and named so",
+    await page.locator('.data-table table[data-rows="25"]').count() === 1
+    && await cell("Week, row 25") === "Scores week 2" && await cell("Week, row 1") === "Scores"
+    && await cell("Mouse, row 21") === "M01", `${await cell("Week, row 25").catch(() => "")}`);
+}
+
 // --- a file Open cannot read: the error names what it opens
 {
   await dropFiles([join(FIX, "encodings", "make_fixtures.py")]);

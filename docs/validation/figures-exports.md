@@ -734,3 +734,69 @@ graph lists Control and Treated. A frequency distribution with bin width
 (Control 1, 2, 2, 2, 1, 0, 0, 0; Treated 0, 0, 0, 1, 3, 2, 1, 1), equal
 to the values counted into [center − 1, center + 1) in the test; both
 graphs draw on a layout.
+
+## Decimal comma and thousands (P-80, 2026-11-24)
+
+Preferences › Reporting has a decimal mark (point, the default, or
+comma) and a thousands style (none, the default; a thin space; or the
+mark the decimal does not use), saved with the project. They change only
+separators, at the last step, in text that is shown: the results tables,
+the answer, the sentences and the methods (rewritten on the page,
+`src/sheets/common/localizedNumbers.ts`), and every figure, on screen and
+exported (Plotly's `separators` and the labels OpenDose writes,
+`src/graph/localizeFigure.ts`). The formatters, the engine and the data
+tables are untouched; a decimal point gives back the text byte for byte,
+and a figure in the default style has no `separators` attribute, so every
+pinned figure and number is as before (ruling 10). Rules (SI Brochure, 9th
+ed., sec. 5.4.4; ISO 80000-1): numbers of five or more integer digits are
+grouped, four-digit numbers such as years are not, decimals never; with a
+comma, a list of numbers holding a decimal is separated by semicolons
+("0,8; 1,2"); versions ("3.12.7") and numbers inside words ("IC50",
+"pH7.4") keep their text. Copy results and Copy for Word carry the
+separators as shown, the results CSV then uses semicolons between fields
+(as the data table's CSV with a decimal comma), and the Excel workbook
+stores every number as a number again.
+
+`src/lib/__tests__/numberStyle.test.ts` (every formatSig output from
+1e-12 to 1e12 at 2 to 10 digits, in all five styles: the digits are
+unchanged and reading back gives the formatter's text);
+`src/graph/__tests__/localizeFigure.test.ts`; `scripts/e2e-figures.mjs`
+(the example's IC50 1.040e-7 M reads 1,040e-7 with its CI 9,694e-8 to
+1,115e-7; Copy results equals the default copy with each decimal point a
+comma, Top 99,86 0,7313 98,34 to 101,4; the results CSV; the Y axis from
+0 to 2 reads 0 | 0,5 | 1 | 1,5 | 2; back to a point, the copy and the
+answer are byte for byte as before).
+
+
+## A Y unit on a table (P-81, 2026-11-24)
+
+Format data table (grid More › Format…) has a Y unit for XY, column,
+grouped, nested and parts-of-whole tables (not contingency counts,
+survival times and codes, or multiple-variables columns, which each have
+their own unit). It is stored on the table (`yUnit`, absent in every file
+saved before: they open unchanged, as do older share links; schema
+regenerated) and is display only: no number changes. Where it shows:
+the automatic Y axis title when that title names the table's values
+("Response (ng/mL)"; never on "Percent survival", "Count", a fold, a log
+or a title that already has a unit); the fit table, summary and headline
+on the levels of the curve (Top, Bottom, Span, Plateau, Y0, Bmax, Vmax,
+amplitudes, Y intercepts: GraphPad Curve Fitting Guide, plateaus are in
+the units of Y), while concentrations keep the X unit and a Hill slope, a
+log parameter, a slope or a rate constant get none; the interpolation
+table's Y column; column statistics and t tests on every location,
+spread and difference of the values (not n, CV, skewness, kurtosis,
+ranks, logs or ratios); the plain-language sentences (the plateaus, the
+differences); the methods text beside constants of those parameters.
+The table of which parameter and statistic carry which unit is
+`src/project/units.ts`. A .pzfx export says the unit is left out (Prism
+files have no Y unit).
+
+`src/project/__tests__/units.test.ts` (the unit of 31 parameter kinds
+and 39 statistic labels; three stage fixtures saved before the change
+open with no new key and save byte for byte the same; a unit through
+save, open and a share link); `scripts/e2e-figures.mjs` (the example fit
+with "ng/mL": Response (ng/mL), Top / Bottom / Span (ng/mL) with their
+numbers unchanged, HillSlope, LogIC50 and IC50 (M) as before; the BCA
+standard curve of P-22: A562 (ng/mL), the Y (ng/mL) column, the three
+interpolated X equal to `engine/tests/reference/interpolate_unknowns.json`
+to 4 significant digits and to their values without the unit).

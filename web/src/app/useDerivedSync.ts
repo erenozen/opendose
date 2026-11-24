@@ -12,6 +12,7 @@ import { isCancelled, isEnginePending, runEngine, type EngineBridge } from "../l
 import {
   derivedOutputs, producerOrder, writeDerivedTable,
 } from "../project/derived";
+import { ANALYSIS_MV_MERGE, syncMergeInputs } from "../project/joinTables";
 import { sheetTable } from "../project/leftOut";
 import type { DataSheet, Project, ResultsSheet } from "../project/types";
 import { analysisDef } from "../sheets/registry";
@@ -32,6 +33,8 @@ const DEBOUNCE_MS = 250;
  *  EnginePending must pass through untouched. */
 export function syncDerived(p: Project, engine: EngineBridge, results: ResultsCache,
   fresh: Map<string, CacheEntry> = new Map()): Project {
+  // a merge reads other tables: bring its copies of them up to date first
+  p = syncMergeInputs(p);
   const producers = p.sheets.filter((s): s is ResultsSheet => s.kind === "results"
     && !s.frozen && derivedOutputs(p, s.id).some((d) => !d.frozen));
   let next = p;
@@ -79,7 +82,8 @@ export function syncDerived(p: Project, engine: EngineBridge, results: ResultsCa
 export function useDerivedSync() {
   const { project, store, results } = useProject();
   useEffect(() => {
-    const hasChains = project.sheets.some((s) => s.kind === "data" && s.derived);
+    const hasChains = project.sheets.some((s) => (s.kind === "data" && s.derived)
+      || (s.kind === "results" && s.analysis === ANALYSIS_MV_MERGE));
     if (!hasChains) return;
     const timer = setTimeout(() => {
       const p = store.project;

@@ -256,6 +256,10 @@
         "yTitle": {
           "type": "string"
         },
+        "yUnit": {
+          "type": "string",
+          "description": "Unit of the Y values (\"ng/mL\", \"µM\", \"%\"), P-81: shown in the Y axis title and next to results in Y units (project/units.ts). Display only: no number changes. Absent (every file saved before) = no unit."
+        },
         "rowTitles": {
           "type": "array",
           "items": {
@@ -2836,6 +2840,19 @@
         "pFloor": {
           "$ref": "#/definitions/PFloor",
           "description": "GraphPad style: the smallest P written exactly (default 0.0001)."
+        },
+        "decimal": {
+          "type": "string",
+          "const": ",",
+          "description": "Decimal comma on screen and in figures (P-80, lib/numberStyle.ts); absent = a decimal point. Only the separator changes."
+        },
+        "thousands": {
+          "type": "string",
+          "enum": [
+            "space",
+            "mark"
+          ],
+          "description": "Thousands grouping of numbers of five or more digits: a thin space or the mark the decimal does not use; absent = none."
         }
       },
       "required": [

@@ -13,6 +13,8 @@ import { Button, NumText } from "./ui";
 interface Props {
   result: AnalysisResult | null;
   xUnit?: string;
+  /** The table's Y unit (P-81): on Top, Bottom, Span... */
+  yUnit?: string;
   /** The fit's options: the fit report states range reasons from them. */
   options?: OptionsState;
 }
@@ -87,7 +89,8 @@ function useCaveats(fit: FitResult) {
   return { badges, detail };
 }
 
-function FitCard({ ds, xUnit, options }: { ds: DatasetResult; xUnit: string; options?: OptionsState }) {
+function FitCard({ ds, xUnit, yUnit, options }: { ds: DatasetResult; xUnit: string; yUnit?: string;
+  options?: OptionsState }) {
   const fit = ds.fit!;
   const caveats = useCaveats(fit);
   const order = fit.param_order ?? Object.keys(fit.params);
@@ -150,7 +153,7 @@ function FitCard({ ds, xUnit, options }: { ds: DatasetResult; xUnit: string; opt
                 {order.map((name) => {
                   const e = fit.params[name];
                   if (!e) return null;
-                  const label = paramLabel(name, e, xUnit);
+                  const label = paramLabel(name, e, xUnit, yUnit);
                   // an IC50 beyond the doses tested: "> 30 (not reached ...)"
                   return (
                     <tr key={name} className={e.derived ? "derived" : ""}>
@@ -188,7 +191,7 @@ function FitCard({ ds, xUnit, options }: { ds: DatasetResult; xUnit: string; opt
   );
 }
 
-export default function ResultsPanel({ result, xUnit = "M", options }: Props) {
+export default function ResultsPanel({ result, xUnit = "M", yUnit, options }: Props) {
   if (!result) return null;
   if (result.error) {
     return <div className="results-error">Analysis failed: {result.error}</div>;
@@ -201,7 +204,7 @@ export default function ResultsPanel({ result, xUnit = "M", options }: Props) {
           <h3>{ds.name}</h3>
           <div className="results-error">Could not fit: {ds.error}</div>
         </div>
-      ) : <FitCard key={i} ds={ds} xUnit={xUnit} options={options} />))}
+      ) : <FitCard key={i} ds={ds} xUnit={xUnit} yUnit={yUnit} options={options} />))}
     </div>
   );
 }

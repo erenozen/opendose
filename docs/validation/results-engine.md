@@ -3802,3 +3802,65 @@ tests (`project/__tests__/blinding.test.ts`): no group name in the
 project file, a share link, the replay plan, provenance.json or the
 .pzfx selection while blind; blind then unblind gives every value back
 unchanged.
+
+## Feature validation: split into families, merge tables (2026-11-24)
+
+### P-77 Split a long table by a column
+
+No new computation: each family made by the split runs the engine's
+ordinary analyses on its rows. Reference
+(`engine/tests/reference/split_ic50.py`): a long table of six compounds
+(Well, Compound, Concentration (M), Response; nine half-log doses, three
+replicates, rows in plate order so each compound's rows are scattered;
+one row with no compound; one value of Cpd C excluded), and scipy
+`curve_fit` of log(inhibitor) vs. response, variable slope on each
+compound's rows, sharing no code with the engine. IC50 (M): Cpd A
+1.96e-08, Cpd B 7.836e-08, Cpd C 3.179e-07 (26 points, the excluded one
+left out), Cpd D 1.086e-06, Cpd E 5.129e-09, Cpd F 1.498e-07.
+`engine/tests/test_split_reference.py` pins the engine to these at 4
+significant digits (LogIC50 within 1e-5) and checks the identity the plan
+asks for: a compound's rows as the family holds them (one X per row) fit
+exactly as the same subset entered by hand in the wide layout (relative
+1e-9 on every parameter). Grouping rule: values compared as numbers when
+every value of the column is one (7, 07 and 7.0 are one group), else as
+text exactly; a blank cell is in no family; families follow the order of
+first appearance. e2e (`e2e-import.mjs`, project
+`e2e-fixtures/stage/split-screen.json`): Split by Compound into the
+family "Cpd C by hand" makes six families in one navigator group; the
+summary table's six IC50s equal the reference at 4 significant digits;
+Cpd C's family reads the same IC50 row, digit for digit, as the table
+entered by hand; a split into copies of the family gives each compound's
+27 rows with the family's descriptive statistics and graph. Unit tests
+(`share/__tests__/split.test.ts`): the rule, every row in exactly one
+family, exclusions and their reasons travel, the source table unchanged,
+row order does not change what a family holds, one value, a blank column.
+
+### P-79 Merge tables on an ID and append rows
+
+No engine computation: a merge copies values. Reference
+(`engine/tests/reference/merge_tables.py`): pandas `merge`
+(`validate="many_to_one"`, `sort=False`) and `concat` on fixtures with
+duplicate, missing and differently typed keys; dplyr's `left_join` was
+not run (R is not installed). The app's stated rules are applied to the
+key columns before pandas sees them: IDs trimmed; a blank ID matches
+nothing; IDs compared as numbers when every ID of both columns is one
+(so "01" and 1 match), else as exact text (case counts); a clashing
+column is renamed "name (other table)". Cases: left join of 20 mice
+with 19 in the metadata (20 rows, M14 blank), the same as an inner join
+(19 rows), a repeated ID in the table merged in (pandas MergeError; the
+app stops with "“M05” is on rows 5 and 6"), blank IDs on both sides,
+"01" against 1, "07" against 7 when another ID is text (no match), IDs
+repeated in the first table (each copy gets the same values), a column
+name clash, and case. `engine/tests/test_merge_reference.py` re-runs
+pandas and checks the committed JSON; the web unit test
+(`project/__tests__/joinTables.test.ts`) checks every case's columns and
+rows against it, the report (matched 19, M14 not found, M21 not used),
+exclusions and their reasons carried, invariance to the other table's
+row order, append against `concat` (columns matched by name), and that
+stacking the families of a split (P-77) gives the table back. e2e
+(`e2e-import.mjs`, project `e2e-fixtures/stage/merge-mice.json`): the
+dialog names M14 before anything is made; the linked table's 20 rows
+equal pandas' cell for cell; the results sheet names M14; a repeated ID
+typed into the metadata stops the merge naming the ID and rows; the
+merged table follows an edit to the metadata; a second week appends
+under the same columns (25 rows) with a column naming each table.

@@ -373,6 +373,45 @@ const scenes = [
     await headerMenu(s, "View", "Preferences…");
     await dialog(s, "Preferences").waitFor();
   } },
+  // P-80: Reporting › decimal mark and thousands, with the comma chosen
+  { name: "shell-preferences-numbers", setup: async (s) => {
+    await example(s);
+    await headerMenu(s, "View", "Preferences…");
+    const prefs = dialog(s, "Preferences");
+    await prefs.getByRole("radio", { name: "Comma (0,5)" }).check();
+    await prefs.getByRole("radio", { name: /^Thin space/ })
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(s, 400);
+  } },
+  // P-80: the answer, the graph and the results in a decimal comma
+  { name: "results-decimal-comma", setup: async (s) => {
+    await example(s);
+    await headerMenu(s, "View", "Preferences…");
+    await dialog(s, "Preferences").getByRole("radio", { name: "Comma (0,5)" }).check();
+    await s.page.keyboard.press("Escape");
+    await s.page.waitForFunction(() => /\d,\d/.test(document.querySelector(".pane-answer")?.innerText ?? ""));
+    await into(s, ".pane-answer");
+    await settle(s, 600);
+  } },
+  // P-81: Format data table with a Y unit typed, then the fit with it
+  { name: "grid-format-y-unit", setup: async (s) => {
+    await example(s);
+    await s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await s.page.getByRole("menuitem", { name: /^Format…/ }).click();
+    await dialog(s, "Format data table").getByLabel("Y unit").fill("ng/mL");
+    await settle(s, 300);
+  } },
+  { name: "results-y-unit", setup: async (s) => {
+    await example(s);
+    await s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await s.page.getByRole("menuitem", { name: /^Format…/ }).click();
+    const dlg = dialog(s, "Format data table");
+    await dlg.getByLabel("Y unit").fill("ng/mL");
+    await dlg.getByRole("button", { name: "Apply" }).click();
+    await s.page.locator(".pane-results th", { hasText: "Top (ng/mL)" }).first().waitFor();
+    await into(s, ".pane-results");
+    await settle(s, 600);
+  } },
   { name: "shell-preferences-pins", setup: async (s) => {
     await fixture(s, "pins.json");
     await s.page.locator(".js-plotly-plot").first().waitFor();
@@ -1345,6 +1384,55 @@ const scenes = [
     await waitLive(s);
     await s.page.locator(".stats-methods p").filter({ hasText: "excluded blind" }).waitFor({ timeout: 60000 });
     await into(s, ".stats-methods", "center");
+  } },
+  // P-77: split a long table into families: the dialog filling another
+  // family with each compound's rows (columns chosen), and its log after
+  // the split with the numbers for the summary table
+  { name: "grid-split-dialog", setup: async (s) => {
+    await fixture(s, "split-screen.json");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Split into families…" }).click();
+    const d = dialog(s, "Split “Screen” into families");
+    await d.getByLabel("Each family is").selectOption({ label: "Cpd C by hand" });
+    await d.getByRole("checkbox", { name: "Well" }).uncheck();
+    await settle(s, 300);
+  } },
+  { name: "grid-split-done", setup: async (s) => {
+    await fixture(s, "split-screen.json", { live: true });
+    await selectSheet(s, "Screen");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Split into families…" }).click();
+    const d = dialog(s, "Split “Screen” into families");
+    await d.getByLabel("Each family is").selectOption({ label: "Cpd C by hand" });
+    await d.getByRole("checkbox", { name: "Well" }).uncheck();
+    await d.getByRole("button", { name: "Make 6 families" }).click();
+    await d.getByRole("checkbox", { name: "Response · IC50" }).waitFor({ timeout: 240000 });
+  } },
+  // P-79: merge with another table: the dialog's preview of a join (19 of
+  // 20 matched, the missing ID named), the merge's results sheet, and the
+  // dialog stopped by a repeated ID in the table merged in
+  { name: "grid-merge-dialog", setup: async (s) => {
+    await fixture(s, "merge-mice.json");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Merge with…" }).click();
+    await dialog(s, "Merge “Scores” with another table").getByText("Not found in “Metadata”:").waitFor();
+  } },
+  { name: "results-merge", setup: async (s) => {
+    await fixture(s, "merge-mice.json");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Merge with…" }).click();
+    await dialog(s, "Merge “Scores” with another table").getByRole("button", { name: "Create merged table" }).click();
+    await selectSheet(s, "Merge of Scores");
+    await s.page.locator(".pane-results .mv-results").getByText("Not found in “Metadata”:").waitFor({ timeout: 60000 });
+  } },
+  { name: "grid-merge-append", setup: async (s) => {
+    await fixture(s, "merge-mice.json");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Merge with…" }).click();
+    const d = dialog(s, "Merge “Scores” with another table");
+    await d.getByRole("radio", { name: /Append rows/ }).check();
+    await d.getByRole("checkbox", { name: "Metadata" }).check();
+    await d.getByText("Could not append “Metadata”").waitFor();
   } },
   // P-68: leave a value out of one analysis (the dialog, filled in), and
   // the Exclusions block of the sensitivity results with them put back

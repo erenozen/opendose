@@ -57,6 +57,10 @@ import { lazy, Suspense } from "react";
 
 // Wide <-> long (src/share), loaded when first opened.
 const ReshapeDialog = lazy(() => import("../../share/ReshapeDialog"));
+// Split a long table into families (P-77).
+const SplitDialog = lazy(() => import("../../share/SplitDialog"));
+// Merge with another table on an ID, or append rows (P-79).
+const MergeDialog = lazy(() => import("../../share/MergeDialog"));
 // Convert table to… another type or layout (project/convertType.ts).
 const ConvertTypeDialog = lazy(() => import("./ConvertTypeDialog"));
 const CONVERTIBLE: TableType[] = ["column", "grouped", "xy", "multivariable"];
@@ -90,7 +94,8 @@ type Dialog =
   | { kind: "export" } | { kind: "sort" } | { kind: "series" } | { kind: "format" }
   | { kind: "convert" } | { kind: "reshape" } | { kind: "convertType" }
   | { kind: "formula"; dataset: number; isNew: boolean }
-  | { kind: "excludeIds" } | { kind: "blind" } | { kind: "unblind" };
+  | { kind: "excludeIds" } | { kind: "blind" } | { kind: "unblind" }
+  | { kind: "split" } | { kind: "merge" };
 
 /** Set (or, with formula null, remove) a column's formula; a calculated
  *  column's values are filled by app/useCalculatedSync. */
@@ -827,7 +832,7 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
               { label: "Insert series…", description: "Fill a column with an arithmetic or geometric series",
                 onSelect: () => setDialog({ kind: "series" }) },
               "sep",
-              { label: "Format…", description: "Y value format, X dates or times, decimal places",
+              { label: "Format…", description: "Y value format, Y unit, X dates or times, decimal places",
                 onSelect: () => setDialog({ kind: "format" }) },
               ...(allowsSummaryFormat(t.type) ? [{ label: "Convert…",
                 description: "A new table of means and errors from this one",
@@ -839,6 +844,11 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
                 ? "A wide table (groups as columns) from this long table"
                 : "A long table (one observation per row) from this one",
               onSelect: () => setDialog({ kind: "reshape" }) },
+              ...(t.type === "multivariable" ? [{ label: "Split into families…",
+                description: "One family per value of a column (compound, plate, donor)",
+                onSelect: () => setDialog({ kind: "split" }) }, { label: "Merge with…",
+                description: "Add another table's columns by matching IDs, or append its rows",
+                onSelect: () => setDialog({ kind: "merge" }) }] : []),
               "sep",
               sheet.blinding
                 ? { label: "Unblind…", description: "Put the group names back, with the key",
@@ -1096,6 +1106,16 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
       {dialog?.kind === "reshape" && (
         <Suspense fallback={null}>
           <ReshapeDialog sheet={sheet} onClose={() => setDialog(null)} />
+        </Suspense>
+      )}
+      {dialog?.kind === "split" && (
+        <Suspense fallback={null}>
+          <SplitDialog sheet={sheet} onClose={() => setDialog(null)} />
+        </Suspense>
+      )}
+      {dialog?.kind === "merge" && (
+        <Suspense fallback={null}>
+          <MergeDialog sheet={sheet} onClose={() => setDialog(null)} />
         </Suspense>
       )}
       {dialog?.kind === "convertType" && (

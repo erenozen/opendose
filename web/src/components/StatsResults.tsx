@@ -19,11 +19,14 @@ import CochranQ from "../sheets/column/CochranQ";
 import { RmCorrResults } from "../sheets/column/RmCorr";
 import { CorrelationComparison } from "../sheets/column/CompareCorr";
 import { CustomContrastsTable } from "../sheets/common/CustomContrasts";
+import { statLabel } from "../project/units";
 
 interface Props {
   result: Record<string, unknown> | null;
   /** The column analysis' options (which one-sided P to show, ...). */
   options?: { corrTails?: "two" | "greater" | "less"; ttestTails?: "two" | "greater" | "less" };
+  /** The table's Y unit (P-81): on the rows in Y units (project/units.ts). */
+  yUnit?: string;
   /** "Make graph" beside a figure that can be a graph sheet (P-70): the
    *  residual QQ plot and the frequency histogram, by graph kind. */
   makeGraph?: (kind: string) => ReactNode;
@@ -134,7 +137,11 @@ function normalityRows(tests: Record<string, any> | null | undefined, suffix = "
   });
 }
 
-function ColumnStats({ result }: { result: any }) {
+/** Rows with the Y unit on the statistics in Y units (P-81). */
+const unitRows = (rows: Row[], yUnit: string | undefined): Row[] => (yUnit?.trim()
+  ? rows.map(([k, v]) => [statLabel(k, yUnit), v]) : rows);
+
+function ColumnStats({ result, yUnit }: { result: any; yUnit?: string }) {
   return (
     <>
       {result.datasets.map((ds: any, i: number) => {
@@ -229,12 +236,12 @@ function ColumnStats({ result }: { result: any }) {
           <div key={i} className="result-card">
             <h3>{ds.name}</h3>
             <div className="stat-cols">
-              <KV title="Descriptive" rows={rows} />
+              <KV title="Descriptive" rows={unitRows(rows, yUnit)} />
               <div>
                 <KV title="Normality" rows={norm} />
                 {lognRows.length > 0 && <KV title="Lognormality" rows={lognRows} />}
-                {extra.length > 0 && <KV title="One-sample tests" rows={extra} />}
-                {more.length > 0 && <KV title={`More descriptive statistics${x?.percentile_method === "prism" ? " (percentiles: rank (n + 1)p)" : ""}`} rows={more} />}
+                {extra.length > 0 && <KV title="One-sample tests" rows={unitRows(extra, yUnit)} />}
+                {more.length > 0 && <KV title={`More descriptive statistics${x?.percentile_method === "prism" ? " (percentiles: rank (n + 1)p)" : ""}`} rows={unitRows(more, yUnit)} />}
               </div>
             </div>
             {ds.equivalence && (
@@ -269,7 +276,7 @@ function oneTailedRows(result: any, tails: Tails | undefined): Row[] {
   return rows;
 }
 
-function TTest({ result, tails }: { result: any; tails?: Tails }) {
+function TTest({ result, tails, yUnit }: { result: any; tails?: Tails; yUnit?: string }) {
   const [nameA, nameB] = result.names ?? ["A", "B"];
   if (result.test === "kolmogorov_smirnov") return <KSTest result={result} />;
   if (result.test === "ratio_paired_t") return <RatioPaired result={result} tails={tails} />;
@@ -350,7 +357,7 @@ function TTest({ result, tails }: { result: any; tails?: Tails }) {
   return (
     <div className="result-card">
       <h3>{nameA} vs. {nameB}</h3>
-      <KV rows={rows} />
+      <KV rows={unitRows(rows, yUnit)} />
       {result.ratio_to_control?.value != null && (
         <p className="model-line">
           Ratio: the mean of {nameB} over the mean of {nameA} (the first data set is the
@@ -1046,12 +1053,12 @@ function MedianTest({ result }: { result: any }) {
   );
 }
 
-export default function StatsResults({ result, options, makeGraph }: Props) {
+export default function StatsResults({ result, options, yUnit, makeGraph }: Props) {
   if (!result) return null;
   if (result.error) {
     return <div className="results-error">Analysis failed: {String(result.error)}</div>;
   }
-  const main = mainResults(result, options, makeGraph);
+  const main = mainResults(result, options, yUnit, makeGraph);
   // QQ plot and residuals vs. fitted for the t tests and ANOVAs (run.ts)
   if (main && result.residual_check) {
     return <>{main}<ResidualsSection data={result.residual_check as Record<string, unknown>}
@@ -1060,14 +1067,14 @@ export default function StatsResults({ result, options, makeGraph }: Props) {
   return main;
 }
 
-function mainResults(result: Record<string, unknown>, options: Props["options"],
+function mainResults(result: Record<string, unknown>, options: Props["options"], yUnit?: string,
   makeGraph?: Props["makeGraph"]) {
   switch (result.analysis) {
-    case "column_statistics": return <ColumnStats result={result} />;
+    case "column_statistics": return <ColumnStats result={result} yUnit={yUnit} />;
     case "ttest": return (
       <>
         {onLogScale(result) && result.ratio != null
-          ? <LogTTest result={result} /> : <TTest result={result} tails={options?.ttestTails} />}
+          ? <LogTTest result={result} /> : <TTest result={result} tails={options?.ttestTails} yUnit={yUnit} />}
         {result.equivalence != null && (
           <div className="result-card">
             <EquivalenceResults block={result.equivalence}

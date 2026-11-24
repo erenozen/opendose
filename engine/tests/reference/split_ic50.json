@@ -1,0 +1,1207 @@
+{
+ "columns": [
+  "Well",
+  "Compound",
+  "Concentration (M)",
+  "Response"
+ ],
+ "rows": [
+  {
+   "Well": "A1-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-9",
+   "Response": "96.7",
+   "excluded": false
+  },
+  {
+   "Well": "B1-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-9",
+   "Response": "97.8",
+   "excluded": false
+  },
+  {
+   "Well": "C1-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-9",
+   "Response": "107.6",
+   "excluded": false
+  },
+  {
+   "Well": "D1-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-9",
+   "Response": "94.8",
+   "excluded": false
+  },
+  {
+   "Well": "E1-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-9",
+   "Response": "85.8",
+   "excluded": false
+  },
+  {
+   "Well": "F1-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-9",
+   "Response": "99.5",
+   "excluded": false
+  },
+  {
+   "Well": "A2-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-9",
+   "Response": "85.7",
+   "excluded": false
+  },
+  {
+   "Well": "B2-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-9",
+   "Response": "101.2",
+   "excluded": false
+  },
+  {
+   "Well": "C2-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-9",
+   "Response": "93.5",
+   "excluded": false
+  },
+  {
+   "Well": "D2-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-9",
+   "Response": "96.1",
+   "excluded": false
+  },
+  {
+   "Well": "E2-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-9",
+   "Response": "62.1",
+   "excluded": false
+  },
+  {
+   "Well": "F2-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-9",
+   "Response": "104.9",
+   "excluded": false
+  },
+  {
+   "Well": "A3-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-8",
+   "Response": "67.9",
+   "excluded": false
+  },
+  {
+   "Well": "B3-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-8",
+   "Response": "95.3",
+   "excluded": false
+  },
+  {
+   "Well": "C3-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-8",
+   "Response": "91.3",
+   "excluded": false
+  },
+  {
+   "Well": "D3-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-8",
+   "Response": "93.9",
+   "excluded": false
+  },
+  {
+   "Well": "E3-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-8",
+   "Response": "38.2",
+   "excluded": false
+  },
+  {
+   "Well": "F3-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-8",
+   "Response": "96.5",
+   "excluded": false
+  },
+  {
+   "Well": "A4-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-8",
+   "Response": "40.4",
+   "excluded": false
+  },
+  {
+   "Well": "B4-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-8",
+   "Response": "78.2",
+   "excluded": false
+  },
+  {
+   "Well": "C4-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-8",
+   "Response": "84.1",
+   "excluded": false
+  },
+  {
+   "Well": "D4-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-8",
+   "Response": "90.6",
+   "excluded": false
+  },
+  {
+   "Well": "E4-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-8",
+   "Response": "16",
+   "excluded": false
+  },
+  {
+   "Well": "F4-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-8",
+   "Response": "86.8",
+   "excluded": false
+  },
+  {
+   "Well": "A5-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-7",
+   "Response": "17",
+   "excluded": false
+  },
+  {
+   "Well": "B5-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-7",
+   "Response": "44.9",
+   "excluded": false
+  },
+  {
+   "Well": "C5-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-7",
+   "Response": "73.8",
+   "excluded": false
+  },
+  {
+   "Well": "D5-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-7",
+   "Response": "85.9",
+   "excluded": false
+  },
+  {
+   "Well": "E5-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-7",
+   "Response": "7.7",
+   "excluded": false
+  },
+  {
+   "Well": "F5-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-7",
+   "Response": "69.8",
+   "excluded": false
+  },
+  {
+   "Well": "A6-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-7",
+   "Response": "13.5",
+   "excluded": false
+  },
+  {
+   "Well": "B6-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-7",
+   "Response": "17.5",
+   "excluded": false
+  },
+  {
+   "Well": "C6-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-7",
+   "Response": "47.7",
+   "excluded": false
+  },
+  {
+   "Well": "D6-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-7",
+   "Response": "75",
+   "excluded": false
+  },
+  {
+   "Well": "E6-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-7",
+   "Response": "6",
+   "excluded": false
+  },
+  {
+   "Well": "F6-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-7",
+   "Response": "27.6",
+   "excluded": false
+  },
+  {
+   "Well": "A7-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-6",
+   "Response": "2.2",
+   "excluded": false
+  },
+  {
+   "Well": "B7-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-6",
+   "Response": "9.4",
+   "excluded": false
+  },
+  {
+   "Well": "C7-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-6",
+   "Response": "28",
+   "excluded": false
+  },
+  {
+   "Well": "D7-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-6",
+   "Response": "46.1",
+   "excluded": false
+  },
+  {
+   "Well": "H12-1",
+   "Compound": "",
+   "Concentration (M)": "1e-6",
+   "Response": "48.2",
+   "excluded": false
+  },
+  {
+   "Well": "E7-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-6",
+   "Response": "6.5",
+   "excluded": false
+  },
+  {
+   "Well": "F7-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-6",
+   "Response": "8.1",
+   "excluded": false
+  },
+  {
+   "Well": "A8-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-6",
+   "Response": "1.4",
+   "excluded": false
+  },
+  {
+   "Well": "B8-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-6",
+   "Response": "-0.6",
+   "excluded": false
+  },
+  {
+   "Well": "C8-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-6",
+   "Response": "10.4",
+   "excluded": false
+  },
+  {
+   "Well": "D8-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-6",
+   "Response": "30.4",
+   "excluded": false
+  },
+  {
+   "Well": "E8-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-6",
+   "Response": "2",
+   "excluded": false
+  },
+  {
+   "Well": "F8-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-6",
+   "Response": "0.4",
+   "excluded": false
+  },
+  {
+   "Well": "A9-1",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-5",
+   "Response": "-0.4",
+   "excluded": false
+  },
+  {
+   "Well": "B9-1",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-5",
+   "Response": "5.4",
+   "excluded": false
+  },
+  {
+   "Well": "C9-1",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-5",
+   "Response": "6",
+   "excluded": false
+  },
+  {
+   "Well": "D9-1",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-5",
+   "Response": "17.1",
+   "excluded": false
+  },
+  {
+   "Well": "E9-1",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-5",
+   "Response": "4.9",
+   "excluded": false
+  },
+  {
+   "Well": "F9-1",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-5",
+   "Response": "5.3",
+   "excluded": false
+  },
+  {
+   "Well": "A1-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-9",
+   "Response": "100.6",
+   "excluded": false
+  },
+  {
+   "Well": "B1-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-9",
+   "Response": "99.3",
+   "excluded": false
+  },
+  {
+   "Well": "C1-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-9",
+   "Response": "98.9",
+   "excluded": false
+  },
+  {
+   "Well": "D1-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-9",
+   "Response": "96.7",
+   "excluded": false
+  },
+  {
+   "Well": "E1-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-9",
+   "Response": "84.6",
+   "excluded": false
+  },
+  {
+   "Well": "F1-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-9",
+   "Response": "100.7",
+   "excluded": false
+  },
+  {
+   "Well": "A2-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-9",
+   "Response": "84.5",
+   "excluded": false
+  },
+  {
+   "Well": "B2-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-9",
+   "Response": "97.9",
+   "excluded": false
+  },
+  {
+   "Well": "C2-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-9",
+   "Response": "98.9",
+   "excluded": false
+  },
+  {
+   "Well": "D2-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-9",
+   "Response": "110",
+   "excluded": false
+  },
+  {
+   "Well": "E2-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-9",
+   "Response": "60.9",
+   "excluded": false
+  },
+  {
+   "Well": "F2-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-9",
+   "Response": "103.4",
+   "excluded": false
+  },
+  {
+   "Well": "A3-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-8",
+   "Response": "68.9",
+   "excluded": false
+  },
+  {
+   "Well": "B3-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-8",
+   "Response": "92.3",
+   "excluded": false
+  },
+  {
+   "Well": "C3-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-8",
+   "Response": "98.1",
+   "excluded": false
+  },
+  {
+   "Well": "D3-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-8",
+   "Response": "98.7",
+   "excluded": false
+  },
+  {
+   "Well": "E3-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-8",
+   "Response": "35.2",
+   "excluded": false
+  },
+  {
+   "Well": "F3-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-8",
+   "Response": "97.6",
+   "excluded": false
+  },
+  {
+   "Well": "A4-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-8",
+   "Response": "39.5",
+   "excluded": false
+  },
+  {
+   "Well": "B4-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-8",
+   "Response": "74.9",
+   "excluded": false
+  },
+  {
+   "Well": "C4-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-8",
+   "Response": "91.6",
+   "excluded": false
+  },
+  {
+   "Well": "D4-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-8",
+   "Response": "93.9",
+   "excluded": false
+  },
+  {
+   "Well": "E4-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-8",
+   "Response": "19.1",
+   "excluded": false
+  },
+  {
+   "Well": "F4-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-8",
+   "Response": "95.6",
+   "excluded": false
+  },
+  {
+   "Well": "A5-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-7",
+   "Response": "19",
+   "excluded": false
+  },
+  {
+   "Well": "B5-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-7",
+   "Response": "44.1",
+   "excluded": false
+  },
+  {
+   "Well": "C5-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-7",
+   "Response": "79.7",
+   "excluded": true
+  },
+  {
+   "Well": "D5-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-7",
+   "Response": "86.5",
+   "excluded": false
+  },
+  {
+   "Well": "E5-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-7",
+   "Response": "8.2",
+   "excluded": false
+  },
+  {
+   "Well": "F5-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-7",
+   "Response": "64.7",
+   "excluded": false
+  },
+  {
+   "Well": "A6-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-7",
+   "Response": "9.2",
+   "excluded": false
+  },
+  {
+   "Well": "B6-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-7",
+   "Response": "22.5",
+   "excluded": false
+  },
+  {
+   "Well": "C6-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-7",
+   "Response": "52.9",
+   "excluded": false
+  },
+  {
+   "Well": "D6-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-7",
+   "Response": "69.1",
+   "excluded": false
+  },
+  {
+   "Well": "E6-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-7",
+   "Response": "2",
+   "excluded": false
+  },
+  {
+   "Well": "F6-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-7",
+   "Response": "25.7",
+   "excluded": false
+  },
+  {
+   "Well": "A7-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-6",
+   "Response": "4",
+   "excluded": false
+  },
+  {
+   "Well": "B7-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-6",
+   "Response": "9.6",
+   "excluded": false
+  },
+  {
+   "Well": "C7-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-6",
+   "Response": "19",
+   "excluded": false
+  },
+  {
+   "Well": "D7-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-6",
+   "Response": "55.4",
+   "excluded": false
+  },
+  {
+   "Well": "E7-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-6",
+   "Response": "0",
+   "excluded": false
+  },
+  {
+   "Well": "F7-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-6",
+   "Response": "11.4",
+   "excluded": false
+  },
+  {
+   "Well": "A8-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-6",
+   "Response": "-0.2",
+   "excluded": false
+  },
+  {
+   "Well": "B8-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-6",
+   "Response": "3.5",
+   "excluded": false
+  },
+  {
+   "Well": "C8-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-6",
+   "Response": "14",
+   "excluded": false
+  },
+  {
+   "Well": "D8-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-6",
+   "Response": "30.7",
+   "excluded": false
+  },
+  {
+   "Well": "E8-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-6",
+   "Response": "6.7",
+   "excluded": false
+  },
+  {
+   "Well": "F8-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-6",
+   "Response": "11.5",
+   "excluded": false
+  },
+  {
+   "Well": "A9-2",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-5",
+   "Response": "1.6",
+   "excluded": false
+  },
+  {
+   "Well": "B9-2",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-5",
+   "Response": "0.4",
+   "excluded": false
+  },
+  {
+   "Well": "C9-2",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-5",
+   "Response": "2.3",
+   "excluded": false
+  },
+  {
+   "Well": "D9-2",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-5",
+   "Response": "11.8",
+   "excluded": false
+  },
+  {
+   "Well": "E9-2",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-5",
+   "Response": "2.2",
+   "excluded": false
+  },
+  {
+   "Well": "F9-2",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-5",
+   "Response": "-1.6",
+   "excluded": false
+  },
+  {
+   "Well": "A1-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-9",
+   "Response": "87.4",
+   "excluded": false
+  },
+  {
+   "Well": "B1-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-9",
+   "Response": "97.6",
+   "excluded": false
+  },
+  {
+   "Well": "C1-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-9",
+   "Response": "104.5",
+   "excluded": false
+  },
+  {
+   "Well": "D1-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-9",
+   "Response": "100.4",
+   "excluded": false
+  },
+  {
+   "Well": "E1-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-9",
+   "Response": "80",
+   "excluded": false
+  },
+  {
+   "Well": "F1-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-9",
+   "Response": "97.3",
+   "excluded": false
+  },
+  {
+   "Well": "A2-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-9",
+   "Response": "89.2",
+   "excluded": false
+  },
+  {
+   "Well": "B2-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-9",
+   "Response": "98.6",
+   "excluded": false
+  },
+  {
+   "Well": "C2-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-9",
+   "Response": "97.7",
+   "excluded": false
+  },
+  {
+   "Well": "D2-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-9",
+   "Response": "102.4",
+   "excluded": false
+  },
+  {
+   "Well": "E2-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-9",
+   "Response": "63.3",
+   "excluded": false
+  },
+  {
+   "Well": "F2-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-9",
+   "Response": "98.5",
+   "excluded": false
+  },
+  {
+   "Well": "A3-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-8",
+   "Response": "67.6",
+   "excluded": false
+  },
+  {
+   "Well": "B3-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-8",
+   "Response": "93.5",
+   "excluded": false
+  },
+  {
+   "Well": "C3-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-8",
+   "Response": "100.7",
+   "excluded": false
+  },
+  {
+   "Well": "D3-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-8",
+   "Response": "94.4",
+   "excluded": false
+  },
+  {
+   "Well": "E3-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-8",
+   "Response": "34.9",
+   "excluded": false
+  },
+  {
+   "Well": "F3-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-8",
+   "Response": "97.5",
+   "excluded": false
+  },
+  {
+   "Well": "A4-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-8",
+   "Response": "34.6",
+   "excluded": false
+  },
+  {
+   "Well": "B4-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-8",
+   "Response": "74",
+   "excluded": false
+  },
+  {
+   "Well": "C4-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-8",
+   "Response": "85.9",
+   "excluded": false
+  },
+  {
+   "Well": "D4-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-8",
+   "Response": "94.5",
+   "excluded": false
+  },
+  {
+   "Well": "E4-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-8",
+   "Response": "15.6",
+   "excluded": false
+  },
+  {
+   "Well": "F4-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-8",
+   "Response": "92.3",
+   "excluded": false
+  },
+  {
+   "Well": "A5-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-7",
+   "Response": "19.9",
+   "excluded": false
+  },
+  {
+   "Well": "B5-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-7",
+   "Response": "40.2",
+   "excluded": false
+  },
+  {
+   "Well": "C5-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-7",
+   "Response": "75.7",
+   "excluded": false
+  },
+  {
+   "Well": "D5-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-7",
+   "Response": "88",
+   "excluded": false
+  },
+  {
+   "Well": "E5-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-7",
+   "Response": "10.4",
+   "excluded": false
+  },
+  {
+   "Well": "F5-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-7",
+   "Response": "65.8",
+   "excluded": false
+  },
+  {
+   "Well": "A6-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-7",
+   "Response": "6.9",
+   "excluded": false
+  },
+  {
+   "Well": "B6-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-7",
+   "Response": "19.3",
+   "excluded": false
+  },
+  {
+   "Well": "C6-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-7",
+   "Response": "54.2",
+   "excluded": false
+  },
+  {
+   "Well": "D6-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-7",
+   "Response": "73",
+   "excluded": false
+  },
+  {
+   "Well": "E6-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-7",
+   "Response": "-0.6",
+   "excluded": false
+  },
+  {
+   "Well": "F6-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-7",
+   "Response": "28.3",
+   "excluded": false
+  },
+  {
+   "Well": "A7-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-6",
+   "Response": "5",
+   "excluded": false
+  },
+  {
+   "Well": "B7-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-6",
+   "Response": "7.5",
+   "excluded": false
+  },
+  {
+   "Well": "C7-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-6",
+   "Response": "24.1",
+   "excluded": false
+  },
+  {
+   "Well": "D7-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-6",
+   "Response": "51.6",
+   "excluded": false
+  },
+  {
+   "Well": "E7-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-6",
+   "Response": "3.7",
+   "excluded": false
+  },
+  {
+   "Well": "F7-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-6",
+   "Response": "4",
+   "excluded": false
+  },
+  {
+   "Well": "A8-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "3.162e-6",
+   "Response": "6",
+   "excluded": false
+  },
+  {
+   "Well": "B8-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "3.162e-6",
+   "Response": "3.2",
+   "excluded": false
+  },
+  {
+   "Well": "C8-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "3.162e-6",
+   "Response": "11",
+   "excluded": false
+  },
+  {
+   "Well": "D8-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "3.162e-6",
+   "Response": "29.4",
+   "excluded": false
+  },
+  {
+   "Well": "E8-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "3.162e-6",
+   "Response": "7.4",
+   "excluded": false
+  },
+  {
+   "Well": "F8-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "3.162e-6",
+   "Response": "7",
+   "excluded": false
+  },
+  {
+   "Well": "A9-3",
+   "Compound": "Cpd A",
+   "Concentration (M)": "1e-5",
+   "Response": "7.6",
+   "excluded": false
+  },
+  {
+   "Well": "B9-3",
+   "Compound": "Cpd B",
+   "Concentration (M)": "1e-5",
+   "Response": "2.3",
+   "excluded": false
+  },
+  {
+   "Well": "C9-3",
+   "Compound": "Cpd C",
+   "Concentration (M)": "1e-5",
+   "Response": "1.7",
+   "excluded": false
+  },
+  {
+   "Well": "D9-3",
+   "Compound": "Cpd D",
+   "Concentration (M)": "1e-5",
+   "Response": "15.4",
+   "excluded": false
+  },
+  {
+   "Well": "E9-3",
+   "Compound": "Cpd E",
+   "Concentration (M)": "1e-5",
+   "Response": "6.4",
+   "excluded": false
+  },
+  {
+   "Well": "F9-3",
+   "Compound": "Cpd F",
+   "Concentration (M)": "1e-5",
+   "Response": "6.9",
+   "excluded": false
+  }
+ ],
+ "fits": {
+  "Cpd A": {
+   "LogIC50": -7.707768416190498,
+   "IC50": 1.95988948918076e-08,
+   "HillSlope": -1.0155867086231622,
+   "Top": 99.65211322628444,
+   "Bottom": 2.6760277112887394,
+   "IC50_4sig": "1.96e-08",
+   "n": 27
+  },
+  "Cpd B": {
+   "LogIC50": -7.10591781765342,
+   "IC50": 7.835779066315145e-08,
+   "HillSlope": -1.1719839966989898,
+   "Top": 100.58387616990882,
+   "Bottom": 2.515627058738462,
+   "IC50_4sig": "7.836e-08",
+   "n": 27
+  },
+  "Cpd C": {
+   "LogIC50": -6.497727432557455,
+   "IC50": 3.17886853353431e-07,
+   "HillSlope": -0.8627488577976143,
+   "Top": 101.32833970976633,
+   "Bottom": -1.7403589056243163,
+   "IC50_4sig": "3.179e-07",
+   "n": 26
+  },
+  "Cpd D": {
+   "LogIC50": -5.964204972563904,
+   "IC50": 1.0859129878075636e-06,
+   "HillSlope": -0.7778764893438508,
+   "Top": 99.85108603518084,
+   "Bottom": -0.34917393571276084,
+   "IC50_4sig": "1.086e-06",
+   "n": 27
+  },
+  "Cpd E": {
+   "LogIC50": -8.289926064376562,
+   "IC50": 5.12948702517448e-09,
+   "HillSlope": -1.0045092324898846,
+   "Top": 98.73138622254531,
+   "Bottom": 3.591351478619528,
+   "IC50_4sig": "5.129e-09",
+   "n": 27
+  },
+  "Cpd F": {
+   "LogIC50": -6.824602701338329,
+   "IC50": 1.497605059663022e-07,
+   "HillSlope": -1.5331723035374067,
+   "Top": 100.08595982306876,
+   "Bottom": 3.9400738661283135,
+   "IC50_4sig": "1.498e-07",
+   "n": 27
+  }
+ }
+}

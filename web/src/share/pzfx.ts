@@ -105,6 +105,9 @@ export function pzfxSelection(p: Project, dataId?: string): PzfxSelection {
     if (t.type === "xy" && t.xFormat !== "numbers") {
       out.notes.push(`“${s.name}”: dates or elapsed times in X are written as typed`);
     }
+    if (t.yUnit) {
+      out.notes.push(`“${s.name}”: a Prism file has no Y unit, so “${t.yUnit}” is left out`);
+    }
     out.tables.push({ title: s.name, table: t });
   }
   return out;

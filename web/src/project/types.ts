@@ -134,6 +134,11 @@ export interface DataTableModel {
   xExcluded?: number[];    // excluded X rows
   xUnit: string;           // concentration unit shown in titles/results
   yTitle: string;          // "" = automatic Y axis title
+  /** Unit of the Y values ("ng/mL", "µM", "%"), P-81: shown in the Y
+   *  axis title and next to results in Y units (project/units.ts).
+   *  Display only: no number changes. Absent (every file saved before)
+   *  = no unit. */
+  yUnit?: string;
   rowTitles: string[];     // length = row count ("" = untitled)
   datasets: DataColumn[];
   subcolumnFormat: SubcolumnFormat;

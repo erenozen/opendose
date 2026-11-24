@@ -67,7 +67,7 @@ function shownParams(fit: FitResult): { key: string | null; others: string[] } {
 
 /** One row per data set, or null when the sheet has fewer than two data
  *  sets (the card says it all) or no fit at all. */
-export function fitSummary(result: unknown, xUnit: string): FitSummary | null {
+export function fitSummary(result: unknown, xUnit: string, yUnit?: string): FitSummary | null {
   const r = result as AnalysisResult | null;
   if (!r || typeof r !== "object" || r.error || !Array.isArray(r.datasets)) return null;
   if (r.datasets.length < 2) return null;
@@ -76,11 +76,11 @@ export function fitSummary(result: unknown, xUnit: string): FitSummary | null {
   const { key, others } = shownParams(first);
   const columns: SummaryColumn[] = [];
   if (key) {
-    columns.push({ id: `v:${key}`, label: paramLabel(key, first.params[key], xUnit), kind: "value", param: key });
+    columns.push({ id: `v:${key}`, label: paramLabel(key, first.params[key], xUnit, yUnit), kind: "value", param: key });
     columns.push({ id: `ci:${key}`, label: `95% CI of ${key}`, kind: "ci", param: key });
   }
   for (const p of others) {
-    columns.push({ id: `v:${p}`, label: paramLabel(p, first.params[p], xUnit), kind: "value", param: p });
+    columns.push({ id: `v:${p}`, label: paramLabel(p, first.params[p], xUnit, yUnit), kind: "value", param: p });
   }
   columns.push({ id: "r2", label: "R²", kind: "r2" });
   const rows: SummaryRow[] = r.datasets.map((ds, index) => {

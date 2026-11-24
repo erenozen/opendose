@@ -33,6 +33,12 @@ export interface ReportPrefs {
   variance: VariancePref;
   /** GraphPad style: the smallest P written exactly (default 0.0001). */
   pFloor: PFloor;
+  /** Decimal comma on screen and in figures (P-80, lib/numberStyle.ts);
+   *  absent = a decimal point. Only the separator changes. */
+  decimal?: ",";
+  /** Thousands grouping of numbers of five or more digits: a thin space
+   *  or the mark the decimal does not use; absent = none. */
+  thousands?: "space" | "mark";
 }
 
 export const DEFAULT_REPORT: ReportPrefs = {
@@ -50,6 +56,20 @@ export const SMD_LABELS: Record<SmdPref, string> = {
   g: "Hedges' g (small-sample corrected)",
 };
 
+export const DECIMAL_LABELS: Record<"." | ",", string> = {
+  ".": "Point (0.5)",
+  ",": "Comma (0,5)",
+};
+
+/** The thousands choices, written with the decimal mark they go with. */
+export function thousandsLabels(decimal: "." | ","): Record<"none" | "space" | "mark", string> {
+  return {
+    none: "None (12345)",
+    space: `Thin space (12\u202f345${decimal}6)`,
+    mark: decimal === "," ? "Point (12.345,6)" : "Comma (12,345.6)",
+  };
+}
+
 export const VARIANCE_LABELS: Record<VariancePref, string> = {
   eta2: "η² (partial η² in factorial designs)",
   omega2: "ω² (partial ω² in factorial designs; less biased)",
@@ -66,6 +86,9 @@ export function sanitizeReport(raw: unknown): ReportPrefs {
     smd: oneOf(r.smd, ["d", "g"] as const, DEFAULT_REPORT.smd),
     variance: oneOf(r.variance, ["eta2", "omega2"] as const, DEFAULT_REPORT.variance),
     pFloor: oneOf(r.pFloor, ["1e-4", "1e-6", "1e-10", "exact"] as const, DEFAULT_REPORT.pFloor),
+    // written only when chosen, so files keep their bytes at the default
+    ...(r.decimal === "," ? { decimal: "," as const } : {}),
+    ...(r.thousands === "space" || r.thousands === "mark" ? { thousands: r.thousands } : {}),
   };
 }
 

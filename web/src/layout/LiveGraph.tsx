@@ -7,6 +7,7 @@ import { analysisTable } from "../project/leftOut";
 import type { DataSheet, DataTableModel, GraphSheet, ResultsSheet } from "../project/types";
 import { graphDef, tableDef } from "../sheets/registry";
 import { readFormat } from "../graph";
+import { withYUnitTitle } from "../project/units";
 import { pinIndex, withPinnedColors } from "../graph/nameColors";
 
 /**
@@ -48,7 +49,7 @@ function LiveGraph({ graph }: { graph: GraphSheet }) {
     return <div className="plot empty-hint">This graph&apos;s data table is missing.</div>;
   }
   const Plot = kind?.PlotPanel ?? tableDef(data.table.type).PlotPanel;
-  const auto = kind ? kind.autoTitles(table, options) : { x: "", y: "" };
+  const auto = withYUnitTitle(kind ? kind.autoTitles(table, options) : { x: "", y: "" }, table);
   const titles = {
     x: graph.settings.titles.x.trim() || auto.x,
     y: graph.settings.titles.y.trim() || auto.y,

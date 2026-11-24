@@ -42,6 +42,8 @@ export interface MeaningTable {
   type?: string;
   xTitle?: string;
   yTitle?: string;
+  /** The Y unit set in Format data table (P-81); else the Y title's. */
+  yUnit?: string;
   xUnit?: string;
   rowTitles?: string[];
   datasets?: { name: string }[];
@@ -154,6 +156,12 @@ export function unitFromTitle(title: string | undefined): string {
   return m ? m[1].trim() : "";
 }
 
+/** The unit of the Y values: the table's Y unit (P-81), else the one in
+ *  the Y title's brackets. */
+export function yUnitOf(t: MeaningTable | null | undefined): string {
+  return t?.yUnit?.trim() || unitFromTitle(t?.yTitle);
+}
+
 function withUnit(v: string, unit: string): string {
   if (!unit) return v;
   return unit === "%" ? `${v}%` : `${v} ${unit}`;
@@ -209,7 +217,7 @@ function ciWords(ci: [number, number], unit: string, up = "higher", down = "lowe
 
 function ttestMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle): Meaning | null {
   const [a, b] = Array.isArray(r.names) ? r.names.map(String) : ["group A", "group B"];
-  const unit = unitFromTitle(t?.yTitle);
+  const unit = yUnitOf(t);
   const p = r.p_two_tailed;
   if (!num(p)) return null;
   const sig = p < ALPHA;
@@ -370,7 +378,7 @@ const MIS_ANOVA = "every group differs from every other. A small P here says onl
   + "not all the same; the multiple comparisons say which pairs differ.";
 
 function oneWayMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle): Meaning | null {
-  const unit = unitFromTitle(t?.yTitle);
+  const unit = yUnitOf(t);
   const groups: string[] = Array.isArray(r.group_summaries) ? r.group_summaries.map((g: R) => String(g.name))
     : Array.isArray(r.names) ? r.names.map(String) : [];
   const k = groups.length;
@@ -428,7 +436,7 @@ function twoWayMeaning(r: R, o: R, t: MeaningTable | null | undefined, style: PS
   const pOf = (s: R | undefined) => (s ? (num(s.p_geisser_greenhouse) ? s.p_geisser_greenhouse : s.p) : null);
   const pi = pOf(inter);
   if (!num(pi)) return null;
-  const unit = unitFromTitle(t?.yTitle);
+  const unit = yUnitOf(t);
   const fn: string[] = Array.isArray(r.factor_names) ? r.factor_names.map(String) : [];
   const rowF = String(o.row_factor || fn[0] || t?.factorNames?.rows || "the row factor");
   const colF = String(o.col_factor || fn[1] || t?.factorNames?.datasets || "the column factor");
@@ -624,7 +632,9 @@ function doseMeaning(r: R, t: MeaningTable | null | undefined): Meaning | null {
       num(boot.resamples) ? `${boot.resamples} resamples` : ""].filter(Boolean).join(", ") : "";
     const ci = c ? ` (95% ${boot ? "bootstrap " : ""}CI ${conc(c[0], unit)} to ${conc(c[1], unit)}${bootT ? `; ${bootT}` : ""})` : "";
     const name = String(ds.name ?? "The curve");
-    const span = num(top) && num(bottom) ? ` (Bottom ${fmt(bottom)}, Top ${fmt(top)})` : "";
+    const yu = t?.yUnit?.trim() ?? "";
+    const span = num(top) && num(bottom)
+      ? ` (Bottom ${withUnit(fmt(bottom), yu)}, Top ${withUnit(fmt(top), yu)})` : "";
     const flags = fit.range_flags;
     if (flags && (flags.ec50_above_range || flags.ec50_below_range)) {
       return meaning(`For ${name}, the concentration giving half of the curve's effect lies `
@@ -800,7 +810,7 @@ function mcnemarMeaning(r: R, style: PStyle): Meaning | null {
 // ------------------------------------------------------------- nested
 
 function nestedMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle): Meaning | null {
-  const unit = unitFromTitle(t?.yTitle);
+  const unit = yUnitOf(t);
   const da = r.data_analyzed ?? {};
   const nSub = da.n_subcolumns, nVal = da.n_values, nTr = da.n_treatments;
   const per = num(nSub) && num(nTr) && nTr > 0 && nSub % nTr === 0 ? `, ${nSub / nTr} per group` : "";
@@ -844,7 +854,7 @@ function nestedMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle):
 function columnStatsMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle): Meaning | null {
   const ds = (Array.isArray(r.datasets) ? r.datasets : []).find((d: R) => d?.one_sample_t && num(d.one_sample_t.p_two_tailed));
   if (!ds) return null;
-  const unit = unitFromTitle(t?.yTitle);
+  const unit = yUnitOf(t);
   const tt = ds.one_sample_t;
   const m = ds.descriptive?.mean;
   const h = tt.hypothetical;
@@ -874,7 +884,7 @@ function estimationMeaning(r: R, t: MeaningTable | null | undefined): Meaning | 
   const c = Array.isArray(r.comparisons) ? r.comparisons[0] : null;
   const e = Array.isArray(c?.effects) ? c.effects[0] : null;
   if (!c || !e || !num(e.difference)) return null;
-  const unit = e.effect === "mean_diff" || e.effect === "median_diff" ? unitFromTitle(t?.yTitle) : "";
+  const unit = e.effect === "mean_diff" || e.effect === "median_diff" ? yUnitOf(t) : "";
   const ci = ci2(e.ci);
   const what = String(e.label ?? "Difference").toLowerCase();
   return meaning(`The ${what} ${c.test} − ${c.control} is ${withUnit(fmt(e.difference), unit)}`
