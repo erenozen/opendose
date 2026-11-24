@@ -68,6 +68,11 @@
 //                      week's file, one cell edited by hand (P-76)
 //   blinded.json       a four-group table blinded as A to D, and a table
 //                      unblinded after a value was excluded blind (P-124)
+//   split-screen.json  a long table of six compounds (one value excluded,
+//                      one row with no compound) with descriptive stats
+//                      and a graph, and Cpd C's rows entered by hand in an
+//                      XY table with a 4PL fit (P-77; the values are
+//                      engine/tests/reference/split_ic50.json)
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -1193,4 +1198,31 @@ const longData = (name, names, rows, categorical) => data(name, {
     codes: ["A", "B", "C"], exclusions: [{ dataset: "Low dose", row: 2, sub: 0, value: "4.58", reason: "pipetting error" }] }];
   const ar = results(after, "column", { analysis: "anova", comparisons: "tukey" }, "One-way ANOVA of Food intake");
   write("blinded.json", project("Blinding study", [blind, br, bg, after, ar], { selected: blind.id }));
+}
+
+// split-screen.json (P-77): the long table of engine/tests/reference/
+// split_ic50.py, with descriptive statistics and a graph, and the rows of
+// Cpd C entered by hand in the wide XY layout (nine doses, three replicates
+// side by side, the excluded value left out) with a 4PL fit
+{
+  n = 0;
+  const ref = JSON.parse(readFileSync(join(here, "..", "..", "..", "engine", "tests", "reference", "split_ic50.json"), "utf8"));
+  const screen = longData("Screen", ref.columns, ref.rows.map((r) => ref.columns.map((c) => r[c])),
+    ["Well", "Compound"]);
+  const at = ref.rows.findIndex((r) => r.excluded);
+  const resp = screen.table.datasets[3];
+  resp.excluded = [`${at}:0`];
+  resp.exclusionReasons = { [`${at}:0`]: "bubble in well" };
+  const sr = results(screen, "mv_descriptive", { ciLevel: "95" }, "Descriptive stats of Screen");
+  const sg = graph(screen, null, "mv_categorical", "Graph of Screen");
+  const wide = doses.map(() => ["", "", ""]);
+  for (const r of ref.rows) {
+    if (r.Compound !== "Cpd C" || r.excluded) continue;
+    wide[doses.indexOf(r["Concentration (M)"])][Number(r.Well.split("-")[1]) - 1] = r.Response;
+  }
+  const hand = data("Cpd C by hand", table("xy", { x: doses, xTitle: "Concentration", xUnit: "M", yTitle: "Response",
+    datasets: [{ name: "Cpd C", rows: wide }] }));
+  const hr = results(hand, "nonlin", { model: "log_inhibitor_vs_response_4pl" }, "Nonlin fit of Cpd C by hand");
+  const hg = graph(hand, hr, "xy", "Graph of Cpd C by hand");
+  write("split-screen.json", project("Compound screen", [screen, sr, sg, hand, hr, hg], { selected: screen.id }));
 }

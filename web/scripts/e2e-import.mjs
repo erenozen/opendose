@@ -826,6 +826,92 @@ const sendInto = async (source, table) => {
   await hist.getByRole("button", { name: "Close" }).click();
 }
 
+// --- P-77 split a long table into families. The plan's acceptance test: a
+// long table of 6 compounds; "Split by Compound" makes 6 families; each
+// family's IC50 equals the one from that subset entered by hand. The table
+// and the IC50s are engine/tests/reference/split_ic50.py (scipy's
+// curve_fit of each compound's rows; test_split_reference.py pins the
+// engine to it). Cpd C's rows are also entered by hand in the project
+// ("Cpd C by hand"), and its family's IC50 row must read the same.
+{
+  const sref = JSON.parse(readFileSync(join(here, "..", "..", "engine", "tests", "reference", "split_ic50.json"), "utf8"));
+  const SPLIT_FIX = join(FIX, "stage", "split-screen.json");
+  const openScreen = async () => {
+    await page.setInputFiles(OPEN_INPUT, SPLIT_FIX);
+    await page.getByRole("treeitem", { name: "Screen", exact: true }).first().waitFor({ timeout: 30000 });
+    await page.getByRole("treeitem", { name: "Screen", exact: true }).first().locator(":scope > .nav-row").click();
+  };
+  const openSplit = async () => {
+    await page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Split into families…" }).click();
+    const d = page.getByRole("dialog", { name: "Split “Screen” into families" });
+    await d.waitFor({ timeout: 10000 });
+    return d;
+  };
+  const ic50Row = async () => (await page.locator(".pane-results .results-table tbody tr")
+    .filter({ hasText: /^\s*IC50\b/ }).first().innerText()).replace(/\s+/g, " ");
+  const fitOf = async (name) => {
+    await page.getByRole("treeitem", { name, exact: true }).first().locator(":scope > .nav-row").click();
+    await page.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 120000 });
+    return ic50Row();
+  };
+  await openScreen();
+  let sd = await openSplit();
+  expect("P-77: Split by offers Compound first (the text column with the fewest values)",
+    await sd.getByLabel("Split by").inputValue() === "1");
+  const setupText = (await sd.innerText()).replace(/\s+/g, " ");
+  expect("P-77: the dialog lists six compounds of 27 rows, the rule, and the row with no compound",
+    setupText.includes("6 values, compared as text, exactly") && setupText.includes("1 row has no Compound (row 41) and goes in no family")
+    && ["Cpd A", "Cpd F"].every((c) => setupText.includes(c)), setupText.slice(0, 400));
+  await sd.getByLabel("Each family is").selectOption({ label: "Cpd C by hand" });
+  await sd.getByRole("checkbox", { name: "Well" }).uncheck();
+  await sd.getByRole("button", { name: "Make 6 families" }).click();
+  await sd.getByText("6 families made from 6 values of Compound.").waitFor({ timeout: 30000 });
+  const ic50Box = sd.getByRole("checkbox", { name: "Response · IC50" });
+  await ic50Box.waitFor({ timeout: 300000 });
+  expect("P-77: the IC50 is offered for the summary, ticked", await ic50Box.isChecked());
+  await sd.getByRole("button", { name: "Make the summary table" }).click();
+  await sd.getByRole("button", { name: "Done" }).click();
+  await sd.waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("treeitem", { name: "Summary of Screen by Compound", exact: true }).first().locator(":scope > .nav-row").click();
+  const cellOf = (label) => page.locator(`.data-table input[aria-label="${label}"]`).inputValue();
+  const shown = [];
+  for (let r = 1; r <= 6; r++) shown.push([await cellOf(`Row ${r} title`).catch(() => ""), await cellOf(`Response · IC50, row ${r}`).catch(() => "")]);
+  console.log("split summary:", JSON.stringify(shown));
+  const names = Object.keys(sref.fits);
+  expect("P-77: the summary holds six IC50s, one per compound in table order, equal to scipy at 4 significant digits",
+    shown.length === 6 && shown.every(([name, v], i) => name === names[i] && v !== ""
+      && Number(v).toPrecision(4) === Number(sref.fits[names[i]].IC50_4sig).toPrecision(4)), JSON.stringify(shown));
+  const groupItem = page.getByRole("treeitem", { name: "Screen by Compound (group)", exact: true });
+  expect("P-77: the six families sit in one navigator group", await appears(groupItem));
+  const splitC = await fitOf("Screen: Cpd C");
+  const handC = await fitOf("Cpd C by hand");
+  const shownC = /IC50 \(M\) (\S+)/.exec(splitC)?.[1] ?? "";
+  expect("P-77: Cpd C's family reads the IC50 of the same rows entered by hand, digit for digit, and scipy's",
+    shownC !== "" && splitC === handC && Number(shownC).toPrecision(4) === Number(sref.fits["Cpd C"].IC50_4sig).toPrecision(4),
+    `${splitC} | ${handC} | ${sref.fits["Cpd C"].IC50_4sig}`);
+  for (const c of ["Cpd A", "Cpd F"]) {
+    const row = await fitOf(`Screen: ${c}`);
+    const v = /IC50 \(M\) (\S+)/.exec(row)?.[1] ?? "";
+    expect(`P-77: ${c}'s family shows scipy's IC50 (4 significant digits)`,
+      v !== "" && Number(v).toPrecision(4) === Number(sref.fits[c].IC50_4sig).toPrecision(4), `${row} vs ${sref.fits[c].IC50_4sig}`);
+  }
+  // copies of the family itself: each keeps every column, its rows and the
+  // family's descriptive statistics and graph
+  await openScreen();
+  sd = await openSplit();
+  await sd.getByRole("button", { name: "Make 6 families" }).click();
+  await sd.getByText("6 families made from 6 values of Compound.").waitFor({ timeout: 30000 });
+  await sd.getByRole("button", { name: "Done" }).click();
+  await sd.waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("treeitem", { name: "Screen: Cpd B", exact: true }).first().locator(":scope > .nav-row").click();
+  await page.waitForSelector('.data-table table[data-rows="27"]', { timeout: 10000 }).catch(() => {});
+  expect("P-77: a copy holds its compound's 27 rows", await page.locator('.data-table table[data-rows="27"]').count() === 1);
+  expect("P-77: and the family's descriptive statistics and graph",
+    await appears(page.getByRole("treeitem", { name: "Descriptive stats of Screen: Cpd B", exact: true }))
+    && await appears(page.getByRole("treeitem", { name: "Graph of Screen: Cpd B", exact: true })));
+}
+
 // --- a file Open cannot read: the error names what it opens
 {
   await dropFiles([join(FIX, "encodings", "make_fixtures.py")]);

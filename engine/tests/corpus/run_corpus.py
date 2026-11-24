@@ -6083,6 +6083,38 @@ tests (`project/__tests__/blinding.test.ts`): no group name in the
 project file, a share link, the replay plan, provenance.json or the
 .pzfx selection while blind; blind then unblind gives every value back
 unchanged.
+
+## Feature validation: split into families, merge tables (2026-11-24)
+
+### P-77 Split a long table by a column
+
+No new computation: each family made by the split runs the engine's
+ordinary analyses on its rows. Reference
+(`engine/tests/reference/split_ic50.py`): a long table of six compounds
+(Well, Compound, Concentration (M), Response; nine half-log doses, three
+replicates, rows in plate order so each compound's rows are scattered;
+one row with no compound; one value of Cpd C excluded), and scipy
+`curve_fit` of log(inhibitor) vs. response, variable slope on each
+compound's rows, sharing no code with the engine. IC50 (M): Cpd A
+1.96e-08, Cpd B 7.836e-08, Cpd C 3.179e-07 (26 points, the excluded one
+left out), Cpd D 1.086e-06, Cpd E 5.129e-09, Cpd F 1.498e-07.
+`engine/tests/test_split_reference.py` pins the engine to these at 4
+significant digits (LogIC50 within 1e-5) and checks the identity the plan
+asks for: a compound's rows as the family holds them (one X per row) fit
+exactly as the same subset entered by hand in the wide layout (relative
+1e-9 on every parameter). Grouping rule: values compared as numbers when
+every value of the column is one (7, 07 and 7.0 are one group), else as
+text exactly; a blank cell is in no family; families follow the order of
+first appearance. e2e (`e2e-import.mjs`, project
+`e2e-fixtures/stage/split-screen.json`): Split by Compound into the
+family "Cpd C by hand" makes six families in one navigator group; the
+summary table's six IC50s equal the reference at 4 significant digits;
+Cpd C's family reads the same IC50 row, digit for digit, as the table
+entered by hand; a split into copies of the family gives each compound's
+27 rows with the family's descriptive statistics and graph. Unit tests
+(`share/__tests__/split.test.ts`): the rule, every row in exactly one
+family, exclusions and their reasons travel, the source table unchanged,
+row order does not change what a family holds, one value, a blank column.
 """
 
 

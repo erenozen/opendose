@@ -57,6 +57,8 @@ import { lazy, Suspense } from "react";
 
 // Wide <-> long (src/share), loaded when first opened.
 const ReshapeDialog = lazy(() => import("../../share/ReshapeDialog"));
+// Split a long table into families (P-77).
+const SplitDialog = lazy(() => import("../../share/SplitDialog"));
 // Convert table to… another type or layout (project/convertType.ts).
 const ConvertTypeDialog = lazy(() => import("./ConvertTypeDialog"));
 const CONVERTIBLE: TableType[] = ["column", "grouped", "xy", "multivariable"];
@@ -90,7 +92,8 @@ type Dialog =
   | { kind: "export" } | { kind: "sort" } | { kind: "series" } | { kind: "format" }
   | { kind: "convert" } | { kind: "reshape" } | { kind: "convertType" }
   | { kind: "formula"; dataset: number; isNew: boolean }
-  | { kind: "excludeIds" } | { kind: "blind" } | { kind: "unblind" };
+  | { kind: "excludeIds" } | { kind: "blind" } | { kind: "unblind" }
+  | { kind: "split" };
 
 /** Set (or, with formula null, remove) a column's formula; a calculated
  *  column's values are filled by app/useCalculatedSync. */
@@ -839,6 +842,9 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
                 ? "A wide table (groups as columns) from this long table"
                 : "A long table (one observation per row) from this one",
               onSelect: () => setDialog({ kind: "reshape" }) },
+              ...(t.type === "multivariable" ? [{ label: "Split into families…",
+                description: "One family per value of a column (compound, plate, donor)",
+                onSelect: () => setDialog({ kind: "split" }) }] : []),
               "sep",
               sheet.blinding
                 ? { label: "Unblind…", description: "Put the group names back, with the key",
@@ -1096,6 +1102,11 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
       {dialog?.kind === "reshape" && (
         <Suspense fallback={null}>
           <ReshapeDialog sheet={sheet} onClose={() => setDialog(null)} />
+        </Suspense>
+      )}
+      {dialog?.kind === "split" && (
+        <Suspense fallback={null}>
+          <SplitDialog sheet={sheet} onClose={() => setDialog(null)} />
         </Suspense>
       )}
       {dialog?.kind === "convertType" && (

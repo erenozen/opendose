@@ -1339,6 +1339,29 @@ const scenes = [
     await s.page.locator(".stats-methods p").filter({ hasText: "excluded blind" }).waitFor({ timeout: 60000 });
     await into(s, ".stats-methods", "center");
   } },
+  // P-77: split a long table into families: the dialog filling another
+  // family with each compound's rows (columns chosen), and its log after
+  // the split with the numbers for the summary table
+  { name: "grid-split-dialog", setup: async (s) => {
+    await fixture(s, "split-screen.json");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Split into families…" }).click();
+    const d = dialog(s, "Split “Screen” into families");
+    await d.getByLabel("Each family is").selectOption({ label: "Cpd C by hand" });
+    await d.getByRole("checkbox", { name: "Well" }).uncheck();
+    await settle(s, 300);
+  } },
+  { name: "grid-split-done", setup: async (s) => {
+    await fixture(s, "split-screen.json", { live: true });
+    await selectSheet(s, "Screen");
+    await click(s, s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }));
+    await s.page.getByRole("menuitem", { name: "Split into families…" }).click();
+    const d = dialog(s, "Split “Screen” into families");
+    await d.getByLabel("Each family is").selectOption({ label: "Cpd C by hand" });
+    await d.getByRole("checkbox", { name: "Well" }).uncheck();
+    await d.getByRole("button", { name: "Make 6 families" }).click();
+    await d.getByRole("checkbox", { name: "Response · IC50" }).waitFor({ timeout: 240000 });
+  } },
   // P-68: leave a value out of one analysis (the dialog, filled in), and
   // the Exclusions block of the sensitivity results with them put back
   { name: "results-leave-out-dialog", setup: async (s) => {
