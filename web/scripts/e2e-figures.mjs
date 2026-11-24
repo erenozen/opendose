@@ -2054,7 +2054,9 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await p.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
   const read = () => p.evaluate(() => {
     const rows = {};
-    for (const tr of document.querySelectorAll(".pane-results .results-table tbody tr")) {
+    const fit = [...document.querySelectorAll(".pane-results .results-table")]
+      .find((t) => /^Best-fit values of/.test(t.querySelector("caption")?.textContent ?? ""));
+    for (const tr of fit?.querySelectorAll("tbody tr") ?? []) {
       const th = tr.querySelector("th");
       if (th) rows[th.textContent.trim()] = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim()).join(" | ");
     }
@@ -2075,8 +2077,16 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   // the example dose-response fit
   const before = await read();
   await setUnit("ng/mL");
+  // the graph and the sentence follow the table once its edits settle
+  const yTitleIs = (want) => p.waitForFunction((w) => {
+    const t = document.querySelector(".plot-card .plot")?.layout?.yaxis?.title;
+    return (typeof t === "string" ? t : t?.text) === w;
+  }, want, { timeout: 15000 }).catch(() => {});
   await p.waitForFunction(() => [...document.querySelectorAll(".pane-results .results-table th")]
     .some((th) => th.textContent.trim() === "Top (ng/mL)"), null, { timeout: 10000 }).catch(() => {});
+  await yTitleIs("Response (ng/mL)");
+  await p.waitForFunction(() => /Top 99\.86 ng\/mL/.test(document.querySelector(".pane-answer")?.innerText ?? ""),
+    null, { timeout: 15000 }).catch(() => {});
   const after = await read();
   expect("P-81 the Y axis title carries the unit (Response -> Response (ng/mL))",
     before.yTitle === "Response" && after.yTitle === "Response (ng/mL)", `${before.yTitle} -> ${after.yTitle}`);
@@ -2095,6 +2105,7 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await setUnit("ng/mL");
   await p.waitForFunction(() => [...document.querySelectorAll(".interpolation-table thead th")]
     .some((th) => th.textContent.trim() === "Y (ng/mL)"), null, { timeout: 10000 }).catch(() => {});
+  await yTitleIs("A562 (ng/mL)");
   const sc = await read();
   const R = REF.bca.results.slice(0, 3);
   const xCol = sc.heads.indexOf("X") - (sc.heads[0] === "Unknown" ? 1 : 0);
@@ -2109,6 +2120,7 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await setUnit("");
   await p.waitForFunction(() => [...document.querySelectorAll(".interpolation-table thead th")]
     .some((th) => th.textContent.trim() === "Y"), null, { timeout: 10000 }).catch(() => {});
+  await yTitleIs("A562");
   const sc2 = await read();
   expect("P-81 a blank Y unit gives back the table as it was", sc2.yTitle === "A562"
     && JSON.stringify(sc2.heads) === JSON.stringify(sc0.heads));
