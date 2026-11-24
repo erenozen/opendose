@@ -20,7 +20,7 @@ import { useExportSettings } from "../export/useExportSettings";
 import { DENSE_POINTS, hasWebglTraces } from "../graph/dense";
 import type { SchemeId } from "../lib/palette";
 import type { ExportFormat, ExportPrefs } from "../project/types";
-import { Button, Field, notify, NumberField, SwapLabel, useLabelSwap } from "./ui";
+import { Button, Field, notify, Num, NumberField, SwapLabel, useLabelSwap } from "./ui";
 import Popover from "./ui/Popover";
 import { belowStickyHeader } from "./ui/Popover.anchor";
 
@@ -228,7 +228,7 @@ export default function ExportPanel({
               ))}
             </fieldset>
             <fieldset className="export-fieldset">
-              <legend>Journal</legend>
+              <legend>Journal figure</legend>
               <Field label="Journal preset" id={journalId}
                 description={jc ? `${journalSummary(jc.journal, jc.column)}.` : undefined}>
                 <select id={journalId} value={jKey} onChange={(e) => pickJournal(e.target.value)}>
@@ -242,14 +242,14 @@ export default function ExportPanel({
                 {jc ? (
                   <>
                     Read from <a href={jc.column.source} target="_blank" rel="noreferrer">
-                    {jc.journal.name}&apos;s author guidelines</a> on {JOURNALS_FETCHED}; they change, so
+                    {jc.journal.name}&apos;s author guidelines</a> on <Num>{JOURNALS_FETCHED}</Num>; they change, so
                     check them before you submit. The graph on screen stays as it is.
                   </>
                 ) : (
                   <>
                     Sets the width, the format and resolution, and the text font and sizes of the file.
                     Science, Cell Press and JBC are not listed: their guideline pages could not be
-                    read on {JOURNALS_FETCHED}.
+                    read on <Num>{JOURNALS_FETCHED}</Num>.
                   </>
                 )}
               </p>

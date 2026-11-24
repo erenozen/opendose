@@ -208,8 +208,9 @@ export default function PreferencesPopover({ open, onOpenChange, anchor }: {
           </label>
           <h3 className="prefs-subtitle">Lab kit</h3>
           <p className="prefs-note prefs-kit-note">
-            Your templates, import recipes, plate layouts, equations, preferences and image
-            export settings in one file, to set up another computer or a new lab member.
+            Your templates, import recipes, plate layouts, equations, house figure styles,
+            preferences and image export settings in one file, to set up another computer or a
+            new lab member.
           </p>
           <div className="prefs-kit-actions">
             <Button size="sm" onClick={() => { void exportKit(); }}>

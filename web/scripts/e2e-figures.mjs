@@ -1984,7 +1984,7 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await ann.fill("= 0.05");
   await ann.evaluate((el) => { el.focus(); el.setSelectionRange(0, 0); });
   await fmtDlg.getByRole("button", { name: "Greek letter" }).click();
-  await page.getByRole("menuitem", { name: "α", exact: true }).click();
+  await page.getByRole("menuitem", { name: "α \\alpha", exact: true }).click();
   await page.waitForTimeout(200);
   const annTyped = await ann.inputValue();
   await fmtDlg.getByRole("button", { name: "Apply and close" }).click();

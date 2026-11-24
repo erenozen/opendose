@@ -4,7 +4,7 @@
 // the field, so what the buttons do can always be typed by hand too.
 import type { ReactNode } from "react";
 import { IconButton, Menu, Tooltip } from "../components/ui";
-import { insertText, wrapSelection, type Mark } from "./richText";
+import { GREEK, insertText, wrapSelection, type Mark } from "./richText";
 import "./graph.css";
 
 /** The field the toolbar acts on and how to set its text. */
@@ -15,6 +15,8 @@ export interface MarkTarget {
 
 const LETTERS = ["α", "β", "γ", "δ", "Δ", "ε", "η", "θ", "κ", "λ", "μ", "ν", "π", "ρ", "σ",
   "Σ", "τ", "φ", "χ", "ψ", "ω", "Ω"];
+/** Each letter with the name that types it (\alpha). */
+const NAME_OF = new Map(Object.entries(GREEK).map(([name, ch]) => [ch, name]));
 
 const BUTTONS: { mark: Mark; label: string; glyph: ReactNode; hint: string }[] = [
   { mark: "italic", label: "Italic", glyph: <span className="marks-i">I</span>, hint: "*text*" },
@@ -60,7 +62,7 @@ export default function MarksToolbar({ target, hint = true }: {
           <Menu.Content aria-label="Greek letters">
             {LETTERS.map((g) => (
               <Menu.Item key={g} onSelect={() => edit((v, a, z) => insertText(v, a, z, g), true)}>
-                {g}
+                {g} <span className="marks-name">\{NAME_OF.get(g)}</span>
               </Menu.Item>
             ))}
           </Menu.Content>

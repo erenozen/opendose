@@ -69,3 +69,5 @@
 }
 .info-pop .info-version { color: var(--muted); font-variant-numeric: tabular-nums; }
 .info-pop { max-height: calc(100dvh - 90px); overflow-y: auto; }
+/* links to a journal's guidelines (P-108) */
+.export-pop a { color: var(--accent); }
