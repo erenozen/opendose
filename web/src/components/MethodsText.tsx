@@ -11,15 +11,18 @@ import { sharedParameters } from "../lib/userEquation";
 import { constraintKind, constraintState, rangeText } from "../sheets/xy/fitOptions";
 import { heldEverywhere, heldMethodsClause, zeroDosePlan } from "../sheets/xy/zeroDose";
 import CiteBlock, { CopyButton } from "./CiteBlock";
+import { fitParamUnitKind } from "../project/units";
 
 interface Props {
   result: AnalysisResult | null;
   options: OptionsState;
   xUnit: string;
+  /** The table's Y unit (P-81): beside constants of Top, Bottom... */
+  yUnit?: string;
 }
 
 // Auto-generated manuscript sentence, ready to paste into a paper.
-export default function MethodsText({ result, options, xUnit }: Props) {
+export default function MethodsText({ result, options, xUnit, yUnit }: Props) {
   if (!result || result.error || !result.datasets.some((d) => d.fit)) {
     return null;
   }
@@ -41,7 +44,8 @@ export default function MethodsText({ result, options, xUnit }: Props) {
       hasRange = true;
     }
     else if (st.enabled && constraintKind(st) === "constant" && st.value.trim() !== "") {
-      constraints.push(`${p} = ${st.value}`);
+      const unit = fitParamUnitKind(p) === "y" && yUnit?.trim() ? ` ${yUnit.trim()}` : "";
+      constraints.push(`${p} = ${st.value}${unit}`);
     }
   }
 

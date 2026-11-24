@@ -9,6 +9,7 @@
 // (formatSig, tableP, pLabel, the range report), so a headline figure is
 // always the figure printed in the table below it (ruling 10). Pure;
 // unit-tested.
+import { fitParamUnitKind, withUnit } from "../../project/units.ts";
 import { formatSig, type FitResult, type ParamEntry } from "../../types.ts";
 import { pLabel, tableP } from "../../report/pformat.ts";
 import { fitAmbiguous } from "../../guide/checks.ts";
@@ -55,15 +56,13 @@ export type KeyFacts =
   | { kind: "error"; message: string }
   | null;
 
-// Concentration-like parameters carry the X unit in the table's labels.
-const UNIT_PARAMS = new Set(["IC50", "EC50", "Km", "Kd", "AbsoluteIC50"]);
-// ... and the library's other concentrations (ECanything, Ki, KA, KB, A2).
-const UNIT_PATTERN = /^(IC|EC|ED)\d+(_\w+)?$|^EC50(Control|_\w+)$|^IC50_\w+$|^(Ki|KA|KB|Kb|A2)$/;
-const hasUnit = (name: string) => UNIT_PARAMS.has(name) || UNIT_PATTERN.test(name);
-
-/** A parameter's row label in the fit table: "IC50 (M)", "Top (shared)". */
-export function paramLabel(name: string, e: ParamEntry, xUnit: string): string {
-  const base = hasUnit(name) ? `${name} (${xUnit})` : name;
+/** A parameter's row label in the fit table: "IC50 (M)", "Top (shared)".
+ *  Concentrations carry the X unit; levels of the curve (Top, Bottom,
+ *  Span...) the table's Y unit when it has one (P-81, project/units.ts);
+ *  a Hill slope or a log parameter none. */
+export function paramLabel(name: string, e: ParamEntry, xUnit: string, yUnit?: string): string {
+  const kind = fitParamUnitKind(name);
+  const base = kind === "x" ? `${name} (${xUnit})` : kind === "y" ? withUnit(name, yUnit) : name;
   return e.shared ? `${base} (shared)`
     : (e as { dataset_constant?: boolean }).dataset_constant ? `${base} (data set constant)` : base;
 }
@@ -86,11 +85,11 @@ export function keyParam(fit: FitResult): string | null {
     ?? order.find((n) => fit.params[n].derived && n !== "Span") ?? null;
 }
 
-function fitFigure(fit: FitResult, xUnit: string): KeyFigure | null {
+function fitFigure(fit: FitResult, xUnit: string, yUnit?: string): KeyFigure | null {
   const name = keyParam(fit);
   if (!name) return null;
   const e = fit.params[name];
-  const label = paramLabel(name, e, xUnit);
+  const label = paramLabel(name, e, xUnit, yUnit);
   const g = fit.goodness as R;
   const facts: string[] = [];
   if (typeof g?.r_squared === "number") facts.push(`R² ${formatSig(g.r_squared)}`);
@@ -134,14 +133,14 @@ function fitFigure(fit: FitResult, xUnit: string): KeyFigure | null {
 const FIT_ANALYSES = new Set(["dose_response", "global_fit", "global_model_fit"]);
 
 /** Curve fits (nonlinear regression): one item per data set. */
-function fitFacts(r: R, xUnit: string): KeyFacts {
+function fitFacts(r: R, xUnit: string, yUnit?: string): KeyFacts {
   const sets = (r.datasets ?? []) as R[];
   if (!sets.some((d) => d.fit?.params) && !(FIT_ANALYSES.has(r.analysis) && sets.some((d) => d.error))) {
     return null;
   }
   const items: KeyItem[] = sets.map((d) => (d.error
     ? { title: String(d.name), error: `Could not fit: ${String(d.error)}` }
-    : { title: String(d.name), figure: d.fit ? fitFigure(d.fit, xUnit) ?? undefined : undefined }));
+    : { title: String(d.name), figure: d.fit ? fitFigure(d.fit, xUnit, yUnit) ?? undefined : undefined }));
   return items.some((i) => i.figure || i.error) ? { kind: "figures", items } : null;
 }
 
@@ -162,7 +161,7 @@ function equivalenceFigure(e: R, a: string, b: string): KeyFigure {
 }
 
 /** t tests: the difference with its CI, then P. */
-function ttestFacts(r: R): KeyFacts {
+function ttestFacts(r: R, yUnit?: string): KeyFacts {
   const [a, b] = (r.names ?? ["A", "B"]) as string[];
   if (hasEquivalence(r.equivalence)) {
     return { kind: "figures", items: [{ title: `${a} vs. ${b}`, figure: equivalenceFigure(r.equivalence, a, b) }] };
@@ -172,14 +171,14 @@ function ttestFacts(r: R): KeyFacts {
   let fig: KeyFigure;
   if (typeof r.difference === "number") {
     const c = ci(r.ci_difference);
-    fig = { name: `Difference between means (${a} − ${b})`, value: formatSig(r.difference),
+    fig = { name: withUnit(`Difference between means (${a} − ${b})`, yUnit), value: formatSig(r.difference),
       ci: c && `95% CI ${c}`, facts: [p] };
   } else if (typeof r.mean_difference === "number") {
     const c = ci(r.ci_difference);
-    fig = { name: `Mean of differences (${a} − ${b})`, value: formatSig(r.mean_difference),
+    fig = { name: withUnit(`Mean of differences (${a} − ${b})`, yUnit), value: formatSig(r.mean_difference),
       ci: c && `95% CI ${c}`, facts: [p] };
   } else if (typeof r.hodges_lehmann_difference === "number") {
-    fig = { name: "Hodges-Lehmann difference", value: formatSig(r.hodges_lehmann_difference),
+    fig = { name: withUnit("Hodges-Lehmann difference", yUnit), value: formatSig(r.hodges_lehmann_difference),
       facts: [p] };
   } else if (typeof r.p_two_tailed === "number") {
     fig = { name: "P value (two-tailed)", value: tableP(r.p_two_tailed), facts: [] };
@@ -387,7 +386,7 @@ function metaFacts(r: R): KeyFacts {
 }
 
 /** The headline facts of a result, or null for "show the table first". */
-export function keyFacts(result: unknown, opts: { xUnit?: string } = {}): KeyFacts {
+export function keyFacts(result: unknown, opts: { xUnit?: string; yUnit?: string } = {}): KeyFacts {
   if (!result || typeof result !== "object") return null;
   const r = result as R;
   if (r.error) return { kind: "error", message: `Analysis failed: ${String(r.error)}` };
@@ -401,8 +400,8 @@ export function keyFacts(result: unknown, opts: { xUnit?: string } = {}): KeyFac
   if (r.analysis === "binomial_regression" || r.analysis === "negative_binomial_regression"
     || r.analysis === "ordinal_regression"
     || (r.analysis === "logistic_regression" && r.method === "firth")) return glmFacts(r);
-  if (Array.isArray(r.datasets)) return fitFacts(r, opts.xUnit || "M");
-  if (r.analysis === "ttest" && !r.test?.toString().match(/kolmogorov|ratio_paired/)) return ttestFacts(r);
+  if (Array.isArray(r.datasets)) return fitFacts(r, opts.xUnit || "M", opts.yUnit);
+  if (r.analysis === "ttest" && !r.test?.toString().match(/kolmogorov|ratio_paired/)) return ttestFacts(r, opts.yUnit);
   if (r.analysis === "anova") return anovaFacts(r);
   if (r.analysis === "two_way_art") return artFacts(r);
   return null;

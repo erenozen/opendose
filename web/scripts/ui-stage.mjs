@@ -373,6 +373,45 @@ const scenes = [
     await headerMenu(s, "View", "Preferences…");
     await dialog(s, "Preferences").waitFor();
   } },
+  // P-80: Reporting › decimal mark and thousands, with the comma chosen
+  { name: "shell-preferences-numbers", setup: async (s) => {
+    await example(s);
+    await headerMenu(s, "View", "Preferences…");
+    const prefs = dialog(s, "Preferences");
+    await prefs.getByRole("radio", { name: "Comma (0,5)" }).check();
+    await prefs.getByRole("radio", { name: /^Thin space/ })
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(s, 400);
+  } },
+  // P-80: the answer, the graph and the results in a decimal comma
+  { name: "results-decimal-comma", setup: async (s) => {
+    await example(s);
+    await headerMenu(s, "View", "Preferences…");
+    await dialog(s, "Preferences").getByRole("radio", { name: "Comma (0,5)" }).check();
+    await s.page.keyboard.press("Escape");
+    await s.page.waitForFunction(() => /\d,\d/.test(document.querySelector(".pane-answer")?.innerText ?? ""));
+    await into(s, ".pane-answer");
+    await settle(s, 600);
+  } },
+  // P-81: Format data table with a Y unit typed, then the fit with it
+  { name: "grid-format-y-unit", setup: async (s) => {
+    await example(s);
+    await s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await s.page.getByRole("menuitem", { name: /^Format…/ }).click();
+    await dialog(s, "Format data table").getByLabel("Y unit").fill("ng/mL");
+    await settle(s, 300);
+  } },
+  { name: "results-y-unit", setup: async (s) => {
+    await example(s);
+    await s.page.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await s.page.getByRole("menuitem", { name: /^Format…/ }).click();
+    const dlg = dialog(s, "Format data table");
+    await dlg.getByLabel("Y unit").fill("ng/mL");
+    await dlg.getByRole("button", { name: "Apply" }).click();
+    await s.page.locator(".pane-results th", { hasText: "Top (ng/mL)" }).first().waitFor();
+    await into(s, ".pane-results");
+    await settle(s, 600);
+  } },
   { name: "shell-preferences-pins", setup: async (s) => {
     await fixture(s, "pins.json");
     await s.page.locator(".js-plotly-plot").first().waitFor();

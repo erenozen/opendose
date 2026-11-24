@@ -7,6 +7,7 @@ import { NumText } from "../../components/ui";
 import { SRC } from "../../guide/sources";
 import type { DataTableModel } from "../../project/types";
 import { interpolationTable } from "./interpolation";
+import { withUnit } from "../../project/units";
 
 const SOURCES = [SRC.gpInterpolate, SRC.greenwell2014];
 
@@ -27,7 +28,7 @@ export function InterpolationCard({ result, table, xUnit }: {
             <tr>
               {many && <th scope="col">Data set</th>}
               <th scope="col">Unknown</th>
-              <th scope="col">Y</th>
+              <th scope="col">{withUnit("Y", table.yUnit)}</th>
               {t.xIsLog && <th scope="col">log X</th>}
               <th scope="col">{xHead}</th>
               <th scope="col">95% CI of X</th>

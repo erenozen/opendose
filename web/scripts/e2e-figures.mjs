@@ -2156,6 +2156,175 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await shot("house-style");
 }
 
+
+// P-80: decimal comma and thousands (Preferences › Reporting). The
+// acceptance test: axis ticks read "0,5", the IC50 reads with a decimal
+// comma, and copying the results gives the same digits with only the
+// separator changed. "." stays the default: switching back restores the
+// text exactly.
+{
+  const p = await browser.newPage({ viewport: { width: 1500, height: 1100 }, acceptDownloads: true });
+  p.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  await p.goto(url);
+  await p.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  // Copy results goes through navigator.clipboard: keep what it is given.
+  await p.evaluate(() => {
+    window.__copied = [];
+    navigator.clipboard.writeText = async (t) => { window.__copied.push(t); };
+  });
+  const copyResults = async () => {
+    await p.getByRole("button", { name: "Copy results" }).click();
+    await p.waitForFunction(() => window.__copied.length > 0);
+    return p.evaluate(() => window.__copied.pop());
+  };
+  const answer = () => p.locator(".pane-answer").innerText();
+  const before = { copy: await copyResults(), answer: await answer() };
+  const figure = /IC50 \(M\)\s+(\S+)\s+95% CI (\S+) to (\S+)/.exec(before.answer);
+  const setDecimal = async (label) => {
+    await viewMenu(p, "Preferences…");
+    await p.getByRole("radio", { name: label }).check();
+    await p.keyboard.press("Escape");
+  };
+  await setDecimal("Comma (0,5)");
+  await p.waitForFunction(() => /IC50 \(M\)\s+\d,\d/.test(document.querySelector(".pane-answer")?.innerText ?? ""),
+    null, { timeout: 10000 }).catch(() => {});
+  const after = { copy: await copyResults(), answer: await answer() };
+  const comma = (s) => s.replace(".", ",");
+  const ic50 = /IC50 \(M\)\s+(\S+)\s+95% CI (\S+) to (\S+)/.exec(after.answer);
+  expect("P-80 acceptance: the IC50 headline reads with a decimal comma, digits unchanged",
+    !!figure && !!ic50 && ic50[1] === comma(figure[1]) && ic50[2] === comma(figure[2])
+      && ic50[3] === comma(figure[3]) && figure[1] === "1.040e-7", `${figure?.slice(1)} → ${ic50?.slice(1)}`);
+  expect("P-80 the sentence's IC50 too (96,94 nM to 111,5 nM)",
+    /96,94 nM to 111,5 nM/.test(after.answer) && /96\.94 nM to 111\.5 nM/.test(before.answer));
+  const undo = (s) => s.replace(/(\d),(\d)/g, "$1.$2");
+  expect("P-80 acceptance: Copy results has the same digits, only the separator changed",
+    after.copy !== before.copy && undo(after.copy) === before.copy
+      && /\t99,86\t0,7313\t98,34 to 101,4/.test(after.copy),
+    after.copy.split("\n").slice(0, 6).join(" / "));
+  // the CSV of the results: semicolons between fields, as the data table's CSV does
+  const [dl] = await Promise.all([p.waitForEvent("download"), (async () => {
+    await p.locator(".results-export").getByRole("button", { name: "Download" }).click();
+    await p.getByRole("menuitem", { name: /^CSV/ }).click();
+  })()]);
+  const csv = readFileSync(await dl.path(), "utf8");
+  expect("P-80 the results CSV separates fields with semicolons", /Top;99,86;0,7313;98,34 to 101,4/.test(csv),
+    csv.split("\r\n").slice(0, 4).join(" / "));
+  // the graph: a Y axis from 0 to 2 (Format axes), so Plotly writes
+  // fractional ticks itself, through `separators`
+  await p.locator(".plot-card").getByRole("button", { name: "Settings" }).click();
+  await p.getByRole("dialog", { name: "Graph settings" }).getByRole("button", { name: "Format axes…" }).click();
+  const fa = p.locator("dialog.fmt-dialog");
+  await fa.getByRole("tab", { name: "Y axis" }).click();
+  await fa.getByLabel("Minimum").fill("0");
+  await fa.getByLabel("Maximum").fill("2");
+  await fa.getByRole("button", { name: "Apply and close" }).click();
+  await p.keyboard.press("Escape");
+  await p.waitForFunction(() => [...document.querySelectorAll(".plot-card .ytick text")]
+    .some((t) => /,5$/.test(t.textContent ?? "")), null, { timeout: 10000 }).catch(() => {});
+  const yTicks = await p.evaluate(() => [...document.querySelectorAll(".plot-card .ytick text")]
+    .map((t) => t.textContent));
+  const sep = await p.evaluate(() => document.querySelector(".plot-card .plot")?.layout?.separators);
+  expect("P-80 acceptance: axis ticks read 0,5 (Plotly separators)",
+    sep === ", " && yTicks.includes("0,5") && !yTicks.some((t) => /\d\.\d/.test(t)), `${JSON.stringify(sep)} ${yTicks.join(" | ")}`);
+  // back to the point: the very same text as before
+  await setDecimal("Point (0.5)");
+  await p.waitForFunction(() => /IC50 \(M\)\s+\d\.\d/.test(document.querySelector(".pane-answer")?.innerText ?? ""),
+    null, { timeout: 10000 }).catch(() => {});
+  const back = { copy: await copyResults(), answer: await answer() };
+  expect("P-80 a decimal point again gives back the text byte for byte",
+    back.copy === before.copy && back.answer === before.answer);
+  const sepBack = await p.evaluate(() => document.querySelector(".plot-card .plot")?.layout?.separators);
+  expect("P-80 the default figure has no separators attribute (pinned figures unchanged)", sepBack === undefined,
+    String(sepBack));
+  await p.close();
+}
+
+// P-81: a Y unit on a table (grid More › Format…). Display only: every
+// number stays; the unit goes on the Y axis title and on the results in
+// Y units, never on a Hill slope or a log parameter. The acceptance test
+// sets "ng/mL" on a standard curve (the BCA plate of P-22, reference
+// engine/tests/reference/interpolate_unknowns.py).
+{
+  const REF = JSON.parse(readFileSync(join(here, "../../engine/tests/reference/interpolate_unknowns.json"), "utf8"));
+  const p = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
+  p.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  await p.goto(url);
+  await p.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  const read = () => p.evaluate(() => {
+    const rows = {};
+    const fit = [...document.querySelectorAll(".pane-results .results-table")]
+      .find((t) => /^Best-fit values of/.test(t.querySelector("caption")?.textContent ?? ""));
+    for (const tr of fit?.querySelectorAll("tbody tr") ?? []) {
+      const th = tr.querySelector("th");
+      if (th) rows[th.textContent.trim()] = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim()).join(" | ");
+    }
+    const t = document.querySelector(".plot-card .plot")?.layout?.yaxis?.title;
+    const heads = [...document.querySelectorAll(".interpolation-table thead th")].map((th) => th.textContent.trim());
+    const cells = [...document.querySelectorAll(".interpolation-table tbody tr")]
+      .map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent.trim()));
+    return { rows, yTitle: typeof t === "string" ? t : t?.text, heads, cells,
+      answer: document.querySelector(".pane-answer")?.innerText ?? "" };
+  });
+  const setUnit = async (unit) => {
+    await p.locator(".grid-toolbar").getByRole("button", { name: "More", exact: true }).click();
+    await p.getByRole("menuitem", { name: /^Format…/ }).click();
+    const dlg = p.getByRole("dialog", { name: "Format data table" });
+    await dlg.getByLabel("Y unit").fill(unit);
+    await dlg.getByRole("button", { name: "Apply" }).click();
+  };
+  // the example dose-response fit
+  const before = await read();
+  await setUnit("ng/mL");
+  // the graph and the sentence follow the table once its edits settle
+  const yTitleIs = (want) => p.waitForFunction((w) => {
+    const t = document.querySelector(".plot-card .plot")?.layout?.yaxis?.title;
+    return (typeof t === "string" ? t : t?.text) === w;
+  }, want, { timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => [...document.querySelectorAll(".pane-results .results-table th")]
+    .some((th) => th.textContent.trim() === "Top (ng/mL)"), null, { timeout: 10000 }).catch(() => {});
+  await yTitleIs("Response (ng/mL)");
+  await p.waitForFunction(() => /Top 99\.86 ng\/mL/.test(document.querySelector(".pane-answer")?.innerText ?? ""),
+    null, { timeout: 15000 }).catch(() => {});
+  const after = await read();
+  expect("P-81 the Y axis title carries the unit (Response -> Response (ng/mL))",
+    before.yTitle === "Response" && after.yTitle === "Response (ng/mL)", `${before.yTitle} -> ${after.yTitle}`);
+  expect("P-81 Top, Bottom and Span carry the Y unit, their numbers unchanged",
+    ["Top", "Bottom", "Span"].every((k) => before.rows[k] && after.rows[`${k} (ng/mL)`] === before.rows[k]),
+    JSON.stringify(Object.keys(after.rows)));
+  expect("P-81 no unit is invented: HillSlope and LogIC50 keep their labels, IC50 its X unit",
+    ["HillSlope", "LogIC50", "IC50 (M)"].every((k) => before.rows[k] && after.rows[k] === before.rows[k]));
+  expect("P-81 the sentence gives the plateaus in the unit",
+    /\(Bottom 0\.9801 ng\/mL, Top 99\.86 ng\/mL\)/.test(after.answer), after.answer.slice(0, 300));
+  // the standard curve of the acceptance test
+  await p.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]',
+    join(here, "..", "e2e-fixtures", "stage", "interpolation.json"));
+  await p.waitForSelector(".interpolation-table tbody tr", { timeout: 180000 });
+  const sc0 = await read();
+  await setUnit("ng/mL");
+  await p.waitForFunction(() => [...document.querySelectorAll(".interpolation-table thead th")]
+    .some((th) => th.textContent.trim() === "Y (ng/mL)"), null, { timeout: 10000 }).catch(() => {});
+  await yTitleIs("A562 (ng/mL)");
+  const sc = await read();
+  const R = REF.bca.results.slice(0, 3);
+  const xCol = sc.heads.indexOf("X") - (sc.heads[0] === "Unknown" ? 1 : 0);
+  const xs = sc.cells.map((c) => Number(c[xCol]));
+  expect("P-81 acceptance: on the standard curve the axis title and the readings column carry ng/mL",
+    sc0.yTitle === "A562" && sc.yTitle === "A562 (ng/mL)" && sc.heads.includes("Y (ng/mL)") && sc0.heads.includes("Y"),
+    `${sc.yTitle}; ${sc.heads.join(" | ")}`);
+  expect("P-81 the interpolated values are unchanged (reference to 4 significant digits)",
+    JSON.stringify(sc.cells) === JSON.stringify(sc0.cells) && xs.length === 3
+      && xs.every((x, i) => Math.abs(x / R[i].x - 1) < 5e-4), `${xs.join(", ")} vs ${R.map((r) => r.x).join(", ")}`);
+  // blank removes it again
+  await setUnit("");
+  await p.waitForFunction(() => [...document.querySelectorAll(".interpolation-table thead th")]
+    .some((th) => th.textContent.trim() === "Y"), null, { timeout: 10000 }).catch(() => {});
+  await yTitleIs("A562");
+  const sc2 = await read();
+  expect("P-81 a blank Y unit gives back the table as it was", sc2.yTitle === "A562"
+    && JSON.stringify(sc2.heads) === JSON.stringify(sc0.heads));
+  await p.close();
+}
+
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
 if (fail.length || errors.length) {
