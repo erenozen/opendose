@@ -2165,6 +2165,34 @@ const scenes = [
       .evaluate((el) => el.scrollIntoView({ block: "center" }));
     await settle(s, 1500);
   } },
+  // P-70: Make graph under the residual QQ plot of a t test, the graph it
+  // makes, and the histogram of a frequency distribution
+  { name: "results-residuals-make-graph", setup: async (s) => {
+    await fixture(s, "residual-graphs.json", { live: true });
+    await click(s, s.page.locator(".pane-results .resid-toggle").first());
+    await s.page.locator('.pane-results .resid-plot[data-plot="qq"] .scatterlayer .point').first().waitFor();
+    await into(s, ".pane-results .resid-make", "center");
+    await settle(s, 1200);
+  } },
+  { name: "graphs-residual-qq", setup: async (s) => {
+    await fixture(s, "residual-graphs.json", { live: true });
+    await click(s, s.page.locator(".pane-results .resid-toggle").first());
+    await click(s, s.page.locator(".pane-results").getByRole("button", { name: "Make graph" }));
+    await s.page.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? []).length >= 3,
+      null, { timeout: 120000 });
+    await into(s, ".plot-card", "center");
+    await settle(s, 1200);
+  } },
+  { name: "graphs-frequency-histogram", setup: async (s) => {
+    await fixture(s, "residual-graphs.json", { live: true });
+    await selectSheet(s, "Frequency of Weights");
+    await waitLive(s);
+    await click(s, s.page.locator(".pane-results").getByRole("button", { name: "Make graph" }));
+    await s.page.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+      .some((t) => t.type === "bar"), null, { timeout: 120000 });
+    await into(s, ".plot-card", "center");
+    await settle(s, 1200);
+  } },
 
   // ---- guided flows
   { name: "guided-which-test", setup: async (s) => {

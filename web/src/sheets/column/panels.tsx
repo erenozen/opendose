@@ -19,6 +19,7 @@ import { superPlotOn } from "../common/superplot";
 import { incompleteSubjects } from "./rmPosthoc";
 import LogScaleChips from "./logScaleChips";
 import LongTableButton from "../common/LongTableButton";
+import MakeGraphButton from "./MakeGraphButton";
 
 /** Paired analyses read rows as subjects: their tables can be filled from
  *  a long table, paired by subject ID (P-38, "From long table…"). */
@@ -54,7 +55,8 @@ export function ColumnAnalysisResults({ sheet, result, options }:
     <>
       {/* "SD grows with the mean: analyse on the log scale?" (logScale.ts) */}
       <LogScaleChips sheet={sheet} result={result} options={options} />
-      <StatsResults result={result} options={options} />
+      <StatsResults result={result} options={options}
+        makeGraph={(kind) => <MakeGraphButton sheet={sheet} kind={kind} />} />
     </>
   );
 }

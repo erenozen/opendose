@@ -2348,6 +2348,122 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await shot("click-to-format");
 }
 
+// --- residual QQ plots and frequency histograms as graph sheets (P-70) ---
+// An unpaired t test of Control and Treated (8 values each): "Make graph"
+// under the Residuals section's QQ plot makes "Residual QQ plot of
+// Weights", whose points are the standardized residuals (value minus its
+// group mean, over the pooled SD, computed here independently) and which
+// exports to SVG. A frequency distribution with a bin width of 2: "Make
+// graph" makes a histogram whose bars are the frequency table's counts,
+// which equal the values counted into the bins here. Both go on a layout.
+{
+  const A = [23.1, 25.4, 21.8, 24.9, 22.6, 26.0, 27.3, 20.9];
+  const B = [28.4, 30.2, 27.1, 31.5, 29.0, 28.8, 33.0, 26.5];
+  const RESID = join(tmp, "residual-graphs.json");
+  writeFileSync(RESID, JSON.stringify({ version: 2, title: "Residual graphs",
+    prefs: { defaultTableType: "column", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    sheets: [
+      { id: "wd", kind: "data", name: "Weights", table: { type: "column", x: Array(8).fill(""), xTitle: "",
+        xFormat: "numbers", xUnit: "", yTitle: "Weight (g)", rowTitles: Array(8).fill(""),
+        subcolumnFormat: "replicates", replicateLayout: "side_by_side",
+        datasets: [{ name: "Control", rows: A.map((v) => [String(v)]) },
+          { name: "Treated", rows: B.map((v) => [String(v)]) }] } },
+      { id: "wt", kind: "results", parentId: "wd", name: "t test of Weights", analysis: "column",
+        options: { analysis: "ttest", ttestKind: "unpaired", datasetA: 0, datasetB: 1 } },
+      { id: "wf", kind: "results", parentId: "wd", name: "Frequency of Weights", analysis: "column",
+        options: { analysis: "frequency", freqBinWidth: "2" } },
+    ] }));
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', RESID);
+  const openSheet = (name) => page.getByRole("treeitem", { name, exact: true }).first()
+    .locator(":scope > .nav-row").click();
+  await openSheet("t test of Weights");
+  await page.waitForSelector('.pane-results[data-live="true"] .resid-toggle', { timeout: 120000 });
+  await page.locator(".pane-results .resid-toggle").first().click();
+  const make = page.locator(".pane-results").getByRole("button", { name: "Make graph" });
+  await make.waitFor({ timeout: 10000 }).catch(() => {});
+  await make.click();
+  await page.waitForFunction(() => document.querySelector(".plot-card .graph-name")?.textContent
+    === "Residual QQ plot of Weights" && (document.querySelector(".plot-card .plot")?.data ?? []).length > 2,
+  null, { timeout: 60000 }).catch(() => {});
+  const qq = await page.evaluate(() => document.querySelector(".plot-card .plot").data
+    .filter((t) => t.meta?.odTag?.role === "points")
+    .map((t) => ({ ds: t.meta.odTag.ds, name: t.name, x: [...t.x], y: [...t.y] })));
+  // independent: residual = value - group mean, pooled SD over n - 2 df
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const res = [A, B].map((g) => g.map((v) => v - mean(g)));
+  const sp = Math.sqrt(res.flat().reduce((s, r) => s + r * r, 0) / (A.length + B.length - 2));
+  const std = res.map((g) => g.map((r) => r / sp).sort((a, b) => a - b));
+  const close6 = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  expect("P-70 acceptance: Make graph on the residual QQ panel makes a graph sheet of the 16 standardized residuals",
+    qq.length === 2 && qq[0].name === "Control" && qq[1].name === "Treated"
+    && close6([...qq[0].y].sort((a, b) => a - b), std[0]) && close6([...qq[1].y].sort((a, b) => a - b), std[1]),
+    JSON.stringify({ got: qq.map((t) => t.y.map((v) => +v.toFixed(4))), want: std.map((g) => g.map((v) => +v.toFixed(4))) }));
+  const theo = qq.flatMap((t) => t.x).sort((a, b) => a - b);
+  expect("P-70: theoretical quantiles are symmetric about 0 and increase with the residuals",
+    theo.every((v, i) => Math.abs(v + theo[theo.length - 1 - i]) < 1e-9)
+    && qq.every((t) => t.x.every((x, i) => t.x.every((x2, j) => (x < x2) === (t.y[i] < t.y[j]) || i === j))));
+  {
+    const panel = page.locator(".plot-card .export-panel");
+    await panel.getByLabel("Export format").selectOption("svg");
+    const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }),
+      panel.getByRole("button", { name: "Download" }).click()]);
+    const f = join(tmp, "residual-qq.svg");
+    await d.saveAs(f);
+    const s = await page.evaluate((text) => {
+      const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+      return { points: doc.querySelectorAll(".scatterlayer .point").length,
+        ytitle: doc.querySelector(".ytitle")?.textContent, xtitle: doc.querySelector(".xtitle")?.textContent };
+    }, readFileSync(f, "utf8"));
+    expect("P-70 acceptance: the QQ graph exports to SVG with its 16 points and axis titles",
+      s.points === 16 && s.ytitle === "Standardized residual" && s.xtitle === "Theoretical normal quantile",
+      JSON.stringify(s));
+  }
+  const pop = await graphSettings();
+  await pop.getByRole("button", { name: "Format graph…" }).click();
+  const fmt = page.getByRole("dialog", { name: "Format graph" });
+  const opts = await fmt.getByLabel("Data set to format").locator("option").allTextContents();
+  expect("P-70: Format graph lists the QQ plot's groups as its data sets", opts.join(",") === "Control,Treated",
+    opts.join(","));
+  await fmt.getByRole("button", { name: "Cancel" }).click();
+
+  await openSheet("Frequency of Weights");
+  await page.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 60000 });
+  const freqTable = await page.evaluate(() => {
+    const t = [...document.querySelectorAll(".pane-results .results-table")]
+      .find((x) => x.querySelector("th")?.textContent === "Bin center");
+    return t ? [...t.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => c.textContent)) : [];
+  });
+  await page.locator(".pane-results").getByRole("button", { name: "Make graph" }).click();
+  await page.waitForFunction(() => document.querySelector(".plot-card .graph-name")?.textContent
+    === "Frequency histogram of Weights" && (document.querySelector(".plot-card .plot")?.data ?? []).length >= 2,
+  null, { timeout: 60000 }).catch(() => {});
+  const bars = await page.evaluate(() => document.querySelector(".plot-card .plot").data
+    .filter((t) => t.type === "bar").map((t) => ({ name: t.name, x: [...t.x], y: [...t.y], w: t.width })));
+  // independent: count each data set into [lower, upper) of the bins drawn
+  const counts = (vals, b) => b.x.map((c) => vals.filter((v) => v >= c - 1 - 1e-9 && v < c + 1 - 1e-9).length);
+  const tableCounts = (k) => freqTable.map((r) => Number(r[2 + k]));
+  expect("P-70 acceptance: the histogram's bins equal the frequency table (bin centers and counts)",
+    bars.length === 2 && freqTable.length === bars[0].x.length
+    && bars.every((b, k) => b.x.every((c, i) => Math.abs(c - Number(freqTable[i][0])) < 1e-9)
+      && b.y.every((y, i) => y === tableCounts(k)[i])),
+    JSON.stringify({ bars, freqTable }));
+  expect("P-70: and equal the values counted into each 2-wide bin here",
+    bars.length === 2 && JSON.stringify(bars[0].y) === JSON.stringify(counts(A, bars[0]))
+    && JSON.stringify(bars[1].y) === JSON.stringify(counts(B, bars[1])) && bars[0].y.reduce((s, v) => s + v, 0) === 8,
+    JSON.stringify({ control: [bars[0]?.y, counts(A, bars[0] ?? { x: [] })], treated: [bars[1]?.y, counts(B, bars[1] ?? { x: [] })] }));
+  await shot("frequency-histogram");
+  // both graph sheets on a layout
+  await fileMenu(page, "New layout");
+  await page.waitForSelector(".layout-page", { timeout: 10000 });
+  await page.getByRole("button", { name: "Fill with graphs" }).click();
+  await page.waitForFunction(() => document.querySelectorAll(".layout-graph .plot.js-plotly-plot").length >= 2,
+    null, { timeout: 60000 }).catch(() => {});
+  const placed = await page.evaluate(() => [...document.querySelectorAll(".layout-graph .plot.js-plotly-plot")]
+    .map((gd) => gd.data.filter((t) => t.type === "bar" || t.meta?.odTag?.role === "points").length));
+  expect("P-70: the QQ plot and the histogram draw on a layout", placed.length === 2 && placed.every((n) => n === 2),
+    JSON.stringify(placed));
+}
+
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
 if (fail.length || errors.length) {

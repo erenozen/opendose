@@ -11,7 +11,7 @@
 // repeated-measures, nested and mixed models, residuals.model_residuals)
 // names its fitted value in data.fitted_label. Both appear in the Checks
 // row (components/ResultsChecks.tsx), titled by data set.
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type Plotly from "plotly.js-dist-min";
 import { plotlyNow } from "../../lib/plotly";
 import { PlotStatus } from "../../graph/PlotStatus";
@@ -61,7 +61,12 @@ function axis(chrome: typeof CHROME_LIGHT, title: string): Partial<Plotly.Layout
   };
 }
 
-export default function ResidualsSection({ data, title }: { data: R | null | undefined; title?: string }) {
+export default function ResidualsSection({ data, title, makeGraph }: {
+  data: R | null | undefined;
+  title?: string;
+  /** "Make graph": the QQ plot as a graph sheet (P-70), where it can be one. */
+  makeGraph?: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const dark = useDarkMode();
@@ -139,6 +144,7 @@ export default function ResidualsSection({ data, title }: { data: R | null | und
       <DiagnosticPlot traces={figs.qqTraces} layout={figs.qqLayout} testId="qq"
         label="Normal QQ plot of the standardized residuals, with the line y = x" />
       <figcaption><strong>QQ plot.</strong> {text.qq}</figcaption>
+      {makeGraph && <div className="resid-make">{makeGraph}</div>}
     </figure>
   );
   return (

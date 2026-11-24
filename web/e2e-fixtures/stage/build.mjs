@@ -1194,3 +1194,17 @@ const longData = (name, names, rows, categorical) => data(name, {
   const ar = results(after, "column", { analysis: "anova", comparisons: "tukey" }, "One-way ANOVA of Food intake");
   write("blinded.json", project("Blinding study", [blind, br, bg, after, ar], { selected: blind.id }));
 }
+
+// residual-graphs.json (P-70): an unpaired t test of two groups of 8 and a
+// frequency distribution (bin width 2) of the same table, with no graphs:
+// the scenes make the residual QQ plot and the histogram from the results.
+{
+  n = 0;
+  const w = data("Weights", table("column", { yTitle: "Weight (g)", datasets: [
+    col("Control", [23.1, 25.4, 21.8, 24.9, 22.6, 26.0, 27.3, 20.9]),
+    col("Treated", [28.4, 30.2, 27.1, 31.5, 29.0, 28.8, 33.0, 26.5])] }));
+  const t = results(w, "column", { analysis: "ttest", ttestKind: "unpaired", datasetA: 0, datasetB: 1 },
+    "t test of Weights");
+  const f = results(w, "column", { analysis: "frequency", freqBinWidth: "2" }, "Frequency of Weights");
+  write("residual-graphs.json", project("Residual graphs", [w, t, f], { selected: t.id }));
+}

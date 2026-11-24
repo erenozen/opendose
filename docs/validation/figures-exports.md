@@ -706,3 +706,31 @@ axis lines (`path.ylines-above`, 146.19 px), the right edges (380.69 px)
 and the row's tops and bottoms (352.16 and 519.16 px); every box is inside
 its old one; the two graphs of the row share the Y range 0.598 to 11.637;
 two Undos give back the page exported before.
+
+## Residual QQ plots and frequency histograms as graph sheets (P-70, 2026-11-24)
+
+The Residuals section of a column t test or ANOVA has "Make graph" under
+its QQ plot, and a frequency distribution under its histogram: each makes
+a graph sheet (graph kinds `residual_qq` and `frequency_histogram` of
+column tables, `sheets/column/residualGraphs.ts`) drawn from the result
+the results sheet shows, through the format layer, so it formats, exports
+and goes into layouts as any graph. Once made, the button opens it.
+
+`sheets/column/__tests__/residualGraphs.test.ts`: the QQ graph's data
+sets follow the test (the two compared groups, one "Differences" set for
+paired designs, every data set of an ANOVA), one tagged trace per group
+with the line y = x over every point; a message instead of an empty
+graph without residuals; the histogram's bars are the result's counts at
+the bin centers on the table's data sets, steps at the upper edges when
+cumulative. `scripts/e2e-figures.mjs` (the acceptance test): Control
+(23.1, 25.4, 21.8, 24.9, 22.6, 26.0, 27.3, 20.9) and Treated (28.4, 30.2,
+27.1, 31.5, 29.0, 28.8, 33.0, 26.5) under an unpaired t test: the QQ
+graph's 16 points are the standardized residuals computed in the test
+(value minus group mean over the pooled SD on 14 df: Control -1.4061 to
+1.4968, Treated -1.2757 to 1.6726, to 1e-9) against symmetric theoretical
+quantiles; its SVG export holds 16 points and both axis titles; Format
+graph lists Control and Treated. A frequency distribution with bin width
+2: the histogram's bars at 20 to 34 are the frequency table's counts
+(Control 1, 2, 2, 2, 1, 0, 0, 0; Treated 0, 0, 0, 1, 3, 2, 1, 1), equal
+to the values counted into [center − 1, center + 1) in the test; both
+graphs draw on a layout.

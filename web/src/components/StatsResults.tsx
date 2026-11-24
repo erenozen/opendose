@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { formatSig } from "../types";
+import { GRAPH_FREQUENCY, GRAPH_RESIDUAL_QQ } from "../project/builtin";
 import { pLabel, tableP, tableStars } from "../report/pformat";
 import { adjustedHeader, familyOf, hasUnadjusted } from "../report/family";
 import { FIELLER_SOURCE, ratioText } from "../report/ratioToControl";
@@ -22,6 +24,9 @@ interface Props {
   result: Record<string, unknown> | null;
   /** The column analysis' options (which one-sided P to show, ...). */
   options?: { corrTails?: "two" | "greater" | "less"; ttestTails?: "two" | "greater" | "less" };
+  /** "Make graph" beside a figure that can be a graph sheet (P-70): the
+   *  residual QQ plot and the frequency histogram, by graph kind. */
+  makeGraph?: (kind: string) => ReactNode;
 }
 
 type Row = [string, string];
@@ -1041,20 +1046,22 @@ function MedianTest({ result }: { result: any }) {
   );
 }
 
-export default function StatsResults({ result, options }: Props) {
+export default function StatsResults({ result, options, makeGraph }: Props) {
   if (!result) return null;
   if (result.error) {
     return <div className="results-error">Analysis failed: {String(result.error)}</div>;
   }
-  const main = mainResults(result, options);
+  const main = mainResults(result, options, makeGraph);
   // QQ plot and residuals vs. fitted for the t tests and ANOVAs (run.ts)
   if (main && result.residual_check) {
-    return <>{main}<ResidualsSection data={result.residual_check as Record<string, unknown>} /></>;
+    return <>{main}<ResidualsSection data={result.residual_check as Record<string, unknown>}
+      makeGraph={makeGraph?.(GRAPH_RESIDUAL_QQ)} /></>;
   }
   return main;
 }
 
-function mainResults(result: Record<string, unknown>, options: Props["options"]) {
+function mainResults(result: Record<string, unknown>, options: Props["options"],
+  makeGraph?: Props["makeGraph"]) {
   switch (result.analysis) {
     case "column_statistics": return <ColumnStats result={result} />;
     case "ttest": return (
@@ -1076,7 +1083,8 @@ function mainResults(result: Record<string, unknown>, options: Props["options"])
     case "median_test": return <MedianTest result={result} />;
     case "cochrans_q": return <CochranQ result={result} />;
     case "fdr_adjust": return <PStack result={result} />;
-    case "frequency_distribution": return <FrequencyResults result={result} />;
+    case "frequency_distribution":
+      return <FrequencyResults result={result} makeGraph={makeGraph?.(GRAPH_FREQUENCY)} />;
     case "ks_test": return <KSTest result={result} />;
     case "rm_one_way_anova": return <RMAnova result={result} />;
     case "mixed_rm_one_way": return <MixedRmOneWay result={result} />;
