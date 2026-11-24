@@ -7,9 +7,10 @@ import type { Prefs, TableType } from "../project/types";
 import { REGISTRY, TABLE_ORDER } from "../sheets/registry";
 import { ERROR_BAR_LABELS, type ErrorBarKind } from "../types";
 import {
-  P_FLOOR_LABELS, P_STYLE_LABELS, SMD_LABELS, VARIANCE_LABELS, reportPrefsOf,
-  type PFloor, type PStyle, type ReportPrefs, type SmdPref, type VariancePref,
+  DECIMAL_LABELS, P_FLOOR_LABELS, P_STYLE_LABELS, SMD_LABELS, VARIANCE_LABELS, reportPrefsOf,
+  thousandsLabels, type PFloor, type PStyle, type ReportPrefs, type SmdPref, type VariancePref,
 } from "../report/prefs";
+import type { ThousandsStyle } from "../lib/numberStyle";
 import { Button, FileButton, Popover, SwapLabel, notify, useLabelSwap } from "./ui";
 import { downloadKit, openLabKitImport } from "../app/labKit";
 import StorageNote from "./StorageNote";
@@ -103,6 +104,16 @@ export default function PreferencesPopover({ open, onOpenChange, anchor }: {
   // Reporting (src/report): P-value style, "ns", default effect sizes.
   const report = reportPrefsOf(prefs);
   const setReport = (patch: Partial<ReportPrefs>) => set("report", { ...report, ...patch });
+  // Decimal comma and thousands (P-80): stored only when not the default.
+  const setNumbers = (decimal: "." | ",", thousands: ThousandsStyle) => {
+    const { decimal: _d, thousands: _t, ...rest } = report;
+    void _d; void _t;
+    set("report", {
+      ...rest,
+      ...(decimal === "," ? { decimal } : {}),
+      ...(thousands !== "none" ? { thousands } : {}),
+    });
+  };
 
   return (
     <Popover open={open} onOpenChange={onOpenChange} anchor={anchor}>
@@ -182,6 +193,31 @@ export default function PreferencesPopover({ open, onOpenChange, anchor }: {
               ))}
             </select>
           </label>
+          <fieldset className="field-radios">
+            <legend>Decimal mark (results, sentences, graphs)</legend>
+            {(Object.keys(DECIMAL_LABELS) as ("." | ",")[]).map((k) => (
+              <label key={k}>
+                <input type="radio" name="prefs-decimal" checked={(report.decimal ?? ".") === k}
+                  onChange={() => setNumbers(k, report.thousands ?? "none")} />
+                <span>{DECIMAL_LABELS[k]}</span>
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="field-radios">
+            <legend>Thousands, for numbers of five or more digits</legend>
+            {(Object.entries(thousandsLabels(report.decimal ?? ".")) as [ThousandsStyle, string][])
+              .map(([k, label]) => (
+                <label key={k}>
+                  <input type="radio" name="prefs-thousands" checked={(report.thousands ?? "none") === k}
+                    onChange={() => setNumbers(report.decimal ?? ".", k)} />
+                  <span>{label}</span>
+                </label>
+              ))}
+          </fieldset>
+          <p className="prefs-note">
+            Only the separators change: every digit stays. Data tables keep what was typed, and
+            the CSV of a data table has its own choice.
+          </p>
           <label className="field field-check">
             <input type="checkbox" checked={report.hideNs}
               onChange={(e) => setReport({ hideNs: e.target.checked })} />

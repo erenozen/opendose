@@ -17,6 +17,7 @@ import type {
 import { setDisplayDigits } from "../types";
 import { setReportPrefs } from "../report/pformat";
 import { reportPrefsOf } from "../report/prefs";
+import { notifyNumberStyle, numberStyleOf, setNumberStyle } from "../lib/numberStyle";
 import { clearShareLink, readShareBoot } from "../share/boot";
 import { maskProject } from "../share/exercise";
 import { endExercise, startExercise } from "../share/exerciseStore";
@@ -179,6 +180,11 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   // "@Name" in analysis options reads these (project/infoRefs.ts)
   setInfoConstants(project);
   setReportPrefs(reportPrefsOf(project.prefs));
+  // Decimal comma and thousands (P-80): set now for this render, told to
+  // the figures and the results text after it commits.
+  setNumberStyle(numberStyleOf(project.prefs.report));
+  const numberKey = `${project.prefs.report?.decimal ?? "."}${project.prefs.report?.thousands ?? ""}`;
+  useEffect(() => { notifyNumberStyle(); }, [numberKey]);
 
   // Theme: "auto" follows the OS; light/dark force it. The data-theme
   // attribute picks the CSS color-scheme (index.html already set it before

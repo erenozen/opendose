@@ -1958,6 +1958,89 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
       && Math.abs(dd.lo - d.bca_low) < 0.05 * dw && Math.abs(dd.hi - d.bca_high) < 0.05 * dw, JSON.stringify(dd));
 }
 
+
+// P-80: decimal comma and thousands (Preferences › Reporting). The
+// acceptance test: axis ticks read "0,5", the IC50 reads with a decimal
+// comma, and copying the results gives the same digits with only the
+// separator changed. "." stays the default: switching back restores the
+// text exactly.
+{
+  const p = await browser.newPage({ viewport: { width: 1500, height: 1100 }, acceptDownloads: true });
+  p.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  await p.goto(url);
+  await p.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  // Copy results goes through navigator.clipboard: keep what it is given.
+  await p.evaluate(() => {
+    window.__copied = [];
+    navigator.clipboard.writeText = async (t) => { window.__copied.push(t); };
+  });
+  const copyResults = async () => {
+    await p.getByRole("button", { name: "Copy results" }).click();
+    await p.waitForFunction(() => window.__copied.length > 0);
+    return p.evaluate(() => window.__copied.pop());
+  };
+  const answer = () => p.locator(".pane-answer").innerText();
+  const before = { copy: await copyResults(), answer: await answer() };
+  const figure = /IC50 \(M\)\s+(\S+)\s+95% CI (\S+) to (\S+)/.exec(before.answer);
+  const setDecimal = async (label) => {
+    await viewMenu(p, "Preferences…");
+    await p.getByRole("radio", { name: label }).check();
+    await p.keyboard.press("Escape");
+  };
+  await setDecimal("Comma (0,5)");
+  await p.waitForFunction(() => /IC50 \(M\)\s+\d,\d/.test(document.querySelector(".pane-answer")?.innerText ?? ""),
+    null, { timeout: 10000 }).catch(() => {});
+  const after = { copy: await copyResults(), answer: await answer() };
+  const comma = (s) => s.replace(".", ",");
+  const ic50 = /IC50 \(M\)\s+(\S+)\s+95% CI (\S+) to (\S+)/.exec(after.answer);
+  expect("P-80 acceptance: the IC50 headline reads with a decimal comma, digits unchanged",
+    !!figure && !!ic50 && ic50[1] === comma(figure[1]) && ic50[2] === comma(figure[2])
+      && ic50[3] === comma(figure[3]) && figure[1] === "1.040e-7", `${figure?.slice(1)} → ${ic50?.slice(1)}`);
+  expect("P-80 the sentence's IC50 too (96,94 nM to 111,5 nM)",
+    /96,94 nM to 111,5 nM/.test(after.answer) && /96\.94 nM to 111\.5 nM/.test(before.answer));
+  const undo = (s) => s.replace(/(\d),(\d)/g, "$1.$2");
+  expect("P-80 acceptance: Copy results has the same digits, only the separator changed",
+    after.copy !== before.copy && undo(after.copy) === before.copy
+      && /\t99,86\t0,7313\t98,34 to 101,4/.test(after.copy),
+    after.copy.split("\n").slice(0, 6).join(" / "));
+  // the CSV of the results: semicolons between fields, as the data table's CSV does
+  const [dl] = await Promise.all([p.waitForEvent("download"), (async () => {
+    await p.locator(".results-export").getByRole("button", { name: "Download" }).click();
+    await p.getByRole("menuitem", { name: /^CSV/ }).click();
+  })()]);
+  const csv = readFileSync(await dl.path(), "utf8");
+  expect("P-80 the results CSV separates fields with semicolons", /Top;99,86;0,7313;98,34 to 101,4/.test(csv),
+    csv.split("\r\n").slice(0, 4).join(" / "));
+  // the graph: a Y axis from 0 to 2 (Format axes), so Plotly writes
+  // fractional ticks itself, through `separators`
+  await p.locator(".plot-card").getByRole("button", { name: "Settings" }).click();
+  await p.getByRole("dialog", { name: "Graph settings" }).getByRole("button", { name: "Format axes…" }).click();
+  const fa = p.locator("dialog.fmt-dialog");
+  await fa.getByRole("tab", { name: "Y axis" }).click();
+  await fa.getByLabel("Minimum").fill("0");
+  await fa.getByLabel("Maximum").fill("2");
+  await fa.getByRole("button", { name: "Apply and close" }).click();
+  await p.keyboard.press("Escape");
+  await p.waitForFunction(() => [...document.querySelectorAll(".plot-card .ytick text")]
+    .some((t) => /,5$/.test(t.textContent ?? "")), null, { timeout: 10000 }).catch(() => {});
+  const yTicks = await p.evaluate(() => [...document.querySelectorAll(".plot-card .ytick text")]
+    .map((t) => t.textContent));
+  const sep = await p.evaluate(() => document.querySelector(".plot-card .plot")?.layout?.separators);
+  expect("P-80 acceptance: axis ticks read 0,5 (Plotly separators)",
+    sep === ", " && yTicks.includes("0,5") && !yTicks.some((t) => /\d\.\d/.test(t)), `${JSON.stringify(sep)} ${yTicks.join(" | ")}`);
+  // back to the point: the very same text as before
+  await setDecimal("Point (0.5)");
+  await p.waitForFunction(() => /IC50 \(M\)\s+\d\.\d/.test(document.querySelector(".pane-answer")?.innerText ?? ""),
+    null, { timeout: 10000 }).catch(() => {});
+  const back = { copy: await copyResults(), answer: await answer() };
+  expect("P-80 a decimal point again gives back the text byte for byte",
+    back.copy === before.copy && back.answer === before.answer);
+  const sepBack = await p.evaluate(() => document.querySelector(".plot-card .plot")?.layout?.separators);
+  expect("P-80 the default figure has no separators attribute (pinned figures unchanged)", sepBack === undefined,
+    String(sepBack));
+  await p.close();
+}
+
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
 if (fail.length || errors.length) {

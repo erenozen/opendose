@@ -9,6 +9,8 @@ import { versionLabel } from "../../export/cite";
 import { projectWorkbook, renamedPhrase } from "../../export/workbook";
 import { XLSX_MIME } from "../../export/xlsx";
 import { useScrollRegions, useTypesetTables } from "./resultsTypeset";
+import { useNumberStyle } from "./localizedNumbers";
+import { delocalizeNumber } from "../../lib/numberStyle";
 import "./grid.css";
 
 /** Copy / Copy for Word / Download (CSV, TSV, Excel) strip above a
@@ -25,6 +27,10 @@ export default function ResultsExport({ name, children }: { name: string; childr
   useTypesetTables(ref);
   useScrollRegions(ref);
   const slug = fileSlug(name, "results");
+  // Read off the page, so in the project's decimal mark (P-80): the CSV
+  // then separates fields with semicolons, as the data table's export
+  // does; the workbook stores each number as a number again.
+  const style = useNumberStyle();
   const get = () => resultsMatrix(ref.current);
   const nothing = () => notify("No results to copy yet: the analysis has not produced any.",
     { tone: "info" });
@@ -58,15 +64,16 @@ export default function ResultsExport({ name, children }: { name: string; childr
             Download<span className="caret" aria-hidden="true">▾</span>
           </Menu.Trigger>
           <Menu.Content aria-label="Download these results">
-            <Menu.Item description="Comma-separated, as shown"
-              onSelect={() => downloadText(`${slug}.csv`, toDelimited(get(), "csv"),
+            <Menu.Item description={style.decimal === "," ? "Semicolon-separated, as shown"
+              : "Comma-separated, as shown"}
+              onSelect={() => downloadText(`${slug}.csv`, toDelimited(get(), "csv", style.decimal),
                 "text/csv;charset=utf-8")}>CSV</Menu.Item>
             <Menu.Item description="Tab-separated text, as shown"
               onSelect={() => downloadText(`${slug}.txt`, toDelimited(get(), "tsv"),
                 "text/tab-separated-values;charset=utf-8")}>TSV</Menu.Item>
             <Menu.Item description="One sheet, numbers stored as numbers"
               onSelect={() => {
-                const m = get();
+                const m = get().map((r) => r.map((c) => delocalizeNumber(c, style)));
                 if (!m.length) {
                   notify("No results to download yet: the analysis has not produced any.", { tone: "info" });
                   return;

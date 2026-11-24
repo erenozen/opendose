@@ -16,6 +16,7 @@ import { analysisDef, graphDef, tableDef } from "../sheets/registry";
 import PlaceholderPanel from "../sheets/common/PlaceholderPanel";
 import OriginNote from "../sheets/manipulate/OriginNote";
 import ResultsExport from "../sheets/common/ResultsExport";
+import { useLocalizedNumbers } from "../sheets/common/localizedNumbers";
 import type { AsideProps, TableEdit } from "../sheets/types";
 import type { SchemeId } from "../lib/palette";
 import { fileStem } from "../export/settings";
@@ -65,6 +66,10 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
   const cmd = useCommands();
   const guide = useGuideOptional();
   const mainRef = useRef<HTMLElement>(null);
+  // The answer, graph legend, results and methods in the project's
+  // decimal mark (P-80); the data table keeps what was typed.
+  const rightRef = useRef<HTMLDivElement>(null);
+  useLocalizedNumbers(rightRef);
   const def = tableDef(data.table.type);
   const resSheet = api.activeResults(data.id);
   const graph = api.activeGraph(data.id);
@@ -223,7 +228,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
         )}
       </div>
       <ColumnSplitter mainRef={mainRef} />
-      <div className="right">
+      <div className="right" ref={rightRef}>
         {/* Saved (or bundled example) results show at once; the live
             engine replaces them when it is up. Without any, the panes keep
             the shape of a result (skeletons) while the boot banner says

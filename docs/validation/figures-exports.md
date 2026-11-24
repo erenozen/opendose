@@ -525,3 +525,36 @@ groups, Holm: ns, *, ns and P = 0.1753, 0.0209, 0.0687,
 `engine/tests/reference/logrank_brackets.py`); `scripts/e2e-check.mjs`
 (the 2 x 2 x 2 three-way graph: its cross-panel pairs carry the labels
 of their rows in the results).
+
+
+## Decimal comma and thousands (P-80, 2026-11-24)
+
+Preferences › Reporting has a decimal mark (point, the default, or
+comma) and a thousands style (none, the default; a thin space; or the
+mark the decimal does not use), saved with the project. They change only
+separators, at the last step, in text that is shown: the results tables,
+the answer, the sentences and the methods (rewritten on the page,
+`src/sheets/common/localizedNumbers.ts`), and every figure, on screen and
+exported (Plotly's `separators` and the labels OpenDose writes,
+`src/graph/localizeFigure.ts`). The formatters, the engine and the data
+tables are untouched; a decimal point gives back the text byte for byte,
+and a figure in the default style has no `separators` attribute, so every
+pinned figure and number is as before (ruling 10). Rules (SI Brochure, 9th
+ed., sec. 5.4.4; ISO 80000-1): numbers of five or more integer digits are
+grouped, four-digit numbers such as years are not, decimals never; with a
+comma, a list of numbers holding a decimal is separated by semicolons
+("0,8; 1,2"); versions ("3.12.7") and numbers inside words ("IC50",
+"pH7.4") keep their text. Copy results and Copy for Word carry the
+separators as shown, the results CSV then uses semicolons between fields
+(as the data table's CSV with a decimal comma), and the Excel workbook
+stores every number as a number again.
+
+`src/lib/__tests__/numberStyle.test.ts` (every formatSig output from
+1e-12 to 1e12 at 2 to 10 digits, in all five styles: the digits are
+unchanged and reading back gives the formatter's text);
+`src/graph/__tests__/localizeFigure.test.ts`; `scripts/e2e-figures.mjs`
+(the example's IC50 1.040e-7 M reads 1,040e-7 with its CI 9,694e-8 to
+1,115e-7; Copy results equals the default copy with each decimal point a
+comma, Top 99,86 0,7313 98,34 to 101,4; the results CSV; the Y axis from
+0 to 2 reads 0 | 0,5 | 1 | 1,5 | 2; back to a point, the copy and the
+answer are byte for byte as before).
