@@ -185,6 +185,65 @@ export interface FilterOptions {
   /** Indexed ("stacked") data: values in one source column, group ids in
    *  another; each group becomes a column (1-based source columns). */
   unstack: { dataCol: number; groupCol: number } | null;
+  /** Keep only rows whose source column `col` (1-based) compares to
+   *  `value` ("eq" "ne" "contains" "gt" "ge" "lt" "le"; numbers compare
+   *  as numbers when both are numbers, else as text). */
+  where?: { col: number; op: WhereOp; value: string } | null;
+  /** Lay the kept values (read across, then down) out again, `per` to a
+   *  row ("rows": fill rows first) or `per` to a column ("columns": fill
+   *  columns first). */
+  reflow?: { per: number; by: "rows" | "columns" } | null;
+}
+
+export type WhereOp = "eq" | "ne" | "contains" | "gt" | "ge" | "lt" | "le";
+
+/** Does a cell pass a "where" condition? */
+export function passesWhere(cell: string, op: WhereOp, value: string): boolean {
+  const a = cell.trim(), b = value.trim();
+  const na = Number(a), nb = Number(b);
+  const num = a !== "" && b !== "" && Number.isFinite(na) && Number.isFinite(nb);
+  switch (op) {
+    case "eq": return num ? na === nb : a.toLowerCase() === b.toLowerCase();
+    case "ne": return num ? na !== nb : a.toLowerCase() !== b.toLowerCase();
+    case "contains": return a.toLowerCase().includes(b.toLowerCase());
+    case "gt": return num ? na > nb : a > b;
+    case "ge": return num ? na >= nb : a >= b;
+    case "lt": return num ? na < nb : a < b;
+    default: return num ? na <= nb : a <= b;
+  }
+}
+
+/** Values (read across, then down; blanks kept) laid out `per` to a row
+ *  or `per` to a column. */
+export function reflowRows(rows: string[][], per: number, by: "rows" | "columns"): string[][] {
+  const vals = rows.flat();
+  while (vals.length && vals[vals.length - 1] === "") vals.pop();
+  const n = Math.max(1, Math.floor(per));
+  if (by === "rows") {
+    const out: string[][] = [];
+    for (let i = 0; i < vals.length; i += n) out.push(Array.from({ length: n }, (_, j) => vals[i + j] ?? ""));
+    return out;
+  }
+  const h = Math.ceil(vals.length / n);
+  return Array.from({ length: h }, (_, r) => Array.from({ length: n }, (_, c) => vals[c * h + r] ?? ""));
+}
+
+/** The lines above the data (skipped): "Key: value" (or Key<tab>value,
+ *  Key,value) lines as constants, and every line as notes. */
+export function headerInfo(source: string | string[][], skipLines: number):
+  { constants: { name: string; value: string }[]; notes: string } | null {
+  if (skipLines <= 0) return null;
+  const lines = typeof source === "string"
+    ? source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n").slice(0, skipLines)
+    : source.slice(0, skipLines).map((r) => r.filter((c) => c.trim() !== "").join("\t"));
+  const constants: { name: string; value: string }[] = [];
+  for (const raw of lines) {
+    const l = raw.trim();
+    const m = /^([^:\t,=]{1,60}?)\s*(?::|=|\t|,)\s*(.+)$/.exec(l);
+    if (m && m[2].trim()) constants.push({ name: m[1].trim(), value: m[2].trim().replace(/[\t,]+$/, "") });
+  }
+  const notes = lines.map((l) => l.trimEnd()).join("\n").trim();
+  return constants.length || notes ? { constants, notes } : null;
 }
 
 export const DEFAULT_SOURCE: SourceOptions = {
@@ -289,9 +348,11 @@ export function prepareFromMatrix(sm: SourceMatrix, s: SourceOptions, f: FilterO
   const rows: string[][] = [];
   const raw: string[][] = [];
   const keptRows: string[][] = [];
+  const where = f.where && f.where.col >= 1 ? f.where : null;
   for (let r = r0; r <= r1 && rows.length < limit; r++) {
     if ((r - r0) % k !== 0) continue;
     const src = m[r - 1];
+    if (where && !passesWhere(src[where.col - 1] ?? "", where.op, where.value)) continue;
     keptRows.push(src);
     const cells = columns.map((c) => cellAt(src, c));
     const typed = columns.map((c) => rawAt(src, c));
@@ -324,6 +385,16 @@ export function prepareFromMatrix(sm: SourceMatrix, s: SourceOptions, f: FilterO
       rows: Array.from({ length: height }, (_, r) => ids.map((id) => by.get(id)![r] ?? "")),
       raw: Array.from({ length: height }, (_, r) => ids.map((id) => byRaw.get(id)![r] ?? "")),
       totalRows: m.length, totalColumns: width,
+    };
+  }
+  if (f.reflow && f.reflow.per >= 1) {
+    const rr = reflowRows(rows, f.reflow.per, f.reflow.by);
+    const rw = reflowRows(raw, f.reflow.per, f.reflow.by);
+    const per = Math.max(1, Math.floor(f.reflow.per));
+    return {
+      delimiter, decimal, titles: null,
+      columns: Array.from({ length: per }, (_, i) => width + 1 + i),
+      rows: rr, raw: rw, totalRows: m.length, totalColumns: width,
     };
   }
   return {

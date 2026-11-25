@@ -46,6 +46,7 @@ import GridFindBar, { GridReplaceRow } from "./GridFindBar";
 import { onGridFind, onGridReplace } from "../../app/gridFind";
 import { takeReport } from "../../app/tableFile";
 import { findInTable, replaceInTable } from "../../project/findInTable";
+import { withImportedInfo } from "../../project/infoLinks";
 import { calcCell, evalCellExpression, isCalculated } from "../../project/calculated";
 import { fillDown, fillDownSummary } from "../../project/fillDown";
 import { cellReady, edgeJump, lastUsedCell, movesCell } from "./gridNav";
@@ -1078,10 +1079,17 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
             pasteAt(dialog.paste!);
             setDialog(null);
           } : undefined}
-          onImport={(fn, report, facts) => {
-            // with the import's record (P-76) in the same undo step
-            if (facts) api.apply((p) => importIntoSheet(p, sheet.id, fn, facts));
-            else onChange(fn);
+          onImport={(fn, report, facts, info) => {
+            // with the import's record (P-76) and the Info lines in the same undo step
+            if (facts) {
+              api.apply((p) => {
+                const q = importIntoSheet(p, sheet.id, fn, facts);
+                return info ? withImportedInfo(q, sheet.id, info, newId) : q;
+              });
+            } else {
+              onChange(fn);
+              if (info) api.apply((p) => withImportedInfo(p, sheet.id, info, newId));
+            }
             setDialog(null);
             if (report) setPasteInfo({ id: sheet.id, verb: "Imported", report });
           }} />

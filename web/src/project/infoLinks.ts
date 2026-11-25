@@ -84,3 +84,27 @@ export function syncInfoLinks(p: Project): Project {
   });
   return changed ? { ...p, sheets } : p;
 }
+
+/** Imported header lines into the table's own Info sheet (made when the
+ *  table has none): constants added or updated by name, notes appended. */
+export function withImportedInfo(p: Project, dataId: string,
+  info: { constants: { name: string; value: string }[]; notes: string }, ids: () => string): Project {
+  const data = p.sheets.find((s) => s.id === dataId);
+  if (!data || data.kind !== "data") return p;
+  const existing = p.sheets.find((s): s is InfoSheet => s.kind === "info" && s.parentId === dataId);
+  const merge = (s: InfoSheet): InfoSheet => {
+    const constants = s.constants.filter((c) => c.name.trim() || c.value.trim()).map((c) => ({ ...c }));
+    for (const c of info.constants) {
+      const at = constants.findIndex((x) => x.name.trim().toLowerCase() === c.name.toLowerCase());
+      if (at >= 0) constants[at] = { ...constants[at], value: c.value };
+      else constants.push({ name: c.name, value: c.value });
+    }
+    const notes = [s.notes.trim(), info.notes].filter(Boolean).join("\n\n");
+    return { ...s, constants, notes };
+  };
+  if (existing) return { ...p, sheets: p.sheets.map((s) => (s.id === existing.id ? merge(existing) : s)) };
+  const sheet: InfoSheet = merge({ id: ids(), kind: "info", name: `Info: ${data.name}`, parentId: dataId,
+    notes: "", constants: [] });
+  const at = p.sheets.findIndex((s) => s.id === dataId);
+  return { ...p, sheets: [...p.sheets.slice(0, at + 1), sheet, ...p.sheets.slice(at + 1)] };
+}

@@ -4,7 +4,7 @@ import { announce, Button, Field, FileButton, Input, NumberField, Tabs } from ".
 import { readWorkbook, type XlsxSheet } from "../../lib/engine";
 import {
   applyImport, applyImportWithCells, DEFAULT_FILTER, DEFAULT_SOURCE, defaultRoles, DELIMITER_LABELS, detectTitlesRowIn,
-  importWidth, largePasteLines, prepareFromMatrix, sourceMatrix, type ColumnRole, type DecimalChoice,
+  headerInfo, importWidth, largePasteLines, prepareFromMatrix, sourceMatrix, type ColumnRole, type DecimalChoice, type WhereOp,
   type DelimiterChoice, type FilterOptions, type PlacementOptions, type SourceOptions,
 } from "../../project/importText";
 import { emptyTable, flatColumns, hasAnyValue, tableShape } from "../../project/table";
@@ -108,7 +108,9 @@ export default function ImportDialog({ table: given, file: givenFile, initial, o
   /** The edit, and what it does to every cell it writes (the report the
    *  grid shows above the table). */
   onImport?: (fn: (t: DataTableModel) => DataTableModel, report?: PasteReport,
-    facts?: ImportFacts) => void;
+    facts?: ImportFacts,
+    /** The skipped lines for the table's Info sheet (headerInfo), when asked. */
+    info?: { constants: { name: string; value: string }[]; notes: string } | null) => void;
   /** No `table` given: the new table, with its report. */
   onCreate?: (table: DataTableModel, report: PasteReport, facts?: ImportFacts) => void;
   onPasteAsIs?: () => void;
@@ -134,6 +136,8 @@ export default function ImportDialog({ table: given, file: givenFile, initial, o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [src, setSrc] = useState<SourceOptions>(DEFAULT_SOURCE);
+  // the skipped lines go to the table's Info sheet (Key: value -> constants)
+  const [infoFromHeader, setInfoFromHeader] = useState(false);
   const [filter, setFilter] = useState<FilterOptions>(DEFAULT_FILTER);
   const [roleOverride, setRoleOverride] = useState<Record<number, ColumnRole>>({});
   // Several files or a zip (stacked by the recipe dialog), and a saved
@@ -325,7 +329,8 @@ export default function ImportDialog({ table: given, file: givenFile, initial, o
     if (isNew) { onCreate?.(res.table, report, facts); return; }
     // the table built for the report is the edit's result whenever the
     // table has not changed since (a large import is built once, not twice)
-    onImport?.((t) => (t === table ? res.table : applyImport(t, preview, roles, place, f)), report, facts);
+    onImport?.((t) => (t === table ? res.table : applyImport(t, preview, roles, place, f)), report, facts,
+      infoFromHeader ? headerInfo(source, effSrc.skipLines) : null);
   };
 
   const num = (label: string, value: number | null, set: (v: number | null) => void,
@@ -503,6 +508,13 @@ export default function ImportDialog({ table: given, file: givenFile, initial, o
           <div className="field-row">
             {num("Lines to skip at the top", src.skipLines,
               (v) => { setSrc({ ...src, skipLines: v ?? 0 }); setRoleOverride({}); })}
+            {!isNew && src.skipLines > 0 && (
+              <label className="check-row">
+                <input type="checkbox" checked={infoFromHeader}
+                  onChange={(e) => setInfoFromHeader(e.target.checked)} />
+                <span>Put the skipped lines in the table&apos;s Info sheet (“Key: value” lines become constants)</span>
+              </label>
+            )}
             <label className="check-row">
               <input type="checkbox" checked={effSrc.titlesRow}
                 onChange={(e) => { setTitlesTouched(true); setSrc({ ...src, titlesRow: e.target.checked }); }} />
@@ -591,6 +603,47 @@ export default function ImportDialog({ table: given, file: givenFile, initial, o
                 (v) => setFilter({ ...filter, unstack: { ...filter.unstack!, groupCol: v ?? 1 } }), { min: 1 })}
             </div>
           )}
+          <label className="check-row">
+            <input type="checkbox" checked={!!filter.where}
+              onChange={(e) => setFilter({ ...filter, where: e.target.checked ? { col: 1, op: "eq", value: "" } : null })} />
+            <span>Keep only rows where a column has a given value</span>
+          </label>
+          {filter.where && (
+            <div className="field-row">
+              {num("Column", filter.where.col, (v) => setFilter({ ...filter, where: { ...filter.where!, col: v ?? 1 } }), { min: 1 })}
+              <Field label="is" id={`${uid}-where-op`}>
+                <select id={`${uid}-where-op`} value={filter.where.op}
+                  onChange={(e) => setFilter({ ...filter, where: { ...filter.where!, op: e.target.value as WhereOp } })}>
+                  <option value="eq">equal to</option><option value="ne">not equal to</option>
+                  <option value="contains">containing</option><option value="gt">greater than</option>
+                  <option value="ge">at least</option><option value="lt">less than</option><option value="le">at most</option>
+                </select>
+              </Field>
+              <Field label="Value" id={`${uid}-where-value`}>
+                <Input id={`${uid}-where-value`} value={filter.where.value} autoComplete="off" spellCheck={false}
+                  onChange={(e) => setFilter({ ...filter, where: { ...filter.where!, value: e.target.value } })} />
+              </Field>
+            </div>
+          )}
+          <label className="check-row">
+            <input type="checkbox" checked={!!filter.reflow}
+              onChange={(e) => { setFilter({ ...filter, reflow: e.target.checked ? { per: 3, by: "rows" } : null }); setRoleOverride({}); }} />
+            <span>Rearrange (reflow) the values into a set number of columns</span>
+          </label>
+          {filter.reflow && (
+            <div className="field-row">
+              {num("Values per row", filter.reflow.per, (v) => setFilter({ ...filter, reflow: { ...filter.reflow!, per: v ?? 1 } }), { min: 1 })}
+              <fieldset className="field-radios">
+                <legend>Fill</legend>
+                <label><input type="radio" name="imp-reflow-by" checked={filter.reflow.by === "rows"}
+                  onChange={() => setFilter({ ...filter, reflow: { ...filter.reflow!, by: "rows" } })} />
+                  Row by row (across, then down)</label>
+                <label><input type="radio" name="imp-reflow-by" checked={filter.reflow.by === "columns"}
+                  onChange={() => setFilter({ ...filter, reflow: { ...filter.reflow!, by: "columns" } })} />
+                  Column by column (down, then across)</label>
+              </fieldset>
+            </div>
+          )}
         </Tabs.Panel>
 
         <Tabs.Panel value="placement">
@@ -638,7 +691,10 @@ export default function ImportDialog({ table: given, file: givenFile, initial, o
       <div className="import-preview" role="region" tabIndex={0} aria-label="Preview of the data to import">
         {empty ? (
           <p className="import-summary import-empty">
-            {busy ? "Reading the workbook…" : srcKind === "file"
+            {busy ? "Reading the workbook…"
+              : preview.totalRows > 0 && (filter.where || filter.reflow)
+              ? "No rows are left with these settings. Check the column and the value on the Filter tab."
+              : srcKind === "file"
               ? "Choose a file to see its columns here." : "Paste text above to see its columns here."}
           </p>
         ) : (
