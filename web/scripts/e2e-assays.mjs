@@ -730,20 +730,21 @@ expect("the linked matched table opens with the column ratio paired t test (Trea
 await fileMenu(page, "New data table…");
 const pick = page.locator(".new-table-dialog");
 await pick.getByRole("radio", { name: "Start from an assay" }).check();
-// The sixteen modules of the registry (sheets/assays/index.ts ASSAYS), in
-// display order: the first twelve plus luciferase, wound healing, MIC and
-// kinetic reads.
+// The nineteen modules of the registry (sheets/assays/index.ts ASSAYS), in
+// display order.
 const moduleNames = await pick.locator('label:has(input[name="assay-module"]) .type-option-name').allInnerTexts();
 const expectedModules = [
   "Plate reader → dose-response", "Standard curve / ELISA", "qPCR (ΔCq / ΔΔCq)",
   "Western blot densitometry", "Dual-luciferase reporter",
   "Flow cytometry (FlowJo statistics → per-donor tests)", "Growth curves (OD600, counts)",
-  "Wound healing (scratch assay)", "MIC (broth microdilution)", "Kinetic plate reads (initial rates)",
+  "Wound healing (scratch assay)", "Clonogenic survival (colony formation)",
+  "Enzyme inhibition (mechanism and Ki)", "Radioligand binding (saturation, competition)",
+  "MIC (broth microdilution)", "Kinetic plate reads (initial rates)",
   "Tumour growth and longitudinal studies", "Time course (the same subjects measured over time)",
   "Drug combination synergy", "Area under the curve", "Volcano plot from a table", "Clustered heat map",
 ];
-expect("Start from an assay lists all sixteen modules, in registry order",
-  await pick.locator('input[name="assay-module"]').count() === 16
+expect("Start from an assay lists all nineteen modules, in registry order",
+  await pick.locator('input[name="assay-module"]').count() === 19
   && JSON.stringify(moduleNames) === JSON.stringify(expectedModules), moduleNames.join(" | "));
 await pick.getByRole("radio", { name: /^Area under the curve/ }).check();
 expect("a module without a wizard says so", !(await pick.locator(".field-note").innerText()).includes("wizard"));

@@ -29,6 +29,7 @@ from . import (anova, columnstats, contingency, correlation, descriptive,
                ttests, twoway)
 from . import multivar, ordinal, partsofwhole
 from . import twoway_robust
+from . import assay_binding, assay_clonogenic, assay_inhibition
 from . import formulas, manipulate, propagate, simulate
 from . import summary
 from . import mixedmodel, nested
@@ -3950,8 +3951,68 @@ def _deming(data, options):
     return {"analysis": "deming", "datasets": results}
 
 
+def _clonogenic(data, options):
+    """Clonogenic survival (opendose.assay_clonogenic). data: {"conditions":
+    [{"name", "rows": [{"dose", "seeded", "colonies"}]}]}; options:
+    control_index, level (surviving fraction for the DER), ci_level."""
+    return assay_clonogenic.clonogenic(data.get("conditions", []),
+                                       control_index=int(options.get("control_index", 0)),
+                                       level=float(options.get("level", 0.1)),
+                                       ci_level=float(options.get("ci_level", 0.95)))
+
+
+def _enzyme_inhibition(data, options):
+    """Enzyme inhibition (opendose.assay_inhibition). data: {x: [S], datasets:
+    [{name, ys, I?}]}: each data set's inhibitor concentration from its I
+    (else a number in its name); replicates are fitted individually."""
+    import re as _re  # noqa: PLC0415
+    gds = []
+    for ds in data.get("datasets", []):
+        conc = ds.get("I")
+        if conc is None:
+            m = _re.search(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", str(ds.get("name", "")))
+            if not m:
+                raise ValueError(f"data set '{ds.get('name', '')}': give its inhibitor concentration "
+                                 "(a number in its title)")
+            conc = float(m.group(0))
+        xs, ys = _expand(data["x"], ds["ys"])
+        gds.append({"name": ds.get("name", ""), "x": xs, "y": ys, "constants": {"I": float(conc)}})
+    return assay_inhibition.compare_inhibition(gds)
+
+
+def _radioligand_binding(data, options):
+    """Radioligand binding (opendose.assay_binding). Saturation: data {x,
+    datasets: [total, nonspecific]} (options.total / options.nonspecific
+    pick them by index, default 0 and 1). Competition (options.kind):
+    x = log[competitor] (M), options.hot_nm and hot_kd_nm; every data set
+    is fitted on its own."""
+    kind = options.get("kind", "saturation")
+    dsets = data.get("datasets", [])
+    if kind == "competition":
+        out = []
+        for ds in dsets:
+            entry = {"name": ds.get("name", "")}
+            try:
+                entry.update(assay_binding.competition(data["x"], ds["ys"],
+                                                       hot_nm=float(options.get("hot_nm") or 0),
+                                                       hot_kd_nm=float(options.get("hot_kd_nm") or 0)))
+            except ValueError as e:
+                entry["error"] = str(e)
+            out.append(entry)
+        return {"analysis": "radioligand_binding", "kind": kind, "datasets": out}
+    ti, ni = int(options.get("total", 0)), int(options.get("nonspecific", 1))
+    if len(dsets) < 2 or max(ti, ni) >= len(dsets) or ti == ni:
+        raise ValueError("saturation binding needs two data sets: total and nonspecific binding")
+    res = assay_binding.saturation(data["x"], dsets[ti]["ys"], dsets[ni]["ys"])
+    return {"analysis": "radioligand_binding", "kind": kind, **res,
+            "names": [dsets[ti].get("name", ""), dsets[ni].get("name", "")]}
+
+
 _HANDLERS = {
     "dose_response": _dose_response,
+    "clonogenic": _clonogenic,
+    "enzyme_inhibition": _enzyme_inhibition,
+    "radioligand_binding": _radioligand_binding,
     "global_fit": _global_fit,
     "ec50_shift": _ec50_shift,
     "rm_two_way": _rm_two_way,

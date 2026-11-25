@@ -38,6 +38,9 @@ import { timecourseAssay } from "./timecourse";
 import { tumourAssay } from "./tumour";
 import { volcanoAssay } from "./volcano";
 import { woundAssay } from "./wound";
+import { clonogenicAssay } from "./clonogenic";
+import { inhibitionAssay } from "./inhibition";
+import { bindingAssay } from "./binding";
 
 /** An example table set up for a module, offered as a built-in template
  *  (New data table › From a template). */
@@ -97,6 +100,9 @@ export const ASSAYS: AssayModule[] = [
   flowAssay,
   growthAssay,
   woundAssay,
+  clonogenicAssay,
+  inhibitionAssay,
+  bindingAssay,
   micAssay,
   kineticAssay,
   tumourAssay,
