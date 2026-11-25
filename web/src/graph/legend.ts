@@ -21,6 +21,7 @@ import {
   G_BOX, G_HEATMAP, G_INTERLEAVED, G_LINES, G_SCATTER, G_SEPARATED, G_STACKED, G_VOLCANO,
   normalizeGraph,
 } from "../sheets/grouped/options.ts";
+import { G_RADAR } from "../sheets/grouped/radarData.ts";
 import { cellStats, type ErrorKind } from "../sheets/grouped/stats.ts";
 import { readFormat } from "./format.ts";
 import { GRAPH_FOREST } from "../report/metaAnalysis/run.ts";
@@ -312,6 +313,8 @@ function groupedSpec(graph: Pick<GraphSheet, "graphType" | "settings">, table: D
   cells.forEach((row, r) => row.forEach((c, d) => {
     if (c) groups.push({ name: `${rowName(r)} · ${dsName(d)}`, n: c.n });
   }));
+  // a radar chart draws the means alone
+  if (kind === G_RADAR) return { display: "lines", summary: "mean", points: false, groups };
   const display = kind === G_BOX ? "box" : kind === G_LINES ? "lines"
     : kind === G_SCATTER ? "scatter" : "bar";
   const summary: LegendSummary = table.subcolumnFormat !== "replicates"

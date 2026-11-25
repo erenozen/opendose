@@ -7,7 +7,7 @@
 // dataset it belongs to and its role. Untagged traces are left alone
 // except for axis-wide changes (scales, gaps).
 import {
-  CHROME_DARK, CHROME_LIGHT, PLOT_FONT, seriesStyle, type Chrome, type SchemeId,
+  CHROME_DARK, CHROME_LIGHT, PLOT_FONT, seriesStyle, translucent, type Chrome, type SchemeId,
 } from "../lib/palette.ts";
 import {
   axisMap, generateTicks, niceStep, plotlyNumberAttrs, shortNumber, type AxisMap,
@@ -122,12 +122,7 @@ export function fontStack(f: FontFamily | undefined): string {
   return FONTS[f ?? "inter"] ?? PLOT_FONT;
 }
 
-export function rgba(hex: string, a: number): string {
-  const h = hex.replace("#", "");
-  if (!/^[0-9a-fA-F]{6}$/.test(h)) return hex;
-  const n = parseInt(h, 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${+a.toFixed(3)})`;
-}
+export const rgba = translucent;
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);

@@ -155,3 +155,18 @@ export function onThemeChange(cb: () => void): () => void {
  *  (graph/gradient.ts): light to dark blue. Plot colours, so pinned here. */
 export const GRADIENT_START = "#c6dbef";
 export const GRADIENT_END = "#08519c";
+
+/** No fill: the background of a legend box, so the plot shows through. */
+export const TRANSPARENT = "rgba(0,0,0,0)";
+
+/** A colour made translucent: "#rrggbb" in, rgba() out; any other colour
+ *  string comes back unchanged (graph/apply.ts calls it rgba). */
+export function translucent(hex: string, a: number): string {
+  const h = hex.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return hex;
+  const n = parseInt(h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${+a.toFixed(3)})`;
+}
+
+/** Radar polygons (sheets/grouped/radar.tsx): the series colour at 15%. */
+export const radarFill = (color: string): string => translucent(color, 0.15);

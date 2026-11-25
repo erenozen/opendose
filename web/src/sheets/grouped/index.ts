@@ -10,6 +10,7 @@ import type { DataTableModel } from "../../project/types";
 import DataGrid from "../common/DataGrid";
 import type { FormatFeatures } from "../../graph/format";
 import { lazyPart } from "../lazy";
+import { G_RADAR } from "./radarData";
 import { defineAnalysis, defineGraph, type TableTypeDef } from "../types";
 import { groupedComparisons, timePointComparisons } from "./comparisons";
 import { groupedFormatDatasets, xyGroupedFormatDatasets } from "./graphData";
@@ -49,6 +50,9 @@ const GroupedOptions = lazyPart(graphsModule, "GroupedOptions");
 const GroupedPlot = lazyPart(graphsModule, "GroupedPlot");
 const HeatMapPlot = lazyPart(graphsModule, "HeatMapPlot");
 const HeatOptions = lazyPart(graphsModule, "HeatOptions");
+const radarModule = () => import("./radar");
+const RadarPlot = lazyPart(radarModule, "RadarPlot");
+const RadarOptions = lazyPart(radarModule, "RadarOptions");
 const VolcanoOptions = lazyPart(graphsModule, "VolcanoOptions");
 const VolcanoPlot = lazyPart(graphsModule, "VolcanoPlot");
 const XYGroupedPlot = lazyPart(graphsModule, "XYGroupedPlot");
@@ -239,6 +243,15 @@ export const groupedGraphs = [
   rawGraph(G_LINES, "Connected lines across rows", "grouped-lines"),
   rawGraph(G_THREE_WAY, "Three-way: two panels by factor C", "three-way-graph"),
   rawGraph(G_HEATMAP, "Heat map", "heat-map"),
+  defineGraph({
+    id: G_RADAR, label: "Radar (spider) chart", group: "grouped", analysis: null,
+    autoTitles: () => ({ x: "", y: "" }), showXTitle: false,
+    exportName: "radar",
+    PlotPanel: RadarPlot,
+    OptionsPanel: RadarOptions,
+    formatFeatures: { color: true, noAxes: true },
+    formatDatasets: groupedFormatDatasets,
+  }),
   defineGraph<MultiTOptions, Result>({
     id: G_VOLCANO,
     label: "Volcano plot",
