@@ -14,7 +14,7 @@ import {
   type Sheet, type SheetGroup, type SheetKind,
 } from "../project/types";
 import { derivedFrom } from "../project/derived";
-import { wandSources } from "../project/wand";
+import { wandSources, wandTargets } from "../project/wand";
 import { LinkIcon } from "../sheets/manipulate/LinkIcon";
 import { REGISTRY } from "../sheets/registry";
 import SheetIcon, { FolderIcon, NoteIcon, SnowflakeIcon } from "./SheetIcon";
@@ -388,6 +388,10 @@ export default function Navigator() {
       list.push({
         label: "Analyze and graph like…", disabled: !wandSources(project, s.id).length,
         run: () => cmd.wand(s.id),
+      });
+      list.push({
+        label: "Analyze other tables like this…", disabled: !wandTargets(project, s.id).length,
+        run: () => cmd.wandMany(s.id),
       });
     }
     if (s.kind === "graph" || graphs.length) {

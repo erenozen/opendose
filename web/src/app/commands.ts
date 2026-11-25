@@ -273,7 +273,7 @@ export function useCommands() {
       newGroup, renameGroup: renameGroupCmd, deleteGroup: deleteGroupCmd,
       moveGroup: moveGroupCmd, setGroupFolded, toGroup, dropBefore,
       addNote: addNoteTo, editNote, foldNote, removeNote, makeConsistent,
-      saveTemplate: ui.openSaveTemplate, wand: ui.openWand,
+      saveTemplate: ui.openSaveTemplate, wand: ui.openWand, wandMany: ui.openWandMany,
       moveToGroup: ui.openMoveToGroup, goTo: ui.openGoTo,
     };
   }, [api, ui]);

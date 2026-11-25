@@ -13,6 +13,8 @@ export interface UiApi {
   openSaveTemplate: (sheetId: string) => void;
   /** "Analyze and graph like…" for a data table. */
   openWand: (dataId: string) => void;
+  /** "Analyze other tables like this…" (the table is the example). */
+  openWandMany: (dataId: string) => void;
   /** Move a sheet into a group (or a new one, or none). */
   openMoveToGroup: (sheetId: string) => void;
   /** "Go to sheet" quick search (Ctrl/Cmd+K). */

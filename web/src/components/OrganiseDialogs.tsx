@@ -5,7 +5,7 @@ import { familyChildren } from "../project/ops";
 import type { DataSheet, Project, SheetGroup } from "../project/types";
 import { REGISTRY } from "../sheets/registry";
 import Modal from "./Modal";
-import { Button } from "./ui";
+import { Button, Field, Input } from "./ui";
 
 export function SaveTemplateDialog({ tableName, childCount, onCancel, onSave }: {
   tableName: string;
@@ -109,6 +109,66 @@ export function WandDialog({ project, target, sources, onCancel, onApply }: {
         <span>Prefix for the new sheet names (optional)</span>
         <input value={prefix} placeholder="e.g. *" onChange={(e) => setPrefix(e.target.value)} />
       </label>
+    </Modal>
+  );
+}
+
+/** "Analyze other tables like this…": copy one table's analyses and
+ *  graphs onto several tables at once. */
+export function WandManyDialog({ example, targets, onCancel, onApply }: {
+  example: DataSheet;
+  targets: DataSheet[];
+  onCancel: () => void;
+  onApply: (targetIds: string[], prefix: string) => void;
+}) {
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(targets.map((t) => t.id)));
+  const [prefix, setPrefix] = useState("");
+  const all = picked.size === targets.length;
+  return (
+    <Modal title="Analyze other tables like this one" className="modal-narrow wand-dialog"
+      onClose={onCancel} onSubmit={() => { if (picked.size) onApply([...picked], prefix); }}
+      actions={
+        <>
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={!picked.size}>
+            Analyze and graph {picked.size} table{picked.size === 1 ? "" : "s"}
+          </Button>
+        </>
+      }>
+      <p className="modal-text">
+        Gives each table you tick the analyses (with their options) and graphs
+        (with their settings and formatting) of “{example.name}”. Their
+        existing results and graphs stay.
+      </p>
+      {targets.length ? (
+        <fieldset className="field-radios wand-list">
+          <legend>Tables</legend>
+          {targets.length > 1 && (
+            <label className="check-row">
+              <input type="checkbox" checked={all}
+                onChange={() => setPicked(all ? new Set() : new Set(targets.map((t) => t.id)))} />
+              <span>All {targets.length}</span>
+            </label>
+          )}
+          {targets.map((t) => (
+            <label key={t.id} className="check-row">
+              <input type="checkbox" checked={picked.has(t.id)}
+                onChange={() => {
+                  const next = new Set(picked);
+                  if (next.has(t.id)) next.delete(t.id); else next.add(t.id);
+                  setPicked(next);
+                }} />
+              <span>{t.name}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <p className="field-note">No other {REGISTRY[example.table.type].label} table in the project.</p>
+      )}
+      <Field label="Prefix for the new sheet names (optional)">
+        <Input value={prefix} placeholder="e.g. *" autoComplete="off" spellCheck={false}
+          onChange={(e) => setPrefix(e.target.value)} />
+      </Field>
     </Modal>
   );
 }

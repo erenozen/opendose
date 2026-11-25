@@ -26,6 +26,30 @@ export function wandSources(p: Project, targetId: string): DataSheet[] {
     && s.table.type === t.table.type && familyChildren(p, s.id).length > 0);
 }
 
+/** Tables an example's analyses and graphs can be copied to at once
+ *  ("Analyze other tables like this…"): same table type, not itself, not
+ *  a linked (derived) table. */
+export function wandTargets(p: Project, exampleId: string): DataSheet[] {
+  const ex = findSheet(p, exampleId);
+  if (!ex || ex.kind !== "data" || !familyChildren(p, ex.id).length) return [];
+  return p.sheets.filter((s): s is DataSheet => s.kind === "data" && s.id !== ex.id
+    && s.table.type === ex.table.type && !s.derived);
+}
+
+/** wandCopy onto several tables (one analysis and graph set each, e.g. 20
+ *  qPCR targets); the created sheets of all of them. */
+export function wandCopyMany(p: Project, exampleId: string, targetIds: string[], ids: IdFactory,
+  o: { prefix?: string } = {}): { project: Project; created: Sheet[] } {
+  let project = p;
+  const created: Sheet[] = [];
+  for (const t of targetIds) {
+    const r = wandCopy(project, t, exampleId, ids, o);
+    project = r.project;
+    created.push(...r.created);
+  }
+  return { project, created };
+}
+
 /** Copy the results and graph sheets of `exampleId`'s family onto
  *  `targetId`. New sheets get fresh ids, the target's name in place of
  *  the example's (plus an optional prefix), and land after the target's

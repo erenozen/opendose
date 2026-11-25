@@ -6,7 +6,7 @@ import GoToSheet from "../components/GoToSheet";
 import NewTableDialog, { type NewTableRequest } from "../components/NewTableDialog";
 import { notify } from "../components/ui/Toast.store";
 import {
-  GroupDialog, SaveTemplateDialog, WandDialog, type GroupChoice,
+  GroupDialog, SaveTemplateDialog, WandDialog, WandManyDialog, type GroupChoice,
 } from "../components/OrganiseDialogs";
 import { addGroup, groupsOf, moveToGroup, nextGroupName } from "../project/groups";
 import { newId } from "../project/ids";
@@ -17,7 +17,7 @@ import type { SheetTemplate } from "../project/templates";
 import {
   isGroupSection, SECTION_LABELS, type DataSheet,
 } from "../project/types";
-import { wandCopy, wandSources } from "../project/wand";
+import { wandCopy, wandCopyMany, wandSources, wandTargets } from "../project/wand";
 import { tableDef } from "../sheets/registry";
 import { DRAWER_QUERY } from "./breakpoints";
 import { useProject } from "./context";
@@ -31,6 +31,7 @@ type Dialog =
   | { kind: "duplicateFamily"; rootId: string }
   | { kind: "saveTemplate"; rootId: string }
   | { kind: "wand"; dataId: string }
+  | { kind: "wandMany"; dataId: string }
   | { kind: "group"; sheetId: string }
   | { kind: "assays" }
   | { kind: "goto" };
@@ -88,6 +89,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const openWand = useCallback((id: string) => {
     if (findSheet(store.project, id)?.kind === "data") setDialog({ kind: "wand", dataId: id });
   }, [store]);
+  const openWandMany = useCallback((id: string) => {
+    if (findSheet(store.project, id)?.kind === "data") setDialog({ kind: "wandMany", dataId: id });
+  }, [store]);
   const openMoveToGroup = useCallback((id: string) => {
     const s = findSheet(store.project, id);
     if (s && isGroupSection(s.kind)) setDialog({ kind: "group", sheetId: id });
@@ -95,10 +99,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const openGoTo = useCallback(() => setDialog({ kind: "goto" }), []);
 
   const api = useMemo<UiApi>(() => ({
-    confirm, openNewTable, openAssays, openDuplicateFamily, openSaveTemplate, openWand,
+    confirm, openNewTable, openAssays, openDuplicateFamily, openSaveTemplate, openWand, openWandMany,
     openMoveToGroup, openGoTo, notify, navOpen, setNavOpen,
     drawerOpen, setDrawerOpen, toggleNav,
-  }), [confirm, openNewTable, openAssays, openDuplicateFamily, openSaveTemplate, openWand,
+  }), [confirm, openNewTable, openAssays, openDuplicateFamily, openSaveTemplate, openWand, openWandMany,
     openMoveToGroup, openGoTo, navOpen, setNavOpen, drawerOpen, toggleNav]);
 
   const createTable = (r: NewTableRequest) => {
@@ -192,6 +196,24 @@ export function UiProvider({ children }: { children: ReactNode }) {
             });
             setDialog(null);
             if (firstId) select(firstId);
+          }} />
+      );
+    }
+  } else if (dialog?.kind === "wandMany") {
+    const example = findSheet(project, dialog.dataId) as DataSheet | undefined;
+    if (example?.kind === "data") {
+      content = (
+        <WandManyDialog example={example} targets={wandTargets(project, example.id)}
+          onCancel={() => setDialog(null)}
+          onApply={(targetIds, prefix) => {
+            let n = 0;
+            apply((p) => {
+              const r = wandCopyMany(p, example.id, targetIds, newId, { prefix });
+              n = r.created.length;
+              return addDerivedOutputs(r.project, r.created, newId);
+            });
+            setDialog(null);
+            notify(`Added ${n} sheet${n === 1 ? "" : "s"} to ${targetIds.length} table${targetIds.length === 1 ? "" : "s"}`);
           }} />
       );
     }
