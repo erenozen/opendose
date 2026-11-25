@@ -35,7 +35,7 @@ export interface InitialRule {
 
 export type ConstraintKind =
   | "none" | "constant" | "positive" | "greater" | "less" | "between"
-  | "shared" | "column";
+  | "aboveParam" | "belowParam" | "shared" | "column";
 
 export const CONSTRAINT_LABELS: Record<ConstraintKind, string> = {
   none: "No constraint",
@@ -44,13 +44,17 @@ export const CONSTRAINT_LABELS: Record<ConstraintKind, string> = {
   greater: "Must be greater than",
   less: "Must be less than",
   between: "Must be between",
+  aboveParam: "Must be greater than another parameter",
+  belowParam: "Must be less than another parameter",
   shared: "Shared value for all data sets",
   column: "Data set constant (one value per data set)",
 };
 
 export interface DefaultConstraint {
   kind: ConstraintKind;
-  value: string;   // constant (blank: entered when fitting)
+  /** constant (blank: entered when fitting); for aboveParam / belowParam
+   *  the other parameter's name. */
+  value: string;
   min: string;
   max: string;
 }
@@ -176,6 +180,9 @@ export function constraintsPayload(def: UserEquationDef, params?: string[]):
         }
         break;
       }
+      // Kfast > Kslow: fitted by reparameterization in the engine
+      case "aboveParam": if (c.value.trim()) out[p] = `>${c.value.trim()}`; break;
+      case "belowParam": if (c.value.trim()) out[p] = `<${c.value.trim()}`; break;
       case "shared": out[p] = "shared"; break;
       case "column": out[p] = "column"; break;
       default: break;

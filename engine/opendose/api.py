@@ -4116,6 +4116,8 @@ def _user_equation_steps(data, options):
         flags = {k: v for k, v in sub.items() if k not in ("datasets",)}
         if eq.kind != "explicit":
             _solver_notes(eq, sub["datasets"][0], i)
+        if isinstance(sub["datasets"][0].get("fit"), dict):
+            userequation.mark_relations(sub["datasets"][0]["fit"], eq)
         results.append(sub["datasets"][0])
     out = dict(flags)
     out.update({"analysis": "dose_response", "datasets": results,

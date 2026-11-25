@@ -217,8 +217,12 @@ class TestValidation:
         assert e["where"] == "rules" and e["item"] == "A"
         e = _err("Y=A*X", rules={"B": 1})
         assert "not a parameter" in e["message"]
-        e = _err("Y=KFast*X+KSlow", constraints={"KFast": "> KSlow"})
-        assert e["where"] == "constraints" and "two parameters" in e["message"]
+        # a relation between two parameters is accepted (fitted by
+        # reparameterization, test_userequation_relations.py); a circle is not
+        ok = ue.validate_equation("Y=KFast*X+KSlow", constraints={"KFast": "> KSlow"})
+        assert ok["ok"] and ok["constraints"]["KFast"]["other"] == "KSlow"
+        e = _err("Y=KFast*X+KSlow", constraints={"KFast": "> KSlow", "KSlow": "> KFast"})
+        assert e["where"] == "constraints" and "circle" in e["message"]
         e = _err("Y=A*X", transforms=[{"name": "T", "expr": "B*2"}])
         assert e["where"] == "transforms" and e["item"] == "T"
         e = _err("Y=A*X", transforms=[{"name": "T", "expr": "X*2"}])

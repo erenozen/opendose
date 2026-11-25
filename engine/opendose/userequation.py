@@ -34,8 +34,12 @@ user-defined model into Prism" (reg_writing_models.htm) and its pages:
   constant equal to a value; "constant equal to" with no value (an
   experimental constant that must be entered at fit time); a range
   (greater than / less than / between); shared between data sets; data-
-  set (column) constant. Constraints relating two parameters (Kfast >
-  Kslow) are not supported and are reported as an error.
+  set (column) constant; greater or less than another parameter ("> Kslow",
+  e.g. Kfast > Kslow). A relation is fitted by reparameterization:
+  the difference D = Kfast - Kslow (or Kslow - Kfast for "<") is the
+  fitted parameter, constrained >= 0, and Kfast = Kslow + D is reported as a derived value whose SE is
+  exact (a linear function of the fitted parameters, delta method).
+  Chains (A > B > C) are allowed, cycles are not.
 - "Choosing transforms of parameters to report"
   (reg_parameter_transforms_to_report.htm): any expression of the fitted
   parameters, with Y[x] and X[y] interpolations; CI "symmetrical",
@@ -619,15 +623,17 @@ def parse_rule(spec, param: str) -> Rule:
 
 @dataclass
 class Constraint:
-    kind: str                    # constant | required | range | shared | column
+    kind: str                    # constant | required | range | shared | column | relation
     value: float | None = None
     lo: float | None = None
     hi: float | None = None
+    op: str | None = None        # relation: ">" or "<" another parameter
+    other: str | None = None
 
 
 _CMP_RE = re.compile(rf"^\s*(>=|<=|>|<)\s*({_NUM})\s*$")
 _BETWEEN_RE = re.compile(rf"^\s*between\s+({_NUM})\s+and\s+({_NUM})\s*$", re.I)
-_REL_RE = re.compile(r"^\s*(>=|<=|>|<)\s*[A-Za-z_]")
+_REL_RE = re.compile(r"^\s*(>=|<=|>|<)\s*([A-Za-z_][A-Za-z0-9_]*)\s*$")
 
 
 def parse_constraint(spec, param: str) -> Constraint:
@@ -649,10 +655,14 @@ def parse_constraint(spec, param: str) -> Constraint:
             if lo is None and hi is None:
                 raise EquationError("a range constraint needs min and/or max",
                                     where="constraints", item=param)
+            if isinstance(lo, str) and hi is None:
+                return Constraint("relation", op=">", other=lo.strip())
+            if isinstance(hi, str) and lo is None:
+                return Constraint("relation", op="<", other=hi.strip())
             if isinstance(lo, str) or isinstance(hi, str):
                 raise EquationError(
-                    "constraints relating two parameters (e.g. Kfast > Kslow)"
-                    " are not supported", where="constraints", item=param)
+                    "a parameter can be greater or less than one other "
+                    "parameter, not both or with a number", where="constraints", item=param)
             lo = None if lo is None else float(lo)
             hi = None if hi is None else float(hi)
             if lo is not None and hi is not None and lo >= hi:
@@ -689,10 +699,10 @@ def parse_constraint(spec, param: str) -> Constraint:
             raise EquationError("range minimum must be below its maximum",
                                 where="constraints", item=param)
         return Constraint("range", lo=lo, hi=hi)
-    if _REL_RE.match(s):
-        raise EquationError("constraints relating two parameters (e.g. Kfast "
-                            "> Kslow) are not supported",
-                            where="constraints", item=param)
+    m = _REL_RE.match(s)
+    if m:
+        return Constraint("relation", op=">" if m.group(1).startswith(">") else "<",
+                          other=m.group(2))
     try:
         return Constraint("constant", float(s))
     except ValueError:
@@ -853,6 +863,7 @@ class UserEquation:
         for key, spec in (constraints or {}).items():
             pname = resolve(key, "constraints")
             self.constraints[pname] = parse_constraint(spec, pname)
+        self._setup_relations(resolve)
         for pname in self.params:
             c = self.constraints.get(pname)
             if pname not in self.rules and (c is None or c.kind in
@@ -885,6 +896,92 @@ class UserEquation:
                              sort_keys=True, default=str)
         self.key = hashlib.sha1(payload.encode()).hexdigest()[:12]
 
+    # -- relations between parameters (Kfast > Kslow)
+    def _setup_relations(self, resolve):
+        """Resolve "> Other" constraints; order them so each parameter is
+        rebuilt after the one it refers to."""
+        rel = {}
+        for pname, c in self.constraints.items():
+            if c.kind != "relation":
+                continue
+            other = resolve(c.other, "constraints")
+            if other == pname:
+                raise EquationError("a parameter cannot be greater than itself",
+                                    where="constraints", item=pname)
+            oc = self.constraints.get(other)
+            if oc is not None and oc.kind in ("constant", "required", "column"):
+                raise EquationError(f"{pname} can only be compared with a fitted parameter; "
+                                    f"{other} is a constant (use a range: > a number)",
+                                    where="constraints", item=pname)
+            c.other = other
+            rel[pname] = (c.op, other)
+        if rel and self.parsed.dataset_specific:
+            raise EquationError("constraints between parameters are not available with "
+                                "data-set specific lines", where="constraints",
+                                item=next(iter(rel)))
+        order, state = [], {}
+
+        def visit(q):
+            if state.get(q) == 1:
+                raise EquationError("constraints between parameters go round in a circle",
+                                    where="constraints", item=q)
+            if state.get(q) == 2 or q not in rel:
+                return
+            state[q] = 1
+            visit(rel[q][1])
+            state[q] = 2
+            order.append(q)
+        for q in rel:
+            visit(q)
+        self.relations = {q: rel[q] for q in order}
+
+    def diff_name(self, pname: str) -> str:
+        op, other = self.relations[pname]
+        return f"{pname}-{other}" if op == ">" else f"{other}-{pname}"
+
+    @property
+    def fit_params(self):
+        """The parameters the fit varies: a related parameter is replaced
+        by its difference from the other one."""
+        return [self.diff_name(q) if q in self.relations else q for q in self.params]
+
+    def _full(self, p):
+        """p with each related parameter rebuilt from its difference."""
+        if not self.relations or all(q in p for q in self.relations):
+            return p
+        p = dict(p)
+        for q, (op, other) in self.relations.items():
+            d = p.get(self.diff_name(q))
+            if d is not None and other in p:
+                p[q] = p[other] + d if op == ">" else p[other] - d
+        return p
+
+    def _fit_initials(self, x, y, fixed=None):
+        init = self.initials(x, y, fixed)
+        for q, (op, other) in self.relations.items():
+            d = init[q] - init[other] if op == ">" else init[other] - init[q]
+            if not d > 0:
+                d = 0.1 * max(abs(init[q]), abs(init[other]), 1e-6)
+            init[self.diff_name(q)] = d
+            init.pop(q, None)
+        return init
+
+    def _relation_transforms(self):
+        # each related parameter, rebuilt from the fitted ones (through any
+        # chain); linear in them, so the delta-method SE is exact
+        return [Transform(q, (lambda qq: lambda p: float(self._full(p)[qq]))(q),
+                          tuple(self._chain_params(q)), "symmetrical", "params")
+                for q in self.relations]
+
+    def _chain_params(self, q):
+        """Fitted parameters a related parameter is built from."""
+        out, cur = [], q
+        while cur in self.relations:
+            out.append(self.diff_name(cur))
+            cur = self.relations[cur][1]
+        out.append(cur)
+        return out
+
     # -- metadata
     @property
     def fixed_defaults(self):
@@ -911,6 +1008,7 @@ class UserEquation:
 
     # -- evaluation
     def evaluate(self, x, p, dataset: int = 0):
+        p = self._full(p)
         if self.kind != "explicit":
             return self._solve(x, p, dataset)
         x = np.asarray(x, dtype=float)
@@ -1036,6 +1134,7 @@ class UserEquation:
         upper = self.parsed.upper
 
         def env_of(p):
+            p = self._full(p)
             return {upper[d]: p[d] for d in self.params if d in p}
 
         def curve(xs, p):
@@ -1091,16 +1190,17 @@ class UserEquation:
         defaults = self.fixed_defaults
         nlfit.register(ModelSpec(
             name=mid, label=self.name, equation=self.text,
-            params=list(self.params),
+            params=self.fit_params,
             func=lambda x, p, _d=dataset: self.evaluate(
                 x, p, int(p.get("_dataset", _d))),
-            initials=self.initials, initials_fixed=True,
+            initials=self._fit_initials, initials_fixed=True,
             x_is_log=self.x_is_log, required_constants=self.required,
-            family="User-defined", transforms=self._transform_objects(dataset)
-            or None,
+            family="User-defined",
+            transforms=(self._relation_transforms() + self._transform_objects(dataset)) or None,
             data_constants={k: (lambda v: lambda x, y: v)(v)
                             for k, v in defaults.items()} or None,
-            bounds=self.bounds or None,
+            bounds={**self.bounds, **{self.diff_name(q): (0.0, None)
+                                      for q in self.relations}} or None,
             dataset_constants=self.column_constants, shared=self.shared,
             param_scope=({name: (lambda nm: lambda i: nm in self.params_used(i))(name)
                           for name in self.params}
@@ -1170,4 +1270,15 @@ def fit_user_equation(x, y, eq: UserEquation, *, dataset: int = 0,
     """Fit one data set (dataset = its position among the analysed data
     sets, for <A>-style lines). Extra keywords go to nlfit.fit_model."""
     mid = eq.register(dataset)
-    return nlfit.fit_model(x, y, mid, constraints=constraints, **kw)
+    out = nlfit.fit_model(x, y, mid, constraints=constraints, **kw)
+    mark_relations(out, eq)
+    return out
+
+
+def mark_relations(fit: dict, eq: UserEquation) -> None:
+    """Tag parameters rebuilt from a relation constraint ("Kfast > Kslow"):
+    their SE is exact, so results show it (other derived values do not)."""
+    for q, (op, other) in getattr(eq, "relations", {}).items():
+        entry = (fit.get("params") or {}).get(q)
+        if isinstance(entry, dict):
+            entry["relation"] = f"{q} {op} {other}"

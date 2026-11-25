@@ -105,6 +105,7 @@ function HelpPanel() {
         <li><em>Constant equal to</em> with no value is an experimental constant you enter with each fit.</li>
         <li><em>Shared</em> parameters are fitted once for all data sets (a global fit).</li>
         <li><em>Data set constant</em>: one known value per data set, read from the data set&apos;s title unless you type it.</li>
+        <li><em>Greater (less) than another parameter</em>, e.g. Kfast &gt; Kslow: the difference is fitted, constrained to be 0 or more, and the parameter is reported from it with its exact SE.</li>
       </ul>
       <h3>Values to report</h3>
       <ul>
@@ -286,13 +287,20 @@ export default function EquationEditor({ initial, onApply, onClose }: {
                           </div>
                         </td>
                         <td data-label="Default constraint">
-                          <div className="eq-cells">
+                          <div className={c.kind === "aboveParam" || c.kind === "belowParam" ? "eq-cells eq-relation" : "eq-cells"}>
                             <select aria-label={`${p} default constraint`} value={c.kind}
                               onChange={(e) => setConstraint(p, { kind: e.target.value as ConstraintKind })}>
                               {(Object.keys(CONSTRAINT_LABELS) as ConstraintKind[]).map((k) => (
                                 <option key={k} value={k}>{CONSTRAINT_LABELS[k]}</option>
                               ))}
                             </select>
+                            {(c.kind === "aboveParam" || c.kind === "belowParam") && (
+                              <select aria-label={`${p}: the other parameter`} value={c.value}
+                                onChange={(e) => setConstraint(p, { value: e.target.value })}>
+                                <option value="">choose…</option>
+                                {params.filter((q) => q !== p).map((q) => <option key={q} value={q}>{q}</option>)}
+                              </select>
+                            )}
                             {c.kind === "constant" && (
                               <input className="eq-num" inputMode="decimal" value={c.value}
                                 placeholder="at fit time" aria-label={`${p} constant value`}

@@ -40,9 +40,12 @@ function hidden(name: string, e: ParamEntry, fit: unknown): boolean {
   return !e.constrained && rangeHidesSpread(name, fit);
 }
 
-/** The Std. Error cell. */
+/** The Std. Error cell. A parameter held in a relation to another
+ *  (Kfast > Kslow, engine userequation.py) is derived but has its SE by
+ *  the delta method, so it is shown. */
 export function seText(name: string, e: ParamEntry, fit: unknown): string {
-  return e.at_bound ? AT_BOUND_SE : e.constrained || e.derived || hidden(name, e, fit)
+  const derived = e.derived && !(e as { relation?: string }).relation;
+  return e.at_bound ? AT_BOUND_SE : e.constrained || derived || hidden(name, e, fit)
     ? "n/a" : formatSig(e.se);
 }
 
