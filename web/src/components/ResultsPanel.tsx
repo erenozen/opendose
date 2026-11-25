@@ -8,6 +8,7 @@ import { CovarianceFold } from "../sheets/xy/Covariance";
 import { ciMethodWords } from "../sheets/xy/bootstrap";
 import { AMBIGUOUS_NOTE, ciText, extrapolationNote, seText } from "../sheets/xy/fitCells";
 import { paramLabel } from "./answer/keyFacts";
+import { weightingAdvice } from "./weightingAdvice";
 import { Button, NumText } from "./ui";
 
 interface Props {
@@ -37,6 +38,11 @@ function Diagnostics({ diag }: { diag: any }) {
     const n = diag.residual_normality;
     rows.push(["Residual normality (Shapiro-Wilk)",
       `P=${formatSig(n.p)}, ${n.passed_alpha_05 ? "passed" : "failed"}`]);
+  }
+  if (diag.weighting_test) {
+    const w = diag.weighting_test;
+    rows.push(["Test for appropriate weighting",
+      `slope of |weighted residual| vs Ŷ ${formatSig(w.slope, 3)}, P=${formatSig(w.p)}: ${weightingAdvice(w)}`]);
   }
   const hs = diag.hougaard_skewness?.parameters as Record<string, { skewness: number; interpretation: string | null }> | undefined;
   if (hs) {

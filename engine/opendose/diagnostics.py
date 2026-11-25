@@ -8,6 +8,11 @@ Prism references (curve-fitting guide, "Diagnostics tab"):
 - Runs test on residuals ordered by X (same combinatorics as linear
   regression's runs test).
 - Normality of residuals (Shapiro-Wilk).
+- Test for appropriate weighting (Glejser 1969): the absolute weighted
+  residuals regressed on the predicted Y by least squares; a slope
+  different from zero (t test, n - 2 df) means the scatter still changes
+  with Y, so the weighting chosen does not match the data (spread rising
+  with Y: weight more, e.g. 1/Y^2; falling: weight less).
 - Hougaard's measure of skewness of each fitted parameter (Hougaard
   1985; Ratkowsky 1990, Handbook of Nonlinear Regression Models, section
   2.6): gamma_i = -s^4 sum_jkl L_ij L_ik L_il (W_jkl + W_kjl + W_ljk) /
@@ -84,6 +89,7 @@ def fit_diagnostics(x, y, fit) -> dict:
 
     out: dict = {"replicates_test": replicates_test(x, y, fit),
                  "runs_test": runs_test(np.sign(resid).tolist())}
+    out["weighting_test"] = weighting_test(x, y, fit)
     if resid.size >= 3:
         w, p = stats.shapiro(resid)
         out["residual_normality"] = {"test": "shapiro_wilk", "W": float(w),
@@ -146,3 +152,30 @@ def hougaard_skewness(x, y, fit) -> dict | None:
         gam = -s2 * s2 * num / (s2 * L[i, i]) ** 1.5 if L[i, i] > 0 and s2 > 0 else math.nan
         out[name] = {"skewness": gam, "interpretation": _skew_label(gam) if math.isfinite(gam) else None}
     return {"parameters": out, "method": "Hougaard (1985); thresholds from Ratkowsky (1990)"}
+
+
+def weighting_test(x, y, fit) -> dict | None:
+    """Glejser-type test of the weighting (module docstring). None when
+    it cannot run (fewer than 5 points, 1/SD^2 weights, robust fits)."""
+    from .nlfit import _replicate_mean_y, _weights  # noqa: PLC0415
+    weighting = fit.get("weighting") or "none"
+    if weighting == "1/SD2" or fit.get("fit_method") == "robust":
+        return None
+    x = np.asarray(x, float)
+    y = np.asarray(y, float)
+    if x.size < 5:
+        return None
+    yhat = np.asarray(MODELS[fit["model"]].func(x, fit["fitted_values"]), float)
+    base = _replicate_mean_y(x, y) if fit.get("weight_source") == "observed_mean" else yhat
+    w = _weights(x, base, weighting)
+    ew = np.abs(y - yhat) * np.sqrt(w)
+    if np.ptp(yhat) <= 0:
+        return None
+    res = stats.linregress(yhat, ew)
+    df = x.size - 2
+    return {"slope": float(res.slope), "se": float(res.stderr),
+            "t": float(res.slope / res.stderr) if res.stderr > 0 else math.inf,
+            "df": int(df), "p": float(res.pvalue), "n": int(x.size),
+            "weighting": weighting, "appropriate": bool(res.pvalue >= 0.05),
+            "direction": "rises" if res.slope > 0 else "falls",
+            "method": "|weighted residual| regressed on predicted Y (Glejser)"}
