@@ -1433,6 +1433,76 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
   await bar.getByLabel("Page export format").selectOption("png");
 }
 
+// --- Graphs at phone width (390 px). On screen, the mode bar gets a band
+// of its own above the figure, for every graph kind; the files are the
+// figure as the graph describes it: each export at 390 px is the export at
+// 1500 px byte for byte (ruling 10; SVG uids and PDF stamps masked).
+{
+  const STAGE = join(here, "..", "e2e-fixtures", "stage");
+  const qq = JSON.parse(readFileSync(join(STAGE, "residual-graphs.json"), "utf8"));
+  qq.sheets.splice(2, 0, { id: "g900", kind: "graph", parentId: "d001", resultsId: "r002", graphType: "residual_qq",
+    name: "Residual QQ plot of Weights", settings: { titles: { x: "", y: "" }, scheme: "default" } });
+  qq.selected = "g900";
+  const QQ = join(tmp, "narrow-qq.json");
+  writeFileSync(QQ, JSON.stringify(qq));
+  const svgUids = (t) => {
+    const uids = new Set([...t.matchAll(/<defs id="defs-([0-9a-f]{6})"|class="trace [a-z]+ trace([0-9a-f]{6})"/g)]
+      .map((m) => m[1] ?? m[2]));
+    [...uids].forEach((u, i) => { t = t.split(u).join(`UID${i}`); });
+    return t;
+  };
+  const mask = (fmt, b) => (fmt === "svg" ? svgUids(b.toString("utf8"))
+    : fmt === "pdf" ? b.toString("latin1").replace(/\/CreationDate \(D:[^)]*\)/g, "").replace(/\/ID \[[^\]]*\]/g, "")
+      : b.toString("base64"));
+  const shoot = async (width, file) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 1000 }, acceptDownloads: true });
+    const np = await ctx.newPage();
+    np.on("pageerror", (e) => errors.push(`pageerror (narrow ${width}): ${e.message}`));
+    await np.goto(url, { waitUntil: "domcontentloaded" });
+    await np.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+    await np.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', file);
+    await np.waitForFunction(() => {
+      const gd = document.querySelector(".plot-card .plot.js-plotly-plot");
+      return gd && (gd.data ?? []).length > 0 && !document.querySelector(".plot-card [aria-busy=\"true\"]");
+    }, null, { timeout: 180000 });
+    await np.waitForTimeout(1200);
+    const screen = await np.evaluate(() => {
+      const gd = document.querySelector(".plot-card .plot.js-plotly-plot");
+      const bar = gd.querySelector(".modebar")?.getBoundingClientRect();
+      const svg = gd.querySelector(".main-svg")?.getBoundingClientRect();
+      const lg = gd.querySelector(".legend")?.getBoundingClientRect();
+      return { barBottom: bar?.bottom ?? null, svgTop: svg?.top ?? null, legendTop: lg?.top ?? null,
+        orientation: gd._fullLayout?.legend?.orientation ?? null };
+    });
+    const panel = np.locator(".plot-card .export-panel");
+    const files = {};
+    for (const fmt of ["png", "svg", "pdf"]) {
+      await panel.getByLabel("Export format").selectOption(fmt);
+      const [d] = await Promise.all([np.waitForEvent("download", { timeout: 90000 }),
+        panel.getByRole("button", { name: "Download" }).click()]);
+      files[fmt] = mask(fmt, readFileSync(await d.path()));
+    }
+    await ctx.close();
+    return { screen, files };
+  };
+  for (const [name, file, kind] of [["the residual QQ graph", QQ, "qq"]]) {
+    const phone = await shoot(390, file);
+    const wide = await shoot(1500, file);
+    expect(`at 390 px the mode bar of ${name} sits above the figure, clear of its legend`,
+      phone.screen.barBottom !== null && phone.screen.barBottom <= phone.screen.svgTop + 1
+        && phone.screen.barBottom <= phone.screen.legendTop, JSON.stringify(phone.screen));
+    if (kind === "ct") {
+      expect("at 390 px the contingency legend is one row above the plot; at 1500 px it stays at the right",
+        phone.screen.orientation === "h" && wide.screen.orientation !== "h",
+        `${phone.screen.orientation} / ${wide.screen.orientation}`);
+    }
+    for (const fmt of ["png", "svg", "pdf"]) {
+      expect(`ruling 10: the ${fmt.toUpperCase()} of ${name} exported at 390 px is the one exported at 1500 px`,
+        phone.files[fmt] === wide.files[fmt], `${phone.files[fmt].length} vs ${wide.files[fmt].length}`);
+    }
+  }
+}
+
 // --- P-112: the figure recipe. Off by default: with the box unticked
 // every SVG, PNG and PDF is the file it was before (ruling 10), and a
 // recipe export is that same file plus one PNG chunk, one SVG <metadata>
@@ -1627,6 +1697,7 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
   expect("P-112: a recipe that breaks the project schema is refused, with where",
     /^Could not reopen a graph from “damaged\.png”: its recipe does not match the OpenDose project format \(\/sheets\/0/.test(refused), refused);
   await rp.close();
+
 }
 
 // --- P-128: the .eln file and Copy for ELN. File › Download ELN file
