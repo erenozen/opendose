@@ -805,7 +805,10 @@ await priv.getByRole("button", { name: "Close" }).last().click();
     await d.waitFor({ timeout: 10000 });
     await d.getByLabel("Export file to import").setInputFiles(join(PX, file));
     await d.locator(".recipe-option.checked", { hasText: "Recognise the file" }).waitFor();
-    const detected = await d.locator(".recipe-option", { has: page.locator(".recipe-detected") }).innerText();
+    // the built-in recipe the file was recognised as (recipes saved earlier
+    // in the run carry a "this browser" badge in the same place)
+    const detected = await d.locator(".recipe-option", { has: page.locator(".recipe-detected", { hasText: /^detected$/ }) })
+      .innerText();
     const said = await d.innerText();
     await d.getByRole("tab", { name: "Columns" }).click();
     await d.getByRole("checkbox", { name: /Group the wells with a plate map/ }).check();
