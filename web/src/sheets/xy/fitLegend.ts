@@ -131,6 +131,22 @@ export function xyN(table: DataTableModel): string | null {
   return nStatement(groups, { nUnit: "values" }, { unit: xyReplicateUnit(groups) });
 }
 
+/** n at each X as xyN states it, counted from the points a curve-fit
+ *  result draws (each mean's n) instead of from a table: the n of a
+ *  frozen graph's data sets from other tables, whose tables it does not
+ *  keep (graph/dataSets.ts frozenSlices). */
+export function xyDrawnN(datasets: unknown[]): string | null {
+  const groups = datasets.map((d): GroupN => {
+    const r = (d ?? {}) as { name?: unknown; points?: { bars?: { mean?: unknown; n?: unknown }[] } };
+    const counts = (r.points?.bars ?? []).filter((b) => b?.mean !== null && b?.mean !== undefined)
+      .map((b) => Number(b.n)).filter((k) => Number.isFinite(k) && k > 0);
+    if (!counts.length) return { name: String(r.name ?? ""), n: 0 };
+    const lo = minOf(counts), hi = maxOf(counts);
+    return { name: String(r.name ?? ""), n: lo, ...(hi !== lo ? { nMax: hi } : {}) };
+  }).filter((g) => g.n > 0);
+  return nStatement(groups, { nUnit: "values" }, { unit: xyReplicateUnit(groups) });
+}
+
 /** The legend sentence drawn inside the figure ("In the figure"). */
 export function fitCaption(table: DataTableModel, result: unknown, options: unknown,
   settings: XYGraphSettings, yAxis?: YAxis, xZero = false): string {

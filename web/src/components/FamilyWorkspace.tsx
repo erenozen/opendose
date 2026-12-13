@@ -402,6 +402,7 @@ function GraphCard({ graph, data, result, options }: {
   const sets = useGraphDataSets(graph, kind, {
     table, result: snap ? snap.result : result, options: opts, name: data.name });
   const res = sets.result;
+  const also = alsoPlotted(sets.status.filter((d) => d.reason === null));
   // the Y unit of the table on a title of its values (P-81)
   const auto = withYUnitTitle(kind ? kind.autoTitles(table, opts) : { x: "", y: "" }, table);
   const titles = graph.settings.titles;
@@ -501,7 +502,7 @@ function GraphCard({ graph, data, result, options }: {
               <Plot graph={graph} table={table} options={opts} result={res}
                 titles={resolved} scheme={graph.settings.scheme} format={plotFormat}
                 onFormatChange={graph.frozen || shared ? undefined : plotDrag}
-                onPointPick={pickable ? setLeaveAt : undefined} />
+                onPointPick={pickable ? setLeaveAt : undefined} also={also} />
             </Suspense>
           </PlotPicker>
         </PaneBoundary>
@@ -543,7 +544,7 @@ function GraphCard({ graph, data, result, options }: {
           ) : undefined} />
       )} />
       <GraphLegend graph={graph} data={data} table={table} result={snap ? snap.result : result}
-        options={opts} also={alsoPlotted(sets.status.filter((d) => d.reason === null))} />
+        options={opts} also={also} />
       {dialogs.element}
       {choosing && kind?.dataSetSpace && !graph.frozen && !shared && (
         <DataSetsDialog graph={graph} data={data} kind={kind}

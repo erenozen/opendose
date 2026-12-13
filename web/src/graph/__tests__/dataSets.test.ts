@@ -12,10 +12,11 @@ import { fileURLToPath } from "node:url";
 // @ts-expect-error: plain .mjs build script, no type declarations
 import { projectSchemaErrors } from "../../../scripts/validate-project.mjs";
 import { recipeSheets } from "../../export/recipe.ts";
+import { panelsByResults } from "../../export/statsExport.ts";
 import { sequentialIds } from "../../project/ids.ts";
 import { mergeProjects } from "../../project/merge.ts";
 import {
-  deleteSheet, makeDataSheet, makeGraphSheet, makeProject, makeResultsSheet, repairLinks,
+  deleteSheet, makeDataSheet, makeGraphSheet, makeLayoutSheet, makeProject, makeResultsSheet, repairLinks,
 } from "../../project/ops.ts";
 import { parseProjectFile, serializeProject } from "../../project/persist.ts";
 import { DEFAULT_PREFS, projectPrefs } from "../../project/prefs.ts";
@@ -24,9 +25,10 @@ import type { DataTableModel, GraphDataSet, GraphSheet, Project } from "../../pr
 import { familyProject } from "../../share/link.ts";
 import { pzfxSelection } from "../../share/pzfx.ts";
 import { fitSpace, linregSpace } from "../../sheets/xy/dataSetSpace.ts";
+import { xyDrawnN, xyN } from "../../sheets/xy/fitLegend.ts";
 import { DEFAULT_XY_OPTIONS, type OptionsState } from "../../types.ts";
 import {
-  alsoPlotted, composeFormat, dataSetCandidates, droppedDataSets, mergeDataSets,
+  alsoPlotted, composeFormat, dataSetCandidates, droppedDataSets, frozenSlices, mergeDataSets,
   parseGraphDataSets, pruneDataSets, remapDataSets, slicesOf, splitFormat, withDataSets,
   type CandidateRules, type XSpace,
 } from "../dataSets.ts";
@@ -242,4 +244,49 @@ test("the legend sentence names each other table and the results it draws", () =
   assert.equal(alsoPlotted([{ tableName: "B", resultsName: "Fit B" }, { tableName: "C", resultsName: "Fit C" },
     { tableName: "D", resultsName: "Fit D" }]),
   "Also plotted, each with the points and curve of its own analysis: “B” (“Fit B”), “C” (“Fit C”) and “D” (“Fit D”).");
+});
+
+/** Assay 2's fit as the engine returns it: each X's mean with its n. */
+const drawnB = (n: number[]) => ({ name: "Drug B", points: { x: [-8.5, -7.5, -6.5, -5.5],
+  bars: n.map((k, i) => ({ mean: [98, 80, 30, 4][i], lo: null, hi: null, n: k })) } });
+
+test("a frozen graph names the other tables it drew, from its stored result", () => {
+  const p = twoTables();
+  const merged = mergeDataSets({ datasets: [{ name: "Drug A" }] }, "Assay 1",
+    [{ resultsId: "r2", tableName: "Assay 2", result: { datasets: [drawnB([1, 1, 1, 1])] } }]);
+  const frozen: GraphSheet = { ...graphOf(p), frozen: true,
+    snapshot: { table: A, result: merged, options: {} } };
+  const [s] = frozenSlices(p, frozen);
+  assert.deepEqual([s.resultsId, s.tableName, s.resultsName, s.datasets.map((d) => d.name)],
+    ["r2", "Assay 2", "Fit of Assay 2", ["Drug B"]]);
+  // n from the stored points is the n the live legend reads off the table
+  assert.equal(xyDrawnN(s.datasets), xyN(B));
+  assert.equal(xyDrawnN(s.datasets), "n = 1 replicate per X value");
+  assert.equal(xyDrawnN([drawnB([3, 2, 3, 0])]), "n = 2 to 3 replicates per X value");
+  // a live graph has no frozen slices; a frozen one whose results sheet is gone keeps its data sets
+  assert.deepEqual(frozenSlices(p, graphOf(p)), []);
+  const gone = { ...p, sheets: p.sheets.filter((x) => x.id !== "r2") };
+  assert.deepEqual(frozenSlices(gone, frozen).map((x) => [x.tableName, x.datasets.length]), [["", 1]]);
+});
+
+test("the legend sentence names a frozen graph's table that is gone by its data sets", () => {
+  assert.equal(alsoPlotted([{ tableName: "", resultsName: "", n: "n = 1 replicate per X value",
+    datasets: ["Drug B", "Drug C"] }]),
+  "Also plotted, each with the points and curve of its own analysis: “Drug B”, “Drug C” from a table "
+    + "no longer in this project (n = 1 replicate per X value).");
+});
+
+test("statistics table: a panel drawing other tables' data sets is their panel too", () => {
+  const p = twoTables();
+  const layout = { ...makeLayoutSheet("l1", "Figure 1"), graphIds: ["g1"] };
+  const withLayout = { ...p, sheets: [...p.sheets, layout] };
+  // without the graph's word on what it draws, only its own results (as before)
+  assert.deepEqual([...panelsByResults(withLayout)], [["r1", ["Figure 1, panel A"]]]);
+  assert.deepEqual([...panelsByResults(withLayout, () => ["r2"])],
+    [["r1", ["Figure 1, panel A"]], ["r2", ["Figure 1, panel A"]]]);
+  // a graph without other data sets is not asked, and its output is unchanged
+  const single = { ...withLayout, sheets: withLayout.sheets.map((x) => (x.id === "g1" ? withDataSets(x as GraphSheet, []) : x)) };
+  let asked = 0;
+  assert.deepEqual([...panelsByResults(single, () => { asked++; return ["r2"]; })], [["r1", ["Figure 1, panel A"]]]);
+  assert.equal(asked, 0);
 });

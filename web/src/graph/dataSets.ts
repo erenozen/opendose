@@ -254,12 +254,35 @@ export function splitFormat(format: GraphFormat, sets: GraphDataSet[] | undefine
   return { format: out, dataSets };
 }
 
+/** What a frozen graph drew from other tables: one entry per slice of
+ *  the merged result it stored when it was frozen, with that slice's data
+ *  sets as drawn, named from the project's sheets ("" when its results
+ *  sheet or table is no longer in the project). */
+export function frozenSlices(p: Project, graph: GraphSheet):
+  { resultsId: string; tableName: string; resultsName: string; datasets: { name: string }[] }[] {
+  if (!graph.frozen) return [];
+  const result = graph.snapshot?.result;
+  const all = isObj(result) && Array.isArray(result.datasets) ? result.datasets as { name: string }[] : [];
+  const byId = new Map(p.sheets.map((s) => [s.id, s]));
+  return slicesOf(result).map((sl) => {
+    const res = byId.get(sl.resultsId);
+    const data = res?.kind === "results" ? byId.get(res.parentId) : undefined;
+    const named = res?.kind === "results" && data?.kind === "data";
+    return { resultsId: sl.resultsId, tableName: named ? data.name : "", resultsName: named ? res.name : "",
+      datasets: all.slice(sl.start, sl.start + sl.count) };
+  });
+}
+
 /** The figure legend's sentence for the data sets drawn from other
  *  tables (after the graph's own n and test, which are its table's), or
- *  "" when there are none. */
-export function alsoPlotted(drawn: { tableName: string; resultsName: string; n?: string | null }[]): string {
+ *  "" when there are none. A frozen graph's table that is no longer in
+ *  the project is named by its data sets. */
+export function alsoPlotted(drawn: { tableName: string; resultsName: string; n?: string | null;
+  datasets?: string[] }[]): string {
   if (!drawn.length) return "";
-  const each = drawn.map((d) => `“${d.tableName}” (“${d.resultsName}”${d.n ? `; ${d.n}` : ""})`);
+  const each = drawn.map((d) => (d.tableName
+    ? `“${d.tableName}” (“${d.resultsName}”${d.n ? `; ${d.n}` : ""})`
+    : `${(d.datasets ?? []).map((n) => `“${n}”`).join(", ")} from a table no longer in this project${d.n ? ` (${d.n})` : ""}`));
   const list = each.length > 1 ? `${each.slice(0, -1).join(", ")} and ${each[each.length - 1]}` : each[0];
   return `Also plotted, each with the points and curve of its own analysis: ${list}.`;
 }

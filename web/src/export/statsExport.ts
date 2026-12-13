@@ -11,8 +11,10 @@ import { numericCell, writeXlsx, type XlsxCell } from "./xlsx.ts";
 
 /** "Figure 1, panel A" for every layout panel drawing a graph of each
  *  results sheet (by results-sheet id). Letters follow the layout's own
- *  style, written plain, whether or not the page shows them. */
-export function panelsByResults(p: Project): Map<string, string[]> {
+ *  style, written plain, whether or not the page shows them. A graph that
+ *  draws data sets of other tables (P-133) gives its panel to their
+ *  results sheets too: `drawnFrom` names those it draws. */
+export function panelsByResults(p: Project, drawnFrom?: (g: GraphSheet) => string[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   const graphs = new Map(p.sheets.filter((s): s is GraphSheet => s.kind === "graph").map((g) => [g.id, g]));
   for (const l of p.sheets.filter((s): s is LayoutSheet => s.kind === "layout")) {
@@ -20,10 +22,14 @@ export function panelsByResults(p: Project): Map<string, string[]> {
     const letters = panelLetters(layout.items, { ...layout.letters, show: true, format: "plain" });
     for (const it of layout.items) {
       if (it.kind !== "graph" || !it.graphId) continue;
-      const rid = graphs.get(it.graphId)?.resultsId;
+      const g = graphs.get(it.graphId);
+      const rid = g?.resultsId;
       const letter = letters.get(it.id);
-      if (!rid || !letter) continue;
-      out.set(rid, [...(out.get(rid) ?? []), `${l.name}, panel ${letter}`]);
+      if (!g || !rid || !letter) continue;
+      const others = g.dataSets?.length && drawnFrom ? drawnFrom(g).filter((id) => id !== rid) : [];
+      for (const id of [rid, ...new Set(others)]) {
+        out.set(id, [...(out.get(id) ?? []), `${l.name}, panel ${letter}`]);
+      }
     }
   }
   return out;

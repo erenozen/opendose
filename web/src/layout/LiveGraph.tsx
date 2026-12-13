@@ -10,6 +10,7 @@ import { readFormat } from "../graph";
 import { withYUnitTitle } from "../project/units";
 import { pinIndex, withPinnedColors } from "../graph/nameColors";
 import { useGraphDataSets } from "../graph/useGraphDataSets";
+import { alsoPlotted } from "../graph/dataSets";
 
 /**
  * A graph sheet drawn by its own plot panel (looked up in the sheets
@@ -67,7 +68,8 @@ function LiveGraph({ graph }: { graph: GraphSheet }) {
   return (
     <Suspense fallback={<div className="plot-pending" aria-busy="true" />}>
       <Plot graph={graph} table={table} options={options} result={result}
-        titles={titles} scheme={graph.settings.scheme} format={format} />
+        titles={titles} scheme={graph.settings.scheme} format={format}
+        also={alsoPlotted(sets.status.filter((d) => d.reason === null))} />
     </Suspense>
   );
 }

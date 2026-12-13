@@ -194,7 +194,7 @@ export function NonlinMethods({ table, result, options }:
 }
 
 export function XYPlot({ graph, table, result, options, titles, scheme, format, onFormatChange,
-  onPointPick }: PlotProps<OptionsState, AnalysisResult>) {
+  onPointPick, also }: PlotProps<OptionsState, AnalysisResult>) {
   // Dates / elapsed times: X ticks read as dates or h:mm:ss.
   const xTickFormat = useMemo(() => xTickFormatter(table) ?? undefined, [table]);
   const xTicks = useMemo(() => (xTickFormat
@@ -213,12 +213,15 @@ export function XYPlot({ graph, table, result, options, titles, scheme, format, 
     ? { points: dropPoints(shown), label: xs.dropLabel, unit } : undefined),
   [xs.dropLines, xs.dropLabel, shown, unit]);
   // "In the figure": the legend sentence drawn into the figure (exports
-  // carry it); "Under the graph" opens the legend card instead.
+  // carry it), naming the other tables plotted as the card does; "Under
+  // the graph" opens the legend card instead.
   const yAxis = format?.y;
   const xZero = !!format?.x?.zeroBreak;
-  const caption = useMemo(() => (xs.caption === "figure"
-    ? fitCaption(table, shown, options, xs, yAxis, xZero) || undefined : undefined),
-  [xs, table, shown, options, yAxis, xZero]);
+  const caption = useMemo(() => {
+    if (xs.caption !== "figure") return undefined;
+    const own = fitCaption(table, shown, options, xs, yAxis, xZero);
+    return own ? (also ? `${own} ${also}` : own) : undefined;
+  }, [xs, table, shown, options, yAxis, xZero, also]);
   // A clicked point: the result's data set i is the table's data set of
   // the same index when every one was analysed, else the one of its name.
   // Data sets of other tables (P-133) come after the table's own and

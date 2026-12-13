@@ -20,7 +20,7 @@ import { familyEquivalence } from "../report/estimation/margins";
 import { softwareLabel } from "../report/useReport";
 import { analysisDef, graphDef } from "../sheets/registry";
 import { alsoPlotted } from "../graph/dataSets";
-import { dataSetSources, drawDataSets } from "../graph/useGraphDataSets";
+import { dataSetSources, drawDataSets, frozenDataSetStatus } from "../graph/useGraphDataSets";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -75,6 +75,7 @@ export function panelInfo(project: Project, graph: GraphSheet, cache: ResultsCac
     ? drawDataSets(kind, { table, result, options, name: data.name }, graph.dataSets,
       dataSetSources(project, graph.dataSets), (r) => cache.get(r.id)?.result ?? r.cached)
     : null;
+  const status = graph.frozen ? frozenDataSetStatus(project, graph) : sets?.status ?? [];
   const merged = (sets?.result ?? (graph.frozen ? result : null)) as { datasets?: { name: string }[];
     dataSetSlices?: unknown } | null;
   const datasets = merged?.dataSetSlices && merged.datasets
@@ -90,7 +91,7 @@ export function panelInfo(project: Project, graph: GraphSheet, cache: ResultsCac
     prefs: reportPrefsOf(project.prefs), software: softwareLabel(),
     valuesAre: valuesPhrase(project, data),
     equivalence: familyEquivalence(project.sheets, graph, (s) => cache.get(s.id)?.result),
-    also: alsoPlotted(sets?.status.filter((d) => d.reason === null) ?? []),
+    also: alsoPlotted(status.filter((d) => d.reason === null)),
   });
   // the test as the results describe it ("unpaired t test"), else the analysis
   const info = result ? describeResult(result) : null;

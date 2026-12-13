@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { parseCsv } from "./xlsx-read.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -2683,6 +2684,7 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
       { id: "d4", kind: "data", name: "Viability", table: { type: "column", x: ["", ""], xTitle: "", xFormat: "numbers",
         xUnit: "", yTitle: "", rowTitles: ["", ""], subcolumnFormat: "replicates", replicateLayout: "side_by_side",
         datasets: [{ name: "Control", rows: [["98"], ["101"]] }] } },
+      { id: "l1", kind: "layout", name: "Figure 1", graphIds: ["g1"], grid: { rows: 1, cols: 2 } },
     ] }));
   await p.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', FILE);
   const traces = () => p.evaluate(() => (document.querySelector(".plot-card .plot")?.data ?? [])
@@ -2769,6 +2771,39 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   expect("P-133: the graph draws its own curve alone after the delete", await fits(1));
   await p.locator(".toast-region").getByRole("button", { name: "Undo" }).click();
   expect("P-133: Undo puts the other table and its curve back", await fits(2));
+  // the legend sentence drawn in the figure names the other table as the card does
+  const ALSO = "Also plotted, each with the points and curve of its own analysis: “Assay 2” (“Fit of Assay 2”; "
+    + "n = 2 replicates per X value).";
+  await p.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }).click();
+  await pop.getByLabel("Legend sentence").selectOption("figure");
+  await p.keyboard.press("Escape");
+  const caption = () => p.evaluate(() => ((document.querySelector(".plot-card .plot")?.layout?.annotations ?? [])
+    .find((a) => a.name === "caption")?.text ?? "").replace(/<br>/g, " "));
+  await p.waitForFunction(() => (document.querySelector(".plot-card .plot")?.layout?.annotations ?? [])
+    .some((a) => a.name === "caption" && /Also plotted/.test(a.text ?? "")), null, { timeout: 30000 }).catch(() => {});
+  const live = await caption();
+  expect("P-133: the caption drawn in the figure names the other table and its analysis, as the legend card does",
+    live.endsWith(`n = 3 replicates per X value. ${ALSO}`), live);
+  // frozen: the card and the caption keep the sentence (n from the points as drawn)
+  await p.getByRole("treeitem", { name: "Graph of Assay 1", exact: true }).first().locator(":scope > .nav-row")
+    .click({ button: "right" });
+  await p.getByRole("menuitem", { name: "Freeze", exact: true }).click();
+  await p.locator(".plot-card .frozen-chip").waitFor({ timeout: 10000 });
+  await p.waitForTimeout(600);
+  const frozenCard = await p.locator(".plot-card .figure-legend-text").textContent().catch(() => "") ?? "";
+  expect("P-133: a frozen graph's legend card says what else is plotted", frozenCard.includes(ALSO), frozenCard);
+  expect("P-133: a frozen graph's caption says what else is plotted", (await caption()) === live, await caption());
+  // the statistics table gives the layout panel to the other table's analysis too
+  await p.locator("header").getByRole("button", { name: "File", exact: true }).click();
+  const [sd] = await Promise.all([p.waitForEvent("download", { timeout: 60000 }),
+    p.getByRole("menuitem", { name: "Export statistics table (.csv)" }).click()]);
+  const rows = parseCsv(readFileSync(await sd.path(), "utf8").replace(/^\uFEFF/, ""));
+  const at = (sheet) => rows.slice(1).filter((r) => r[rows[0].indexOf("Results sheet")] === sheet)
+    .map((r) => r[rows[0].indexOf("Figure panel")]);
+  expect("P-133: the statistics table names the panel for both analyses the graph draws, and not the nM table's",
+    at("Fit of Assay 1").every((v) => v === "Figure 1, panel A") && at("Fit of Assay 2").length > 0
+      && at("Fit of Assay 2").every((v) => v === "Figure 1, panel A") && at("Fit of Assay 3").every((v) => v === ""),
+    JSON.stringify({ a1: at("Fit of Assay 1"), a2: at("Fit of Assay 2"), a3: at("Fit of Assay 3") }));
   await p.close();
 }
 
