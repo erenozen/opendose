@@ -1094,3 +1094,11 @@ reproduced on main (57dbd87) first.
 - XY points (P-57 follow-up): the hover adds the error bar as drawn and
   n ("SD 1.365, n = 3" for 51.2, 48.7, 50.9: Python statistics.stdev);
   hover text is never drawn into a file (hashes above).
+
+Lead review of the graph follow-ups (2026-12-13): export hashes of every
+graph checked by w3-fixes2 are unchanged at 1500 and 390 px (listed in its
+section above). One deliberate figure change, accepted by the lead as a
+bug fix under ruling 10: when the interpolated value lies outside a Y range
+fixed in Format axes, the dashed drop lines are no longer drawn to a point
+off the plot (the legend already said no lines are drawn); values inside
+the range draw exactly as before.
