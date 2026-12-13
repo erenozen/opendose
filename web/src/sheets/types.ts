@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import type { EngineBridge } from "../lib/engine";
 import type { FormatFeatures, GraphFormat } from "../graph/format";
 import type { ComparisonSet } from "../graph/results";
+import type { SpaceAnswer } from "../graph/dataSets";
 import type { SchemeId } from "../lib/palette";
 import type { NewTableInit } from "../project/table";
 import type {
@@ -163,6 +164,12 @@ export interface GraphKindDef<O = unknown, R = unknown> {
   /** Name of a new graph sheet for a table called `tableName` (default
    *  "Graph of …"). */
   sheetName?: (tableName: string) => string;
+  /** Data sets of other tables can be drawn on this graph (P-133; its
+   *  plot draws `result.datasets`, each with its own X): where a table's
+   *  results sit on X, or why they cannot be drawn. Results of the
+   *  graph's analysis share the graph when their spaces are equal.
+   *  Absent: the graph draws its own table only. */
+  dataSetSpace?: (table: DataTableModel, options: O | null, result: R | null) => SpaceAnswer;
 }
 
 export interface TableTypeDef {

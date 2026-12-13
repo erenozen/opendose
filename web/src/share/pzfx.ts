@@ -110,6 +110,28 @@ export function pzfxSelection(p: Project, dataId?: string): PzfxSelection {
     }
     out.tables.push({ title: s.name, table: t });
   }
+  out.notes.push(...combinedGraphNotes(p, dataId));
+  return out;
+}
+
+const quoted = (names: string[]) => {
+  const q = names.map((n) => `“${n}”`);
+  return q.length > 1 ? `${q.slice(0, -1).join(", ")} and ${q[q.length - 1]}` : q.join("");
+};
+
+/** Graphs that draw data sets of several tables (P-133): a .pzfx file
+ *  holds data tables, not graphs, so say what becomes of them. */
+function combinedGraphNotes(p: Project, dataId?: string): string[] {
+  const byId = new Map(p.sheets.map((s) => [s.id, s]));
+  const out: string[] = [];
+  for (const g of p.sheets) {
+    if (g.kind !== "graph" || !g.dataSets?.length || (dataId && g.parentId !== dataId)) continue;
+    const own = byId.get(g.parentId)?.name ?? "";
+    const others = [...new Set(g.dataSets.map((d) => byId.get(d.tableId)?.name ?? ""))];
+    out.push(dataId
+      ? `“${g.name}” also draws data sets of ${quoted(others)}: a .pzfx file holds data tables, not graphs, and only “${own}” is in this one (export all tables to include the others)`
+      : `“${g.name}” draws data sets of ${quoted([own, ...others])}: a .pzfx file holds data tables, not graphs, so each table is written as its own data table and the combined graph is not written`);
+  }
   return out;
 }
 

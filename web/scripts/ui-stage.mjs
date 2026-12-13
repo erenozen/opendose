@@ -2265,6 +2265,24 @@ const scenes = [
     await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }));
     await dialog(s, "Graph settings").getByRole("checkbox", { name: "Show IC50 drop lines" }).waitFor();
   } },
+  // P-133: two tables' data sets and fits on one graph, its Settings
+  // listing the other table, and the dialog with refused tables
+  { name: "graphs-multi-table", setup: async (s) => {
+    await fixture(s, "multi-table.json", { live: true });
+    await s.page.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+      .filter((t) => t.meta?.odTag?.role === "fit").length >= 2, null, { timeout: 120000 });
+    await into(s, ".plot-card", "center");
+    await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }));
+    await dialog(s, "Graph settings").getByRole("button", { name: "Data sets on graph…" }).waitFor();
+  } },
+  { name: "graphs-data-sets-dialog", setup: async (s) => {
+    await fixture(s, "multi-table.json", { live: true });
+    await s.page.locator(".js-plotly-plot").first().waitFor();
+    await into(s, ".plot-card", "center");
+    await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }));
+    await click(s, dialog(s, "Graph settings").getByRole("button", { name: "Data sets on graph…" }));
+    await dialog(s, "Data sets on graph").getByRole("checkbox", { name: /Viability/ }).waitFor();
+  } },
   { name: "graphs-export-options", setup: async (s) => {
     await example(s);
     await into(s, ".plot-card", "center");

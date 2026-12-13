@@ -1,6 +1,7 @@
 // Pure project-level operations: sheet lookup, families, add / rename /
 // duplicate / delete / reorder / freeze. Each takes a Project and returns a
 // new one (or the same object when nothing changed).
+import { pruneDataSets } from "../graph/dataSets.ts";
 import { pruneDerivedLinks } from "./derived.ts";
 import type { IdFactory } from "./ids.ts";
 import { forgetGraphs } from "./layout.ts";
@@ -183,9 +184,10 @@ export function setFrozen(p: Project, id: string, frozen: boolean,
 }
 
 /** Delete a sheet. Deleting a data table deletes its whole family; graphs
- *  that drew from a deleted results sheet are kept but unbound; layouts
- *  forget deleted graphs; info sheets linked to a deleted table become
- *  project-wide. */
+ *  that drew from a deleted results sheet are kept but unbound; graphs
+ *  that drew a deleted table's or results sheet's data sets beside their
+ *  own drop them (P-133); layouts forget deleted graphs; info sheets
+ *  linked to a deleted table become project-wide. */
 export function deleteSheet(p: Project, id: string): Project {
   const s = findSheet(p, id);
   if (!s) return p;
@@ -203,7 +205,7 @@ export function deleteSheet(p: Project, id: string): Project {
       return x;
     });
   // Derived tables whose producer went with it keep their values, unlinked.
-  return pruneDerivedLinks({ ...p, sheets });
+  return pruneDataSets(pruneDerivedLinks({ ...p, sheets }));
 }
 
 /** Sheets a delete would remove (for the confirmation message). */
@@ -337,5 +339,5 @@ export function repairLinks(p: Project): Project {
       if (s.kind === "info" && s.parentId && !ids.has(s.parentId)) return { ...s, parentId: null };
       return s;
     });
-  return pruneDerivedLinks({ ...p, sheets });
+  return pruneDataSets(pruneDerivedLinks({ ...p, sheets }));
 }

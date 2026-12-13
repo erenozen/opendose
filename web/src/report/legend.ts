@@ -169,6 +169,8 @@ export interface LegendInput {
   unit?: ReportUnit;
   errorBars?: ErrorBars | null;
   points?: boolean;
+  /** Data sets of other tables on the graph (P-133), after its own test. */
+  also?: string;
   /** Stars are drawn on the figure (pairwise brackets as asterisks). */
   starsShown?: boolean;
   /** P values are drawn on the figure as numbers. */
@@ -219,6 +221,7 @@ export function legendParagraph(i: LegendInput): string {
     }
     parts.push(`${t} was used.`);
   }
+  if (i.also) parts.push(i.also);
   if (i.starsShown && !wh) parts.push(`${starScale(i.style, i.hideNs ?? false)}.`);
   if (i.pShown && !wh) parts.push("P values shown are exact.");
   parts.push(`Analysed and drawn with ${i.software}.`);

@@ -132,6 +132,8 @@ export interface LegendContext {
   /** The family's t test with an equivalence margin (estimation graphs:
    *  report/estimation/margins.ts), if any. */
   equivalence?: EquivalenceLink | null;
+  /** What the graph draws from other tables (P-133), after its own. */
+  also?: string;
 }
 
 /** The figure legend of a graph (or of the results alone, without one). */
@@ -199,7 +201,7 @@ export function legendFor(c: LegendContext): string {
       && !!nestedBrackets(c.result)?.set.comparisons.length),
     pShown: ct ? f.pShown && ctDrawn : f.pShown,
     style: fmt?.pStyle ?? c.prefs.pStyle,
-    hideNs: fmt?.comparisons?.hideNs ?? c.prefs.hideNs, software: c.software,
+    hideNs: fmt?.comparisons?.hideNs ?? c.prefs.hideNs, software: c.software, also: c.also,
   });
 }
 
