@@ -3986,3 +3986,20 @@ balanced data: the 15 F values and P values of the Type III table
 against the reference, the residual df, Tukey on Dose, a planned
 contrast ticked as two sets of cells, and an empty cell refused by name;
 ui-stage scenes `results-nway`, `controls-nway`.
+
+Independent check of P-129 and P-130 (2026-12-13, by the lead): fresh
+code, not the engine or the agents' reference scripts. GLMM: an adaptive
+Gauss-Hermite marginal likelihood written from scratch (per herd: mode and
+curvature of the integrand, then Q nodes), maximised with Nelder-Mead on
+`lme4_cbpp.csv`. Q = 1 (Laplace): fixed effects -1.3985, -0.9923, -1.1287,
+-1.5803, herd SD 0.6423, AIC 194.053 (lme4's printed fit and the
+engine's); Q = 25: period 2 -0.9914, herd SD 0.6475, as the engine with
+"Likelihood integration" 25. N-way: Type III by full-versus-reduced
+least squares with sum-to-zero coding in numpy: balanced data Genotype
+F(1, 48) 115.39, Genotype x Diet 4.9819 (P 0.03032), the four-way term
+0.2758 (P 0.7602), residual SS 64.65 on 48 df; unbalanced data Genotype
+85.337, residual df 39. Contrast of cells {F, M}/KO/HFD/10 against
+{F, M}/WT/HFD/10 by hand: estimate 3.635, SE sqrt(MSE x 4 x 0.25 / 3)
+0.670, t 5.425, as the results show. Saved contrasts carry their cell
+labels and are matched by label at run time; a contrast whose cells no
+longer match the table is refused with the cells named.
