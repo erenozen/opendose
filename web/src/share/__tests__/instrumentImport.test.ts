@@ -19,7 +19,7 @@ const run = (text: string, params?: Record<string, string>) => {
   const recipe = detectRecipe(m);
   const staged = recipe.stage(m, params);
   const cfg = { ...initialConfig(staged), params };
-  const out = runPipeline(staged.staging, cfg, { wellColumn: staged.wells?.column, yTitle: staged.yTitle });
+  const out = runPipeline(staged.staging, cfg, { wells: staged.wells, yTitle: staged.yTitle });
   return { recipe, staged, out, table: out.result?.table as DataTableModel };
 };
 

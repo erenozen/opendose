@@ -146,7 +146,7 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
   };
 
   const out = useMemo(() => (staged && cfg
-    ? runPipeline(staged.staging, cfg, { wellColumn: staged.wells?.column, yTitle: staged.yTitle })
+    ? runPipeline(staged.staging, cfg, { wells: staged.wells, yTitle: staged.yTitle })
     : null), [staged, cfg]);
 
   const pickFile = async (f: File | undefined) => {

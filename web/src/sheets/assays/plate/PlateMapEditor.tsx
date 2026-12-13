@@ -1,7 +1,9 @@
 // Visual plate-map editor: drag across wells (or click a row / column
 // header) to select, then give the selection a role or a compound
-// concentration series. Templates fill the common layouts; a layout can
-// be saved as a template in this browser.
+// concentration series. Templates fill the common layouts (built in, saved
+// in this browser, or a plate map the open project already holds); a
+// layout can be saved as a template in this browser, pasted, opened from
+// a file and exported as one (LayoutFiles.tsx).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useDarkMode } from "../../../graph/useDarkMode";
 import { seriesColor } from "../../../lib/palette";
@@ -10,9 +12,11 @@ import {
   ROW_LETTERS, roleCounts, wellName, type Direction, type PlateFormat, type PlateMap,
   type PlateTemplate, type Rect, type SeriesSpec, type WellRole,
 } from "./model";
-import { allTemplates, deleteTemplate, saveTemplate } from "./templates";
+import { allTemplates, deleteTemplate, projectTemplates, saveTemplate } from "./templates";
+import LayoutFiles from "./LayoutFiles";
 import "./plate.css";
 import { announce, Button, notify } from "../../../components/ui";
+import { useProject } from "../../../app/context";
 
 const ROLE_TEXT: Record<WellRole, string> = {
   blank: "Blank", negative: "Vehicle", positive: "Kill / positive", sample: "Compound", empty: "Empty",
@@ -40,6 +44,9 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
   const [tplName, setTplName] = useState("");
   const [tplMsg, setTplMsg] = useState("");
   const [templates, setTemplates] = useState<PlateTemplate[]>(() => allTemplates());
+  const { project } = useProject();
+  const inProject = useMemo(() => projectTemplates(project), [project]);
+  const choices = useMemo(() => [...templates, ...inProject], [templates, inProject]);
   // The plate is one Tab stop: the well with keyboard focus is the only
   // well in the tab order; arrow keys move it, Shift+arrows extend the
   // selection from the anchor, Enter or Space selects.
@@ -109,7 +116,7 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
     if (sel && !dragging) announce(selText);
   }, [selText, dragging, sel]);
   const deleteTpl = () => {
-    const t = templates.find((x) => x.id === tplId);
+    const t = templates.find((x) => x.id === tplId && x.saved);
     if (!t) return;
     deleteTemplate(t.name);
     setTemplates(allTemplates());
@@ -139,7 +146,7 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
     if (m) setSpec({ ...spec, compound: `${m[1]}${Number(m[2]) + 1}` });
   };
   const applyTemplate = () => {
-    const t = templates.find((x) => x.id === tplId);
+    const t = choices.find((x) => x.id === tplId);
     if (t) onChange({ ...t.wells });
   };
 
@@ -154,7 +161,9 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
       const range = concRange.get(w.compound ?? "Sample");
       const t = range && w.conc && range[1] > range[0]
         ? (Math.log10(w.conc) - range[0]) / (range[1] - range[0]) : 1;
-      const alpha = Math.round((0.18 + 0.62 * t) * 255).toString(16).padStart(2, "0");
+      // at most 0.6 opaque: the well's label (--ink) keeps 4.5:1 on every
+      // series colour in both themes (dark #1baf7a fails above 0.66)
+      const alpha = Math.round((0.15 + 0.45 * t) * 255).toString(16).padStart(2, "0");
       return {
         bg: `${color}${alpha}`, fg: "",
         label: w.conc !== undefined ? shortConc(w.conc) : "?",
@@ -179,7 +188,7 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
           <select ref={tplSelect} value={tplId} onChange={(e) => setTplId(e.target.value)}
             aria-label="Plate layout template">
             <option value="">Choose a layout…</option>
-            {templates.filter((t) => t.format === format).map((t) => (
+            {choices.filter((t) => t.format === format).map((t) => (
               <option key={t.id} value={t.id}>{t.saved ? `${t.name} (saved)` : t.name}</option>
             ))}
           </select>
@@ -191,8 +200,9 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
         <button type="button" onClick={clearMap}>Clear map</button>
       </div>
       {tplId && (
-        <p className="hint-block">{templates.find((t) => t.id === tplId)?.description}</p>
+        <p className="hint-block">{choices.find((t) => t.id === tplId)?.description}</p>
       )}
+      <LayoutFiles format={format} wells={wells} unit={unit} onChange={onChange} />
 
       <div className="plate-editor-main">
         <div ref={grid} className={`plate-grid${small ? " plate-grid-384" : ""}`} role="group"
