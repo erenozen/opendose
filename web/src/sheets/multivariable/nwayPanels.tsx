@@ -139,7 +139,7 @@ export function NwayResults({ result: r }: ResultsProps<NwayOptions, R>) {
               : f(x.partial_eta_squared)]),
           ["Residual", f(res.ss), String(res.df), f(res.ms), "", "", "", ""]]} />
         <p className="hint-block">
-          Each term is tested against the residual mean square on ({`df, ${res.df}`}) df. A term&apos;s Type III
+          Each term is tested against the residual mean square: F on (the term&apos;s df, {res.df}) df. A term&apos;s Type III
           sum of squares is what it adds after every other term, so the table does not depend on the order of the
           factors; car::Anova(type = 3) with sum-to-zero contrasts gives the same table.
           {r.r_squared != null && ` R² = ${formatSig(r.r_squared, 4)}.`}

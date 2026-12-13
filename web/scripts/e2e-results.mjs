@@ -1296,7 +1296,11 @@ const analyzeWith = async (re) => {
   for (const [i, term] of ["(Intercept)", "period: 2", "period: 3", "period: 4"].entries()) {
     const row = await gRow(term);
     const v = nums(row.replace(term, ""));
-    fixedOk.push([term, Math.abs(v[0] - printed[term]) <= 1e-3 && Math.abs(v[0] - lap.beta[i]) <= 5e-4 * Math.abs(lap.beta[i]) + 1e-4
+    // the engine is within 1e-3 of the print (test_glmm.py); the sheet
+    // rounds to 4 significant digits, which adds up to half a unit there
+    const half = 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(v[0]))) - 3);
+    fixedOk.push([term, Math.abs(v[0] - printed[term]) <= 1e-3 + half + 1e-12
+      && Math.abs(v[0] - lap.beta[i]) <= 5e-4 * Math.abs(lap.beta[i]) + 1e-4
       && Math.abs(v[1] - lap.se[i]) <= 2e-3 * lap.se[i] + 1e-4, row]);
   }
   expect("P-129 acceptance: cbpp fixed effects match glmer as the lme4 vignette prints them (3 decimals) and the "
@@ -1327,9 +1331,11 @@ const analyzeWith = async (re) => {
     gm.includes("binomial generalized linear mixed model (logit link)")
       && gm.includes("adaptive Gauss-Hermite quadrature with 25 points") && /period: χ²\(3\) = /.test(gm), gm.slice(0, 300));
   // a boundary fit is stated next to the result: no herd-to-herd variation
+  // (herds numbered as in cbpp: a text first column would be imported as
+  // row titles)
   const flat = [["herd", "incidence", "size", "period"],
     ...Array.from({ length: 6 }, (_, h) => [[3, 20], [1, 18], [2, 21], [1, 15]]
-      .map(([y, m], p) => [`H${h}`, y, m, p + 1])).flat()];
+      .map(([y, m], p) => [h + 1, y, m, p + 1])).flat()];
   await pastedTable("multivariable", "Flat herds", flat.map((r) => r.join("\t")).join("\n"));
   await page.getByRole("button", { name: "Analyze", exact: true }).click();
   await page.getByRole("menuitem", { name: /Mixed model with a grouping column/ }).click();
