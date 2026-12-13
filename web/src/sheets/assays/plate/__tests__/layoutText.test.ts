@@ -137,3 +137,17 @@ test("layouts the project carries: plate QC sheets and recipes with a plate map"
     [["project:r1", 96, 2], ["recipe:x", 384, 1]]);
   assert.equal(t[0].description, "The plate map of “Plate QC of Screen 1” in this project.");
 });
+
+test("a map the project holds twice is offered once", () => {
+  const wells = { A1: { role: "blank" }, A2: { role: "negative" } };
+  const sheets = [
+    { kind: "results", id: "r1", name: "Plate QC of Screen 1", analysis: "assay_plate", parentId: "d1",
+      options: { format: 96, wells } },
+    { kind: "results", id: "r2", name: "Plate QC of Screen 2", analysis: "assay_plate", parentId: "d2",
+      options: { format: 96, wells: { A2: { role: "negative" }, A1: { role: "blank" } } } },
+    { kind: "results", id: "r3", name: "Plate QC of Screen 3", analysis: "assay_plate", parentId: "d3",
+      options: { format: 384, wells } },
+  ];
+  const recipes = [{ id: "x", name: "Same map", savedAt: "", basis: "", spec: { plateMap: wells } }];
+  assert.deepEqual(projectTemplates({ sheets, recipes } as never).map((x) => x.id), ["project:r1", "project:r3"]);
+});
