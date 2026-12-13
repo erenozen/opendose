@@ -90,6 +90,8 @@ test("exclusions: the Exclusions block's lists and its methods sentence, from th
   assert.deepEqual(e.groups?.[0], ["Group", "Entered", "Excluded", "Analysed", "Reasons"]);
   assert.deepEqual(e.groups?.[1].slice(0, 4), ["Control", "4", "1", "3"]);
   assert.equal(e.sentence, `${exclusionSentence(t)}.`);
+  // a merge has no Exclusions block on its sheet, so none in the report
+  assert.equal(exclusionsOf({ ...sheet, analysis: "mv_merge" }, t, "Data"), null);
   // a value left out of this analysis only: listed, and the clause joins the sentence
   const left = { ...sheet, leftOut: [{ dataset: 1, row: 0, sub: 0, value: "28.4", reason: "outlier check" }] };
   const e2 = exclusionsOf(left, t, "Data")!;

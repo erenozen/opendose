@@ -7,7 +7,7 @@
 // projectReportHtml.ts and projectReportDocx.ts lay the same parts out.
 import { excludedValues, exclusionGroups, exclusionSentence, reasonsText } from "../project/exclusions.ts";
 import { groupsOf } from "../project/groups.ts";
-import { analysisTable, leftOutClause, leftOutRows } from "../project/leftOut.ts";
+import { analysisTable, leaveOutApplies, leftOutClause, leftOutRows } from "../project/leftOut.ts";
 import { familyChildren } from "../project/ops.ts";
 import { planSheetFor, resultsOf, sheetDeviations } from "../project/plan.ts";
 import {
@@ -192,9 +192,11 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /** What the Exclusions block under a results sheet says, from the same
  *  functions (project/exclusions.ts, project/leftOut.ts), or null when
- *  every value is analysed. `table` is the data table as entered. */
+ *  every value is analysed or the sheet has no such block (a merge).
+ *  `table` is the data table as entered. */
 export function exclusionsOf(sheet: ResultsSheet, table: DataTableModel, tableName: string):
   ReportExclusions | null {
+  if (!leaveOutApplies(sheet.analysis)) return null;
   const values = excludedValues(table);
   const left = leftOutRows(table, sheet.leftOut);
   if (!values.length && !left.length) return null;
