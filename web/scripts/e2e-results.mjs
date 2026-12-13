@@ -745,6 +745,12 @@ await page.waitForSelector('.pane-results[data-live="true"] .results-table', { t
   expect("P-132 acceptance: the ODE fit shows the library's Y0, Plateau and K with their SEs",
     viaOde.every((r, i) => r.split(" ").slice(0, 3).join(" ") === library[i].split(" ").slice(0, 3).join(" ")),
     viaOde.join(" | "));
+  // the methods text says how Y was computed (engine user_equation.solver)
+  const odeMethods = await page.locator(".methods-text p").first().innerText().catch(() => "");
+  expect("P-132 the methods text names the integrator: DOP853, relative tolerance 1e-10, SciPy solve_ivp",
+    odeMethods.includes("(Y' = K*(Plateau - Y)), with asymptotic 95% confidence intervals. Y was obtained by "
+      + "numerical integration of the differential equation (DOP853, relative tolerance 1e-10; SciPy solve_ivp). "),
+    odeMethods.slice(0, 400));
 
   // Theophylline subject 1 (R datasets::Theoph) as a one-compartment ODE:
   // ka 1.777 (SE 0.3072), ke 0.05395 (SE 0.00922), V 0.3693 (SE 0.02224)
