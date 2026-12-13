@@ -23,7 +23,9 @@ import { replayPlanOf } from "../project/replay";
 import type { DataSheet, ExportPrefs, GraphSheet } from "../project/types";
 import { resultsMatrix } from "../sheets/common/download";
 import { analysisDef } from "../sheets/registry";
-import { bundleFiles, stem, zipBundle, type BundleInput } from "./bundle";
+import { bundleFiles, stem, zipBundle, type BundleFile, type BundleInput } from "./bundle";
+import { copyHtml } from "../export/clipboard";
+import { ELN_MIME, elnArchive, elnClipboard } from "../export/eln";
 import { legendFor } from "../report/legendFor";
 import { valuesPhrase } from "../report/valuesAre";
 import { familyEquivalence } from "../report/estimation/margins";
@@ -41,8 +43,12 @@ import { projectScriptEntries, projectStatsTable } from "./statsTableExport";
 type Step = { kind: "results" | "graph" | "layout"; id: string };
 
 interface Job {
-  /** The whole bundle, or only the tables and results as a workbook. */
-  mode: "bundle" | "xlsx";
+  /** The whole bundle, only the tables and results as a workbook, the
+   *  bundle as an .eln file, or one graph's parts on the clipboard. */
+  mode: "bundle" | "xlsx" | "eln" | "eln-copy";
+  /** "Copy for ELN": the clipboard item, written inside the click with
+   *  its contents still to come (as Safari and Chrome require). */
+  clip?: ElnClip;
   steps: Step[];
   input: BundleInput;
   settings: ExportPrefs;
@@ -54,6 +60,29 @@ const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnima
 /** The bundle's progress toast, resolved in place (DECISIONS 6). */
 const BUNDLE_TOAST = "bundle-export";
 const XLSX_TOAST = "xlsx-export";
+const ELN_TOAST = "eln-export";
+
+interface ElnClip {
+  fill: (c: { html: string; plain: string } | null) => void;
+  /** Settles when the browser has written it: true, or false to fall back. */
+  written: Promise<boolean>;
+}
+
+/** A clipboard item whose HTML and text arrive later. */
+function clipLater(): ElnClip {
+  let fill: ElnClip["fill"] = () => {};
+  const content = new Promise<{ html: string; plain: string } | null>((r) => { fill = r; });
+  const part = (type: "text/html" | "text/plain") => content.then((c) => {
+    if (!c) throw new Error("nothing to copy");
+    return new Blob([type === "text/html" ? c.html : c.plain], { type });
+  });
+  const Item = (globalThis as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem;
+  const written = Item && navigator.clipboard?.write
+    ? navigator.clipboard.write([new Item({ "text/html": part("text/html"), "text/plain": part("text/plain") })])
+      .then(() => true, () => false)
+    : Promise.resolve(false);
+  return { fill, written };
+}
 
 /**
  * "Download export bundle": the project file, every data table as CSV
@@ -74,13 +103,16 @@ export function useBundleExport() {
   const [index, setIndex] = useState(0);
   const hostRef = useRef<HTMLDivElement>(null);
 
-  const run = useCallback(async (mode: Job["mode"] = "bundle") => {
+  const run = useCallback(async (mode: Job["mode"] = "bundle", graphId?: string) => {
     if (job) return;
     if (!api.engineReady) {
       ui.notify("The analysis engine is still starting; try again in a moment.", { tone: "info" });
       return;
     }
     const p = api.store.project;
+    const graph = mode === "eln-copy" ? findSheet(p, graphId ?? "") : undefined;
+    if (mode === "eln-copy" && graph?.kind !== "graph") return;
+    const clip = mode === "eln-copy" ? clipLater() : undefined;
     const v = getRuntimeVersions();
     const input: BundleInput = {
       title: p.title,
@@ -99,14 +131,20 @@ export function useBundleExport() {
       replayPlan: replayPlanOf(p),
     };
     // The tables as .pzfx too, for collaborators who use Prism.
-    if (mode === "bundle") try {
+    if (mode === "bundle" || mode === "eln") try {
       const sel = pzfxSelection(p);
       if (sel.tables.length) {
         const px = await runEngine((engine) => exportPzfx(engine, sel), { priority: "user" });
         if ("xml" in px) input.pzfx = px.xml;
       }
     } catch { /* the bundle goes ahead without it */ }
-    const steps: Step[] = [
+    // Copy for ELN: the graph's analysis (its results sentence and
+    // methods), then the graph
+    const bound = graph?.kind === "graph" && graph.resultsId ? findSheet(p, graph.resultsId) : undefined;
+    const steps: Step[] = graph ? [
+      ...(bound?.kind === "results" ? [{ kind: "results" as const, id: bound.id }] : []),
+      { kind: "graph" as const, id: graph.id },
+    ] : [
       ...p.sheets.filter((s) => s.kind === "results").map((s) => ({ kind: "results" as const, id: s.id })),
       ...(mode === "xlsx" ? [] : [
         ...p.sheets.filter((s) => s.kind === "graph").map((s) => ({ kind: "graph" as const, id: s.id })),
@@ -117,9 +155,12 @@ export function useBundleExport() {
       ...DEFAULT_EXPORT, ...(p.prefs.export ?? {}), transparent: false, scaleText: false,
     };
     setIndex(0);
-    setJob({ mode, steps, input, settings });
+    setJob({ mode, steps, input, settings, clip });
     if (mode === "xlsx") ui.notify("Preparing the Excel workbook…", { tone: "progress", id: XLSX_TOAST });
-    else ui.notify("Preparing the export bundle…", { tone: "progress", id: BUNDLE_TOAST });
+    else if (mode === "eln") ui.notify("Preparing the .eln file…", { tone: "progress", id: ELN_TOAST });
+    else if (mode === "eln-copy") {
+      ui.notify(`Preparing “${graph!.name}” for your notebook…`, { tone: "progress", id: ELN_TOAST });
+    } else ui.notify("Preparing the export bundle…", { tone: "progress", id: BUNDLE_TOAST });
   }, [job, api, ui]);
 
   const step = job?.steps[index];
@@ -148,11 +189,62 @@ export function useBundleExport() {
       }
       setJob(null);
     };
+    const finishCopy = async (clip: ElnClip) => {
+      const b = job.input;
+      const g = b.graphs[0];
+      const graph = findSheet(api.project, job.steps[job.steps.length - 1].id);
+      const name = graph?.name ?? "";
+      if (!g?.png) {
+        clip.fill(null);
+        ui.notify(`Could not copy “${name}” for your notebook: the graph could not be drawn. `
+          + "Open it, wait for it to appear, and try again.", { tone: "error", id: ELN_TOAST });
+        return;
+      }
+      const c = elnClipboard({
+        name, png: g.png, width: job.settings.width, height: job.settings.height,
+        legend: b.legends?.find((l) => l.kind === "graph")?.text ?? null,
+        sentence: b.legends?.find((l) => l.kind === "results")?.text ?? null,
+        methods: b.methods[0]?.text ?? null, app: b.app,
+      });
+      clip.fill(c);
+      if (await clip.written || await copyHtml(c.html, c.plain)) {
+        ui.notify(`Copied “${name}” for your notebook: the figure, its legend`
+          + `${b.legends?.some((l) => l.kind === "results") ? ", the results" : ""}`
+          + `${b.methods.length ? " and the methods" : ""}. Paste it into the entry.`,
+        { tone: "success", id: ELN_TOAST });
+      } else {
+        ui.notify(`Could not copy “${name}” for your notebook: the browser refused the clipboard. `
+          + "Download the .eln file instead (File menu).", { tone: "error", id: ELN_TOAST });
+      }
+    };
+    const finishEln = async (files: BundleFile[]) => {
+      const st = stem(job.input.title, "opendose-project");
+      const name = `${st}.eln`;
+      const zip = await elnArchive({ title: job.input.title, stem: st, files, date: job.input.date,
+        app: job.input.app });
+      saveBlob(new Blob([zip as Uint8Array<ArrayBuffer>], { type: ELN_MIME }), name);
+      ui.notify(`Saved “${name}” for your electronic lab notebook: ${files.length} files`
+        + (job.input.skipped.length ? `; not included: ${job.input.skipped.join(", ")}` : "") + ".",
+      { tone: "success", id: ELN_TOAST });
+    };
     const finish = () => {
       if (job.mode === "xlsx") { finishXlsx(); return; }
+      if (job.clip) {
+        const clip = job.clip;
+        void finishCopy(clip).catch(() => clip.fill(null)).finally(() => setJob(null));
+        return;
+      }
       // every results sheet has its result by now (each step waited for it)
       const files = bundleFiles({ ...job.input, stats: projectStatsTable(api.store.project, api.results).rows,
         scripts: projectScriptEntries(api.store.project, api.results) });
+      if (job.mode === "eln") {
+        void finishEln(files).catch((e: unknown) => {
+          const why = String(e instanceof Error ? e.message : e).replace(/\.$/, "");
+          ui.notify(`Could not make the .eln file: ${why}. Try again, or download the export bundle.`,
+            { tone: "error", id: ELN_TOAST });
+        }).finally(() => setJob(null));
+        return;
+      }
       const zip = zipBundle(files);
       saveBlob(new Blob([zip as Uint8Array<ArrayBuffer>], { type: "application/zip" }),
         `${stem(job.input.title, "opendose-project")}-bundle.zip`);
@@ -236,9 +328,13 @@ export function useBundleExport() {
     };
     go().catch((e: unknown) => {
       const why = String(e instanceof Error ? e.message : e).replace(/\.$/, "");
+      job.clip?.fill(null);
       if (job.mode === "xlsx") {
         ui.notify(`Could not make the Excel workbook: ${why}. Try again, or export each table as CSV.`,
           { tone: "error", id: XLSX_TOAST });
+      } else if (job.mode === "eln" || job.mode === "eln-copy") {
+        ui.notify(`Could not make the ${job.mode === "eln" ? ".eln file" : "notebook copy"}: ${why}. `
+          + "Try again, or download the export bundle.", { tone: "error", id: ELN_TOAST });
       } else {
         ui.notify(`Could not make the export bundle: ${why}. Try again, or export the parts one by one.`,
           { tone: "error", id: BUNDLE_TOAST });

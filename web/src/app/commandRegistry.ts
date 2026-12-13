@@ -25,8 +25,8 @@ import { notify } from "../components/ui/Toast.store";
 import { openRatesTool } from "../rates/events";
 import { openFlowEvents } from "../sheets/assays/flow/eventsModel";
 import {
-  exportBundle, exportPzfxFile, exportStatsTable, exportWorkbook, openBatch, openPptxExport, openReplay,
-  openShareLink,
+  copyForEln, exportBundle, exportEln, exportPzfxFile, exportStatsTable, exportWorkbook, openBatch,
+  openPptxExport, openReplay, openShareLink,
 } from "../share/events";
 import { PZFX_TYPES } from "../share/pzfx";
 
@@ -109,6 +109,10 @@ export function useCommandRegistry(): Command[] {
 
   return useMemo(() => {
     const selected = findSheet(project, selectedId);
+    // Copy for ELN takes the graph on screen, else the first graph of its family
+    const elnRoot = selected ? familyRootId(project, selected.id) : null;
+    const elnGraph = selected?.kind === "graph" ? selected
+      : elnRoot ? familyChildren(project, elnRoot).find((c) => c.kind === "graph") : undefined;
     const list: Command[] = [
       // ---- file
       { id: "new-project", label: "New project…", group: "file",
@@ -163,6 +167,13 @@ export function useCommandRegistry(): Command[] {
         keywords: "send colleague url", run: () => openShareLink() },
       { id: "bundle", label: "Download export bundle (.zip)", group: "share",
         keywords: "zip csv svg png methods archive", run: () => exportBundle() },
+      { id: "eln", label: "Download ELN file (.eln)", group: "share",
+        keywords: "eln electronic lab notebook elabftw rspace kadi4mat chemotion openbis ro-crate archive",
+        run: () => exportEln() },
+      { id: "eln-copy", label: "Copy for ELN (figure, legend, results, methods)", group: "share",
+        disabled: !elnGraph,
+        keywords: "eln electronic lab notebook elabftw rspace paste figure legend results methods clipboard",
+        run: () => { if (elnGraph) copyForEln(elnGraph.id); } },
       { id: "xlsx", label: "Export tables and results to Excel (.xlsx)", group: "share",
         keywords: "excel xlsx workbook spreadsheet sheets csv numbers", run: () => exportWorkbook() },
       { id: "stats-csv", label: "Export statistics table (.csv)", group: "share",

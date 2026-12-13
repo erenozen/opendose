@@ -1629,6 +1629,88 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
   await rp.close();
 }
 
+// --- P-128: the .eln file and Copy for ELN. File › Download ELN file
+// saves the export bundle as an RO-Crate (.eln): scripts/eln-validate.py
+// checks the ELN Consortium layout, every file's size and sha256, and runs
+// rocrate-validator on it. Copy for ELN puts one rich-text item on the
+// clipboard: the figure, its legend, the results sentence and the methods,
+// as the app shows them.
+{
+  const ep = await context.newPage();
+  ep.on("pageerror", (e) => errors.push(`pageerror (eln page): ${e.message}`));
+  await ep.goto(url, { waitUntil: "domcontentloaded" });
+  await ep.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  await ep.waitForSelector(".plot-card .plot.js-plotly-plot", { timeout: 30000 });
+  const [dl] = await Promise.all([ep.waitForEvent("download", { timeout: 240000 }), fileMenu(ep, "Download ELN file (.eln)")]);
+  const elnPath = join(tmp, dl.suggestedFilename());
+  await dl.saveAs(elnPath);
+  expect("P-128: the .eln file is named after the project", /^[a-z0-9-]+\.eln$/.test(dl.suggestedFilename()),
+    dl.suggestedFilename());
+  const eln = unzipSync(new Uint8Array(readFileSync(elnPath)));
+  const stem = dl.suggestedFilename().replace(/\.eln$/, "");
+  const inside = Object.keys(eln).filter((n) => n.startsWith(`${stem}/${stem}/`)).map((n) => n.slice(stem.length * 2 + 2));
+  expect("P-128: the .eln holds the bundle: project file, tables, results, graphs, methods, legends, citation",
+    ["README.txt", "project.json", "methods.txt", "legends.txt", "CITATION.txt", "data/dose-response.csv",
+      "graphs/graph-of-dose-response.svg", "graphs/graph-of-dose-response.png", "graphs/graph-of-dose-response.pdf"]
+      .every((n) => inside.includes(n)) && Object.keys(eln).some((n) => n.startsWith(`${stem}/${stem}/results/`)),
+    inside.join(", ").slice(0, 400));
+  const elnToast = await ep.locator(".toast .toast-message", { hasText: /for your electronic lab notebook/ }).last()
+    .innerText().catch(() => "");
+  expect("P-128: a toast says the .eln file was saved and how many files it holds",
+    new RegExp(`^Saved “${stem}\\.eln” for your electronic lab notebook: \\d+ files`).test(elnToast), elnToast);
+  const py = process.env.PYTHON ?? "python3";
+  const v = spawnSync(py, [join(here, "eln-validate.py"), elnPath], { encoding: "utf8" });
+  if (v.status !== 0 && /No such file|rocrate-validator ran/.test(v.stdout + v.stderr) && !/^ok {3}one root/m.test(v.stdout)) {
+    console.log(`skip eln-validate.py could not run for ${py}: ${(v.stderr || v.stdout).slice(-200)}`);
+  } else {
+    for (const line of v.stdout.trim().split("\n")) console.log(`     eln-validate: ${line}`);
+    expect("P-128: eln-validate.py passes (ELN layout, sizes and sha256, rocrate-validator at REQUIRED)",
+      v.status === 0, (v.stderr || "").slice(-300));
+  }
+
+  // Copy for ELN, from the dose-response family (its graph)
+  const sentence = (await ep.locator(".report-sentence p").first().innerText().catch(() => "")).trim();
+  await fileMenu(ep, "Copy for ELN (figure, legend, results, methods)");
+  const copied = ep.locator(".toast .toast-message", { hasText: /^(Copied|Could not copy) “.*” for your notebook/ }).last();
+  await copied.waitFor({ timeout: 120000 }).catch(() => {});
+  const copyMsg = await copied.innerText().catch(() => "");
+  expect("P-128: Copy for ELN says what it copied",
+    copyMsg === "Copied “Graph of Dose response” for your notebook: the figure, its legend, the results and the methods. "
+      + "Paste it into the entry.", copyMsg);
+  const eclip = await ep.evaluate(async () => {
+    const out = {};
+    for (const it of await navigator.clipboard.read()) {
+      for (const t of it.types) out[t] = await (await it.getType(t)).text();
+    }
+    return out;
+  });
+  const ehtml = eclip["text/html"] ?? "", eplain = eclip["text/plain"] ?? "";
+  const imgB64 = /<img src="data:image\/png;base64,([^"]+)" width="(\d+)" height="(\d+)"/.exec(ehtml);
+  const png = imgB64 ? Buffer.from(imgB64[1], "base64") : Buffer.alloc(0);
+  expect("P-128: the clipboard item is HTML and plain text, the HTML with the figure as an inline PNG",
+    !!imgB64 && png.subarray(0, 8).toString("hex") === "89504e470d0a1a0a" && eplain.startsWith("Graph of Dose response"),
+    `${ehtml.length} characters of HTML, PNG ${png.length} bytes`);
+  const legends = strFromU8(eln[`${stem}/${stem}/legends.txt`] ?? new Uint8Array());
+  const methods = strFromU8(eln[`${stem}/${stem}/methods.txt`] ?? new Uint8Array());
+  const legendLine = /^Figure legend\. (.+)$/m.exec(eplain)?.[1] ?? "";
+  const resultsLine = /^Results\. (.+)$/m.exec(eplain)?.[1] ?? "";
+  const methodsPart = /^Methods\. ([\s\S]+?)\n\nMade with OpenDose/m.exec(eplain)?.[1] ?? "";
+  expect("P-128: the legend is the graph's legend, as the bundle writes it",
+    legendLine.length > 20 && legends.includes(legendLine), legendLine.slice(0, 160));
+  expect("P-128: the results sentence is the one the results sheet shows",
+    !!sentence && resultsLine === sentence, `${resultsLine.slice(0, 200)} | shown: ${sentence.slice(0, 200)}`);
+  // engine/tests/reference/fit_graph.py: IC50 1.040e-7 M, log10 = -6.983;
+  // the sentence writes them as the results sheet does
+  expect("P-128: the results sentence carries the example's fit (IC50 1.040e-7 M, LogIC50 -6.983: fit_graph.py)",
+    /LogIC50 = −6\.983, 95% CI/.test(resultsLine) && /\bIC50 = 1\.04e-7, 95% CI/.test(resultsLine),
+    resultsLine.slice(0, 260));
+  expect("P-128: the methods are the analysis' methods text, as the bundle writes it",
+    methodsPart.length > 40 && methods.includes(methodsPart.split("\n")[0]), methodsPart.slice(0, 160));
+  expect("P-128: the figure is shown at the export size", imgB64 && Number(imgB64[2]) > 0 && Number(imgB64[3]) > 0,
+    imgB64 ? `${imgB64[2]} x ${imgB64[3]}` : "");
+  await ep.close();
+}
+
 console.log("files in", tmp);
 console.log("errors:", errors.length ? errors : "none");
 await browser.close();

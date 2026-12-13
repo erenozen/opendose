@@ -105,6 +105,8 @@ export default function ShareHost() {
       const req = (e as CustomEvent<ShareRequest>).detail;
       if (req.kind === "bundle") void runBundle();
       else if (req.kind === "xlsx") void runBundle("xlsx");
+      else if (req.kind === "eln") void runBundle("eln");
+      else if (req.kind === "eln-copy") void runBundle("eln-copy", req.graphId);
       else if (req.kind === "pzfx") void savePzfx(req.dataId);
       else if (req.kind === "stats") {
         const { api: a, ui: u } = live.current;

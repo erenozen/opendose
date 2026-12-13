@@ -869,3 +869,58 @@ the graph with its export settings and Download writes the identical
 192972 bytes, recipe included; the SVG and the PDF reopen as copies (2)
 and (3); a plain PNG and a schema-breaking recipe get their messages).
 
+
+## ELN-ready export (P-128, 2026-12-13)
+
+File, Download ELN file (.eln) saves the export bundle (project file,
+data tables, results, graphs, layouts, methods, legends, statistics,
+scripts, citation) as an `.eln` file: a zip with one root folder named as
+the archive, holding `ro-crate-metadata.json` and one project folder with
+every bundle file, as "The ELN file format" asks (The ELN Consortium,
+https://github.com/TheELNConsortium/TheELNFileFormat, SPECIFICATION.md;
+read 2026-12-13, which follows RO-Crate 1.2 and gives the profile IRI
+`https://purl.org/elnconsortium/eln-spec/1.2+20260923`; the plan said
+RO-Crate 1.1, the specification now says 1.2, and the file follows the
+specification). The descriptor conforms to RO-Crate 1.2 and names
+OpenDose as `sdPublisher`; every File has name, encodingFormat (IANA
+type), contentSize (bytes, a string), sha256 and, where the bundle README
+has one, a description. The root's license is a "No license stated"
+entity: the data's license is the authors' to choose. MIME type
+`application/vnd.eln+zip`. A file only: OpenDose never calls a notebook.
+
+File, Copy for ELN (figure, legend, results, methods) puts one clipboard
+item with HTML and plain text: the graph on screen (or the first graph of
+the selected table's family) as an inline PNG at the export size, its
+figure legend, the results sentence of its analysis and the methods text,
+each as the bundle writes them; a part the graph does not have is left
+out. The item is created inside the click with its contents still
+rendering, as Safari and Chrome require.
+
+Oracle: rocrate-validator 0.14.0 (`pip install roc-validator`, installed
+into the project venv as a test-only tool), run by
+`web/scripts/eln-validate.py` on the extracted root folder (the validator
+reads a crate whose metadata sits at the top of the zip; an .eln keeps it
+one folder down). On the example project's .eln (28 files): ro-crate-1.2
+profile, REQUIRED severity, 63 of 66 checks passed, 3 skipped (web-based
+and detached-crate checks that do not apply), 0 failed. At RECOMMENDED
+severity it also asks for a root publisher, an SPDX license URL, a ROR id
+for the Organization, a description on every file and a single-valued
+hasPart; these are left as they are (OpenDose cannot know the publisher
+or the license, and the ELN examples use hasPart arrays).
+
+Not run here: the import into an offline eLabFTW instance (none is
+available on this machine). Eren to check by hand: eLabFTW, Import, the
+example's .eln.
+
+`web/src/export/__tests__/eln.test.ts` (zip layout; sizes and SHA-256
+against node:crypto; descriptor, publisher, root and project datasets,
+profile and license entities, ids unique, keywords one string;
+encodingFormat; the clipboard HTML escaped, parts in order, missing parts
+left out); `web/scripts/e2e-export.mjs` (the example's .eln holds the
+bundle and passes eln-validate.py; Copy for ELN's toast; the clipboard
+HTML has the figure as an inline PNG at 800 x 600; its legend is the
+bundle's legends.txt line, its results sentence the one the results sheet
+shows, with LogIC50 = −6.983 and IC50 = 1.04e-7, the example's fit in
+`engine/tests/reference/fit_graph.py`, and its methods the bundle's
+methods.txt).
+
