@@ -9,6 +9,7 @@
   font-size: var(--text-body-s); color: var(--ink-2);
 }
 .contrast-coefficients { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-8) var(--space-12); }
+.contrast-sets td { text-align: center; }
 .contrast-status { min-height: 18px; margin: 0; font-size: var(--text-body-s); color: var(--ink-2); }
 .contrast-status[data-problem] { color: var(--danger); }
 .custom-contrasts-results { margin-top: var(--space-16); }

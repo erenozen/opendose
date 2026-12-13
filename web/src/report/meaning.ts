@@ -999,6 +999,55 @@ function countModelMeaning(r: R, style: PStyle): Meaning | null {
     `${model}: ${why}`);
 }
 
+/** Generalized linear mixed model (P-129): the odds or rate ratio of the
+ *  first coefficient within a group, with the boundary or convergence
+ *  state next to it. */
+function glmmMeaning(r: R, style: PStyle): Meaning | null {
+  const coefs: R[] = (Array.isArray(r.fixed_effects) ? r.fixed_effects : [])
+    .filter((c: R) => c && c.term !== "(Intercept)" && num(c.p));
+  if (!coefs.length) return null;
+  const binomial = r.family === "binomial";
+  const g = String(r.group ?? "group");
+  const test = `${binomial ? "Binomial" : "Poisson"} generalized linear mixed model: models ${binomial
+    ? "the share of positives out of the number counted" : "counts"} with each ${g} as a random intercept, so rows `
+    + `from the same ${g} are not counted as independent.`;
+  const sources = [SRC.bolker2009, binomial ? SRC.wartonHui2011 : SRC.mccullaghNelder1989];
+  if (r.converged === false) {
+    return meaning(`The model did not converge (${String(r.convergence ?? "")}), so its estimates should not be `
+      + "reported; simplify the model or check for a level with almost no positives.", sources, undefined, test);
+  }
+  const c = coefs[0];
+  const key = binomial ? "odds_ratio" : "rate_ratio";
+  if (!num(c[key])) return null;
+  const ci = ci2(c[`${key}_ci`]);
+  const lvl = num(r.ci_level) ? `${Number((r.ci_level * 100).toPrecision(4))}%` : "95%";
+  const ciT = ci ? `, ${lvl} CI ${fmt(ci[0])} to ${fmt(ci[1])}` : "";
+  const term = String(c.term);
+  const cut = term.indexOf(": ");
+  const variable = cut > 0 && !term.includes(" × ") ? term.slice(0, cut) : term;
+  const level = cut > 0 && !term.includes(" × ") ? term.slice(cut + 2) : null;
+  const ref = level ? (r.levels?.[variable] ?? [])[0] : null;
+  const outcome = String(r.outcome ?? "the outcome");
+  const what = binomial ? `the odds of ${outcome}${r.totals ? ` (out of ${String(r.totals)})` : ""}`
+    : `the rate of ${outcome}${r.exposure ? ` per unit of ${String(r.exposure)}` : ""}`;
+  const lead = level ? `${variable} ${level} multiplied ${what} by ${fmt(c[key])} compared with ${variable} ${ref ?? "the reference level"}`
+    : `Each one-unit increase in ${variable} multiplied ${what} by ${fmt(c[key])}`;
+  const sig = c.p < ALPHA;
+  const verdict = sig
+    ? `a ratio this far from 1 would be unusual (${P(c.p, style)}) if ${variable} had no effect`
+    : `the data do not show an effect (${P(c.p, style)}), and the CI includes 1`;
+  const bound = r.boundary ? `; the ${g} variance was estimated at zero (a boundary fit), so this is the ordinary `
+    + `${binomial ? "binomial" : "Poisson"} regression's estimate` : "";
+  return meaning(`${lead[0].toUpperCase()}${lead.slice(1)} within the same ${g} (${binomial ? "odds" : "rate"} `
+    + `ratio${ciT})${bound}; ${verdict}.`,
+    [...sources, sig ? S.greenland2016 : S.amrhein2019],
+    binomial ? `the odds ratio as the change for the whole population. It compares rows of the same ${g}; averaged over `
+      + `${g} groups the odds ratio is closer to 1, and it multiplies the odds, not the share of positives.`
+      : `the rate ratio as a difference in counts. It multiplies the expected count within a ${g}: when the reference rate `
+      + "is low, a large ratio can be a small change in counts.",
+    test);
+}
+
 /** Ordinal (proportional-odds) regression (P-88): the odds ratio of a
  *  higher score for the first predictor, and the proportional-odds check
  *  when it fails. */
@@ -1273,6 +1322,7 @@ export function meaningOf(input: MeaningInput): Meaning | null {
       // the general mixed model on a long table: its grouping column is the unit
       case "lmm": return mixedUnitMeaning({ ...r, analysis: "mixed_grouping", grouping: `${String(r.group)} groups`,
         n_units: r.n_groups?.[r.group], icc: r.variance_shares?.[r.group], design_note: undefined }, style);
+      case "glmm": return glmmMeaning(r, style);
       case "subject_auc": return subjectAucMeaning(r, style);
       case "qpcr": return qpcrMeaning(r, o, style);
       default: return input.analysisId === "quantal" ? quantalMeaning(r) : null;

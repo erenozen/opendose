@@ -233,10 +233,34 @@ test("uncertainty carried through Normalize: what the SDs are, and are not", () 
   assert.equal(meaningOf({ result: { analysis: "normalize", datasets: [] }, style: "graphpad" }), null);
 });
 
+test("GLMM (P-129): Wald χ² per term, then each odds ratio; the meaning says within the same herd", () => {
+  const r = FX.glmm.result;
+  const [term, p2] = rows("glmm");
+  assert.deepEqual(pick(term, ["comparison", "n", "statistic", "value", "df", "p"]), {
+    comparison: "period", n: "56 rows; 15 herd groups", statistic: "Wald χ²", value: "24.95", df: "3", p: "< 0.0001" });
+  assert.match(term.test, /^binomial \(logit\) generalized linear mixed model \(maximum likelihood, Laplace; /);
+  assert.deepEqual(pick(p2, ["comparison", "statistic", "value", "p", "estimate", "estimateValue", "ciLower", "ciUpper"]), {
+    comparison: "period: 2", statistic: "z", value: "-3.236", p: "0.001212", estimate: "Odds ratio",
+    estimateValue: "0.3707", ciLower: "0.2032", ciUpper: "0.6762" });
+  assert.equal(rows("glmm").length, 4);
+  const m = mean(r);
+  assert.equal(m.sentence, "Period 2 multiplied the odds of incidence (out of size) by 0.3707 compared with period 1 "
+    + "within the same herd (odds ratio, 95% CI 0.2032 to 0.6762); a ratio this far from 1 would be unusual "
+    + "(P = 0.0012) if period had no effect.");
+  assert.match(m.misreading!, /averaged over herd groups the odds ratio is closer to 1/);
+  cites(m, SRC.bolker2009, SRC.wartonHui2011);
+  const b = clone(r);
+  b.boundary = true;
+  assert.match(mean(b).sentence, /; the herd variance was estimated at zero \(a boundary fit\), so this is the ordinary binomial regression's estimate;/);
+  const nc = clone(r);
+  nc.converged = false;
+  assert.match(mean(nc).sentence, /^The model did not converge \(.*\), so its estimates should not be reported/);
+});
+
 test("script export: no pretend call for the kinds without one; each says why and names the closest R call", () => {
   const table = { type: "xy", x: [], xTitle: "", rowTitles: [], datasets: [], subcolumnFormat: "replicates" } as any;
   const entries = ["relative_potency", "compare_global_fits", "precision_study", "competing_risks", "parametric_survival",
-    "meta_analysis", "smooth_spline", "curve_ops"].map((k) => ({ sheet: k, analysisId: "x", result: FX[k].result,
+    "meta_analysis", "smooth_spline", "curve_ops", "glmm"].map((k) => ({ sheet: k, analysisId: "x", result: FX[k].result,
     options: {}, table, dataName: "t", csv: "data/t.long.csv" }));
   assert.deepEqual(scriptCoverage(entries).run, []);
   const meta = { title: "t", app: "OpenDose", date: "2026-11-24T00:00:00.000Z" };
@@ -244,7 +268,9 @@ test("script export: no pretend call for the kinds without one; each says why an
   assert.match(py, /# Cumulative incidence with Gray's test: SciPy and statsmodels have no such call/);
   assert.match(py, /# statsmodels\.stats\.meta_analysis\.combine_effects pools the same estimates, but its random-effects tau² is DerSimonian-Laird or Paule-Mandel, not REML; not run here\./);
   assert.doesNotMatch(py, /No standard call is written for this analysis/);
+  assert.match(py, /# statsmodels has no maximum-likelihood GLMM: its BinomialBayesMixedGLM and PoissonBayesMixedGLM are variational Bayes fits/);
   const r = analysisR(entries, meta);
   assert.match(r, /# Closest call: cmprsk::cuminc\(ftime, fstatus, group\)/);
+  assert.match(r, /# Closest call: lme4::glmer\(cbind\(positives, counted - positives\) ~ factors \+ \(1 \| group\), family = binomial/);
   assert.match(r, /# Closest call: survival::survreg\(Surv\(time, event\) ~ group, dist = "weibull"\)/);
 });

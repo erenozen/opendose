@@ -34,6 +34,9 @@ type R = Record<string, any>;
 // its own results; the grouping-column sheet switches to it.
 const LmmResults = lazy(() => import("./lmmPanels").then((m) => ({ default: m.LmmResults })));
 const LmmMethods = lazy(() => import("./lmmPanels").then((m) => ({ default: m.LmmMethods })));
+// Binomial and Poisson outcomes (P-129, engine glmm).
+const GlmmResults = lazy(() => import("./glmmPanels").then((m) => ({ default: m.GlmmResults })));
+const GlmmMethods = lazy(() => import("./glmmPanels").then((m) => ({ default: m.GlmmMethods })));
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const f = (v: unknown, d?: number) => (num(v) ? formatSig(v, d) : "n/a");
@@ -120,12 +123,14 @@ export function FamilyComparisons({ block, what, name, ciLevel = 0.95, familyHea
 
 /** Unit, comparisons, CI level and negative variance (both analyses). */
 export function UnitControls<O extends MixedUnitOptions>({ o, set, a, b, la, lb, general = false,
-  comparisons = true }: {
+  comparisons = true, glmm = false }: {
   o: O; set: (patch: Partial<O>) => void; a: string; b: string | null; la: string[]; lb: string[];
   /** The general model (P-87): variances bounded at zero, no containment df. */
   general?: boolean;
   /** false: no factor, so nothing to compare (covariates only). */
   comparisons?: boolean;
+  /** A binomial or Poisson outcome (P-129): no residual variance, no df. */
+  glmm?: boolean;
 }) {
   const words = unitWords(o.unit, o.unitCustom);
   const scopes: ComparisonScope[] = b ? SCOPES : ["a_means"];
@@ -202,7 +207,11 @@ export function UnitControls<O extends MixedUnitOptions>({ o, set, a, b, la, lb,
             {[0.9, 0.95, 0.99].map((l) => <option key={l} value={l}>{levelPct(l)}</option>)}
           </select>
         </label>
-        {general ? (
+        {glmm ? (
+          <p className="hint-block">The {words.singular} variance is bounded at zero, as lme4 does: a
+            variance the data put at zero is reported as a boundary (singular) fit. Tests are Wald z and
+            χ² tests, which need no df.</p>
+        ) : general ? (
           <>
             <p className="hint-block">Variances are bounded at zero, as lme4 does: a variance the data
               put at zero is reported as a boundary (singular) fit.</p>
@@ -241,6 +250,7 @@ export function MixedUnitResults({ options, result: r }: ResultsProps<MixedUnitO
   if (!r) return null;
   if (r.error) return <div className="results-error" role="alert">{String(r.error)}</div>;
   if (r.analysis === "lmm") return <Suspense fallback={null}><LmmResults result={r} /></Suspense>;
+  if (r.analysis === "glmm") return <Suspense fallback={null}><GlmmResults result={r} /></Suspense>;
   const words = wordsOf(r);
   const { a, b } = factorsOf(r);
   const grouping = r.analysis === "mixed_grouping";
@@ -393,6 +403,7 @@ export function MixedUnitResults({ options, result: r }: ResultsProps<MixedUnitO
 
 export function MixedUnitMethods({ result: r }: ResultsProps<MixedUnitOptions, R>) {
   if (r?.analysis === "lmm") return <Suspense fallback={null}><LmmMethods result={r} /></Suspense>;
+  if (r?.analysis === "glmm") return <Suspense fallback={null}><GlmmMethods result={r} /></Suspense>;
   if (!r || r.error || !Array.isArray(r.anova)) return null;
   return <CopyableMethods text={mixedMethodsText(r, wordsOf(r), String(r.outcome ?? "the value"))} />;
 }
@@ -479,6 +490,8 @@ export function MixedNestedPlot({ graph, options, result, titles, scheme, format
       annotations.push({ text: result?.error ? "No graph: the analysis did not run"
         : result?.analysis === "lmm" ? "No graph: this graph draws each group's mean within the "
           + "factor levels, and a model with covariates or groups that span the levels has none"
+        : result?.analysis === "glmm" ? "No graph: this graph draws a measured outcome; the binomial or "
+          + "Poisson model's ratios and predicted values are in its results"
         : "No results yet: this graph draws a nested two-way ANOVA or a mixed model with a grouping column",
         showarrow: false, font: { color: chrome.muted, size: 13 }, x: 0.5, y: 0.5,
         xref: "paper", yref: "paper" });

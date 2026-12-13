@@ -303,6 +303,35 @@ function glmFacts(r: R): KeyFacts {
   return items.length ? { kind: "figures", items } : null;
 }
 
+/** Generalized linear mixed model (P-129): the odds or rate ratio of each
+ *  level of the first factor (or per unit of the first covariate) against
+ *  the reference, within a group, with its Wald CI and P. A fit that did
+ *  not converge is demoted: the reason first, the figure small. */
+function glmmFacts(r: R): KeyFacts {
+  const fixed = (Array.isArray(r.fixed_effects) ? r.fixed_effects : []) as R[];
+  const first = (r.factor_names as string[] | undefined)?.[0] ?? (r.covariates as string[] | undefined)?.[0];
+  if (!first || !fixed.length) return null;
+  const key = r.family === "binomial" ? "odds_ratio" : "rate_ratio";
+  const name = key === "odds_ratio" ? "Odds ratio" : "Rate ratio";
+  const ref = (r.levels as Record<string, string[]> | undefined)?.[first]?.[0];
+  const pct = `${Number(((r.ci_level ?? 0.95) * 100).toPrecision(4))}%`;
+  const model = `${r.family === "binomial" ? "binomial" : "Poisson"} mixed model, ${r.n_values} rows, `
+    + `${r.n_groups} ${String(r.group ?? "group")} groups${r.boundary ? " (boundary fit)" : ""}`;
+  const items = fixed.filter((c) => c.term === first || String(c.term).startsWith(`${first}: `))
+    .filter((c) => !String(c.term).includes(" × ") && typeof c[key] === "number")
+    .map((c): KeyItem => {
+      const level = c.term === first ? null : String(c.term).slice(first.length + 2);
+      const lims = c[`${key}_ci`] as number[] | undefined;
+      return { title: level === null ? `${first}, per unit` : `${first}: ${level} vs. ${ref ?? "reference"}`,
+        figure: { name, value: formatSig(c[key]),
+          ci: lims ? `${pct} CI ${formatSig(lims[0])} to ${formatSig(lims[1])}` : undefined,
+          facts: [`${pLabel(c.p)} (Wald z)`, model],
+          ...(r.converged === false ? { demoted: `The fit did not converge (${String(r.convergence ?? "")}): `
+            + "do not report this estimate." } : {}) } };
+    });
+  return items.length ? { kind: "figures", items } : null;
+}
+
 /** Competing risks (P-90): with two or more groups, Gray's P per kind of
  *  event with each group's cumulative incidence at the reported time;
  *  with one group, the cumulative incidence of each kind at that time. */
@@ -397,6 +426,7 @@ export function keyFacts(result: unknown, opts: { xUnit?: string; yUnit?: string
   if (r.analysis === "competing_risks") return competingFacts(r);
   if (r.analysis === "parametric_survival") return parametricFacts(r);
   if (r.analysis === "meta_analysis") return metaFacts(r);
+  if (r.analysis === "glmm") return glmmFacts(r);
   if (r.analysis === "binomial_regression" || r.analysis === "negative_binomial_regression"
     || r.analysis === "ordinal_regression"
     || (r.analysis === "logistic_regression" && r.method === "firth")) return glmFacts(r);

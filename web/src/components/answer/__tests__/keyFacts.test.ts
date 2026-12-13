@@ -106,3 +106,27 @@ test("parameter labels and CIs match the fit table", () => {
     "Top (shared)");
   assert.equal(paramCI({ value: 1, se: 1, ci95: [null as never, 2], constrained: false }), "(very wide) to 2");
 });
+
+test("GLMM (P-129): each level's odds ratio against the first, within a group; a fit that did not converge is demoted", () => {
+  const r = {
+    analysis: "glmm", family: "binomial", group: "herd", n_values: 56, n_groups: 15, ci_level: 0.95,
+    factor_names: ["period"], covariates: [], levels: { period: ["1", "2"] }, converged: true, boundary: false,
+    fixed_effects: [
+      { term: "(Intercept)", estimate: -1.3985, se: 0.2325, z: -6.02, p: 1.8e-9, ci: [-1.85, -0.94] },
+      { term: "period: 2", estimate: -0.9923, se: 0.3066, z: -3.236, p: 0.001212, ci: [-1.59, -0.39],
+        odds_ratio: 0.37069, odds_ratio_ci: [0.20321, 0.67623] },
+    ],
+  };
+  const k = keyFacts(r) as any;
+  assert.equal(k.kind, "figures");
+  assert.equal(k.items.length, 1);
+  assert.equal(k.items[0].title, "period: 2 vs. 1");
+  assert.deepEqual(k.items[0].figure, { name: "Odds ratio", value: "0.3707", ci: "95% CI 0.2032 to 0.6762",
+    facts: ["P = 0.001212 (Wald z)", "binomial mixed model, 56 rows, 15 herd groups"] });
+  const b = keyFacts({ ...r, boundary: true, family: "poisson",
+    fixed_effects: [r.fixed_effects[0], { ...r.fixed_effects[1], rate_ratio: 2, rate_ratio_ci: [1, 4] }] }) as any;
+  assert.equal(b.items[0].figure.name, "Rate ratio");
+  assert.match(b.items[0].figure.facts[1], /\(boundary fit\)$/);
+  const nc = keyFacts({ ...r, converged: false, convergence: "relative gradient 0.03 above 0.002" }) as any;
+  assert.match(nc.items[0].figure.demoted, /^The fit did not converge \(relative gradient 0\.03 above 0\.002\): do not report/);
+});

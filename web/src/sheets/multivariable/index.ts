@@ -38,6 +38,7 @@ import {
 import {
   ANALYSIS_MV_ANCOVA, defaultAncova, normalizeAncova, runAncova, type AncovaOptions, type AncovaResult,
 } from "./ancova";
+import { ANALYSIS_MV_NWAY, defaultNway, normalizeNway, runNway, type NwayOptions } from "./nway";
 
 // Panels load on first use (sheets/lazy.ts).
 const controlsModule = () => import("./controls");
@@ -332,6 +333,29 @@ export const mvOrdinal = defineAnalysis<OrdinalOptions, OrdinalResult>({
   MethodsPanel: OrdinalMethods,
 });
 
+// Factorial ANOVA with two to six factors from a long table (P-130; panels
+// in ./nwayPanels).
+const nwayPanels = () => import("./nwayPanels");
+const NwayControls = lazyPart(nwayPanels, "NwayControls");
+const NwayResults = lazyPart(nwayPanels, "NwayResults");
+const NwayMethods = lazyPart(nwayPanels, "NwayMethods");
+
+export const mvNway = defineAnalysis<NwayOptions, Record<string, unknown>>({
+  id: ANALYSIS_MV_NWAY,
+  label: "Factorial ANOVA (two to six factors, long table)",
+  short: "Factorial ANOVA",
+  description: "An outcome and two to six factor columns: the full factorial model with Type III sums of "
+    + "squares, cell and marginal means, comparisons of each factor's means and contrasts over the cells.",
+  sheetName: (t) => `Factorial ANOVA of ${t}`,
+  defaultOptions: ({ table }) => defaultNway(table),
+  normalizeOptions: (raw, { table }) => normalizeNway(raw, table),
+  run: runNway,
+  defaultGraph: null,
+  ControlsPanel: NwayControls,
+  ResultsPanel: NwayResults,
+  MethodsPanel: NwayMethods,
+});
+
 // ------------------------------------------------------------ graphs
 
 const none = () => ({ x: "", y: "" });
@@ -461,6 +485,6 @@ export const multivariableTable: TableTypeDef = {
     + "variable. Set a column to categorical for text levels such as "
     + "\"male\" / \"female\". Row titles can hold subject IDs.",
   analyses: [mvDescriptive, mvCorrelation, mvRegression, mvAncova, mvLogistic, mvBinomial, mvPoisson, mvNegBin, mvOrdinal,
-    mvCox.analysis, mvPca, mvRearrange, mvMixedGrouping, mvMerge],
+    mvCox.analysis, mvPca, mvRearrange, mvMixedGrouping, mvNway, mvMerge],
   graphs: [...mvGraphs, ...mvCox.graphs, mixedNestedGraph],
 };

@@ -1266,6 +1266,86 @@ const analyzeWith = async (re) => {
     return r.violations.map((v) => v.id);
   }, readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"));
   expect("P-87 axe: the mixed model controls have names", axe.length === 0, axe.join(", "));
+
+  // --- P-129: a binomial mixed model (counts and proportions) -------------
+  // engine/tests/reference/glmm_cbpp.py: lme4's cbpp, glmer(cbind(incidence,
+  // size - incidence) ~ period + (1 | herd), binomial) as the lme4 GLMM
+  // vignette prints it (p. 9: -1.398, -0.992, -1.128, -1.580; herd SD 0.642;
+  // AIC 194.053), and an independent Laplace / exact-likelihood fit for the
+  // SEs and nAGQ = 25
+  const gref = JSON.parse(readFileSync(join(here, "../../engine/tests/reference/glmm_cbpp.json"), "utf8"));
+  const cbpp = fix("lme4_cbpp.csv");
+  await pastedTable("multivariable", "CBPP", tsv(cbpp, [1, 2, 3, 4]));
+  await page.getByRole("button", { name: "Analyze", exact: true }).click();
+  await page.getByRole("menuitem", { name: /Mixed model with a grouping column/ }).click();
+  await controls.getByLabel("Outcome type").selectOption("binomial");
+  await controls.getByLabel("Outcome (number positive)").selectOption("incidence");
+  await controls.getByLabel("Total counted").selectOption("size");
+  await controls.getByLabel("Factor", { exact: true }).selectOption("period");
+  await controls.getByLabel("Second factor").selectOption("");
+  await controls.getByLabel("Grouping column (random)").selectOption("herd");
+  const glmmOk = await liveResults(/lme4: cbind\(incidence, size - incidence\) ~ period \+ \(1 \| herd\)/, 120000);
+  const gRow = async (term) => (await page.locator(".glmm-results section[aria-label='Fixed effects'] tbody tr", {
+    has: page.locator("th", { hasText: new RegExp(`^${term.replace(/[()]/g, "\\$&")}$`) }) }).first()
+    .innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+  const nums = (s) => (s.match(/[-−]?\d+(?:\.\d+)?(?:e[-−]?\d+)?/g) ?? []).map((x) => Number(x.replace("−", "-")));
+  const lap = gref.cbpp.laplace;
+  const printed = gref.printed.fixed;
+  const fixedOk = [];
+  for (const [i, term] of ["(Intercept)", "period: 2", "period: 3", "period: 4"].entries()) {
+    const row = await gRow(term);
+    const v = nums(row.replace(term, ""));
+    fixedOk.push([term, Math.abs(v[0] - printed[term]) <= 1e-3 && Math.abs(v[0] - lap.beta[i]) <= 5e-4 * Math.abs(lap.beta[i]) + 1e-4
+      && Math.abs(v[1] - lap.se[i]) <= 2e-3 * lap.se[i] + 1e-4, row]);
+  }
+  expect("P-129 acceptance: cbpp fixed effects match glmer as the lme4 vignette prints them (3 decimals) and the "
+    + "independent Laplace fit's SEs", glmmOk && fixedOk.every((x) => x[1]), fixedOk.map((x) => x[2]).join(" / "));
+  const randomText = (await page.locator(".glmm-results section[aria-label='Random intercept']").innerText()
+    .catch(() => "")).replace(/\s+/g, " ");
+  const sdShown = Number((randomText.match(/herd SD (\S+)/) ?? [])[1]);
+  expect("P-129 acceptance: the herd SD matches lme4's 0.642 and the reference's",
+    Math.abs(sdShown - gref.printed.herd_sd) <= 1e-3 && Math.abs(sdShown - lap.sd) <= 5e-4, randomText.slice(0, 200));
+  const gof = (await page.locator(".glmm-results section[aria-label='Goodness of fit']").innerText().catch(() => ""))
+    .replace(/\s+/g, " ");
+  expect("P-129 AIC 194.1 and BIC 204.2 as lme4 prints them (194.053, 204.180); converged",
+    gof.includes("AIC 194.1") && gof.includes("BIC 204.2") && /Converged yes/.test(gof), gof.slice(0, 300));
+  expect("P-129 the design note counts 56 rows and 15 herds",
+    await liveResults(/56 rows \(99 positive of 842 counted\) from 15 herd groups/));
+  const answer = await page.locator(".pane-answer").first().innerText().catch(() => "");
+  expect("P-129 the answer leads with period 2's odds ratio against period 1",
+    /period: 2 vs\. 1/.test(answer) && answer.includes(String(Number(Math.exp(lap.beta[1]).toPrecision(4)))), answer.slice(0, 300));
+  // nAGQ = 25: the exact maximum-likelihood fit of the reference
+  await controls.getByLabel("Likelihood integration").selectOption("25");
+  await liveResults(/adaptive Gauss-Hermite quadrature with 25 points/, 120000);
+  const ex = gref.cbpp.exact_ml;
+  const q2 = nums((await gRow("period: 2")).replace("period: 2", ""));
+  expect("P-129 nAGQ = 25 matches the exact (numerical integration) maximum-likelihood fit",
+    Math.abs(q2[0] - ex.beta[1]) <= 5e-4 * Math.abs(ex.beta[1]) + 1e-4, `${q2[0]} vs ${ex.beta[1]}`);
+  const gm = await page.locator(".methods-text").first().innerText().catch(() => "");
+  expect("P-129 methods text names the binomial GLMM, the quadrature and the Wald test of period",
+    gm.includes("binomial generalized linear mixed model (logit link)")
+      && gm.includes("adaptive Gauss-Hermite quadrature with 25 points") && /period: χ²\(3\) = /.test(gm), gm.slice(0, 300));
+  // a boundary fit is stated next to the result: no herd-to-herd variation
+  const flat = [["herd", "incidence", "size", "period"],
+    ...Array.from({ length: 6 }, (_, h) => [[3, 20], [1, 18], [2, 21], [1, 15]]
+      .map(([y, m], p) => [`H${h}`, y, m, p + 1])).flat()];
+  await pastedTable("multivariable", "Flat herds", flat.map((r) => r.join("\t")).join("\n"));
+  await page.getByRole("button", { name: "Analyze", exact: true }).click();
+  await page.getByRole("menuitem", { name: /Mixed model with a grouping column/ }).click();
+  await controls.getByLabel("Outcome type").selectOption("binomial");
+  await controls.getByLabel("Outcome (number positive)").selectOption("incidence");
+  await controls.getByLabel("Total counted").selectOption("size");
+  await controls.getByLabel("Factor", { exact: true }).selectOption("period");
+  await controls.getByLabel("Grouping column (random)").selectOption("herd");
+  expect("P-129 a boundary fit says the herd variance is at zero, next to the result",
+    await liveResults(/Boundary \(singular\) fit: the herd variance is estimated at zero/, 120000));
+  const axe2 = await page.evaluate(async () => {
+    // eslint-disable-next-line no-undef
+    const r = await axe.run(document.querySelector(".pane-controls"), { runOnly: { type: "rule",
+      values: ["select-name", "label", "aria-input-field-name", "button-name"] } });
+    return r.violations.map((v) => v.id);
+  });
+  expect("P-129 axe: the outcome type controls have names", axe2.length === 0, axe2.join(", "));
 }
 
 // --- P-83: interaction contrasts in RM designs, custom contrasts -----------

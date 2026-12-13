@@ -606,6 +606,10 @@ const NO_CALL: Record<string, { py: string; r: string }> = {
     py: "statsmodels.formula.api.mixedlm fits the same random-intercept model by REML, but tests with Wald z, not OpenDose's df; not run here.",
     r: "Closest call: lmerTest::lmer(y ~ fixed + (1 | group), REML = TRUE) with anova(fit, ddf = \"Satterthwaite\").",
   },
+  glmm: {
+    py: "statsmodels has no maximum-likelihood GLMM: its BinomialBayesMixedGLM and PoissonBayesMixedGLM are variational Bayes fits (posterior means), not lme4's Laplace or Gauss-Hermite estimates; not run here.",
+    r: "Closest call: lme4::glmer(cbind(positives, counted - positives) ~ factors + (1 | group), family = binomial, nAGQ = 1) (or family = poisson with offset(log(exposure))), with summary(fit), and car::Anova(fit, type = 3) under options(contrasts = c(\"contr.sum\", \"contr.poly\")) for the Wald χ² of each term.",
+  },
   smooth_xy: {
     py: "Smoothing has no test or estimate to re-run; statsmodels.nonparametric.lowess and scipy.interpolate.make_smoothing_spline draw comparable curves (their span and penalty scales differ).",
     r: "Closest call: lowess(x, y) (R's defaults: f = 2/3, iter = 3) or smooth.spline(x, y) (GCV).",
