@@ -338,7 +338,8 @@ const fileMenu = async (page, item) => {
     { name: "The project file format and its JSON Schema (opens in a new tab)", exact: true });
   expect("About: the external link carries the ↗ mark and opens a new tab",
     await formatLink.count() === 1 && await formatLink.getAttribute("target") === "_blank"
-      && (await formatLink.innerText()).trim().endsWith("↗"));
+      && await formatLink.locator(".ui-external-mark[aria-hidden=true]").textContent() === "↗",
+    await formatLink.evaluate((a) => a.outerHTML, null, { timeout: 2000 }).catch(() => "no link"));
   await page.keyboard.press("Escape");
   await settle(page);
   expect("About: Escape returns focus to View", await focusIs(page, view), await focused(page));
