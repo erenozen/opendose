@@ -7,12 +7,9 @@
 import type { ReactNode } from "react";
 import "./ExternalLink.css";
 
-export function ExternalLink({ href, className, children }: {
-  href: string; className?: string; children: ReactNode;
-}) {
+export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer"
-      className={`ui-external${className ? ` ${className}` : ""}`}>
+    <a href={href} target="_blank" rel="noopener noreferrer">
       {children}
       <span className="ui-external-mark" aria-hidden="true">↗</span>
       <span className="sr-only"> (opens in a new tab)</span>
