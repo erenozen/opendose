@@ -26,6 +26,9 @@ import { useFormatDialogs } from "../graph/useFormatDialogs";
 import PlotPicker from "../graph/PlotPicker";
 import { commitPick, pickLabel, pickText } from "../graph/pick";
 import FigurePanel from "../graph/FigurePanel";
+import { useGraphDataSets } from "../graph/useGraphDataSets";
+import { alsoPlotted, onOpenDataSets, withDataSets } from "../graph/dataSets";
+import { DataSetsDialog, DataSetsList } from "../graph/DataSetsDialog";
 
 import ColumnSplitter from "./ColumnSplitter";
 import ExportPanel from "./ExportPanel";
@@ -394,8 +397,11 @@ function GraphCard({ graph, data, result, options }: {
   const table: DataTableModel = useMemo(
     () => snap?.table ?? withExclusionsBlanked(analysisTable(data.table, boundLeftOut)),
     [snap, data.table, boundLeftOut]);
-  const res = snap ? snap.result : result;
   const opts = snap ? snap.options : options;
+  // Data sets of other tables drawn after its own (P-133)
+  const sets = useGraphDataSets(graph, kind, {
+    table, result: snap ? snap.result : result, options: opts, name: data.name });
+  const res = sets.result;
   // the Y unit of the table on a title of its values (P-81)
   const auto = withYUnitTitle(kind ? kind.autoTitles(table, opts) : { x: "", y: "" }, table);
   const titles = graph.settings.titles;
@@ -408,6 +414,8 @@ function GraphCard({ graph, data, result, options }: {
   const boundAnalysis = boundRes ? boundRes.analysis : null;
   // A point clicked on the graph can be left out of that analysis only.
   const [leaveAt, setLeaveAt] = useState<{ dataset: number; row: number } | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  useEffect(() => onOpenDataSets((id) => { if (id === graph.id) setChoosing(true); }), [graph.id]);
   const pickable = !!boundRes && !boundRes.frozen && !graph.frozen && !shared;
   const siblings = kind ? def.graphs.filter((g) => g.group === kind.group
     && (g.analysis === null || g.analysis === boundAnalysis || g.id === kind.id)) : [];
@@ -416,23 +424,27 @@ function GraphCard({ graph, data, result, options }: {
       `graph:${graph.id}:${key}`);
   // Format Graph / Format Axes / annotations (src/graph): stored sparsely in
   // settings.format, validated on read.
-  const format = useMemo(() => readFormat(graph.settings), [graph.settings]);
+  // Other tables' data sets keep their styles on their own entries.
+  const { compose, split } = sets;
+  const format = useMemo(() => compose(readFormat(graph.settings)), [graph.settings, compose]);
   const graphId = graph.id;
-  const setFormat = useCallback((f: GraphFormat, t?: { x: string; y: string },
+  const setFormat = useCallback((all: GraphFormat, t?: { x: string; y: string },
     key = "format") =>
     apply((p) => updateSheet<Sheet>(p, graphId, (s) => {
       if (s.kind !== "graph") return s;
+      const { format: f, dataSets } = split(all);
       const { format: _old, ...rest } = s.settings;
       void _old;
-      return { ...s, settings: { ...rest, ...(t ? { titles: t } : {}),
+      return { ...s, ...(dataSets ? { dataSets } : {}), settings: { ...rest, ...(t ? { titles: t } : {}),
         ...(isDefaultFormat(f) ? {} : { format: f }) } };
-    }), `graph:${graphId}:${key}`), [apply, graphId]);
+    }), `graph:${graphId}:${key}`), [apply, graphId, split]);
   // Drags on the graph are their own undo steps, apart from dialog edits.
   const dragFormat = useCallback((f: GraphFormat) => setFormat(f, undefined, "drag"),
     [setFormat]);
   const ownDatasets = kind?.formatDatasets;
-  const datasetNames = useMemo(() => (ownDatasets ? ownDatasets(table, graph, opts)
-    : table.datasets.map((d) => d.name)), [ownDatasets, table, graph, opts]);
+  const allNames = sets.names;
+  const datasetNames = useMemo(() => allNames ?? (ownDatasets ? ownDatasets(table, graph, opts)
+    : table.datasets.map((d) => d.name)), [allNames, ownDatasets, table, graph, opts]);
   // "Same colour for a group on every graph" (graph/nameColors.ts): only
   // in the format the graph is drawn with; drags save without it.
   const byName = !!project.prefs.colorByName;
@@ -513,19 +525,32 @@ function GraphCard({ graph, data, result, options }: {
           figure={<FigurePanel format={format} scheme={graph.settings.scheme}
             onFormat={(f) => setFormat(f, undefined, "figure")}
             datasets={datasetNames.length} graphName={graph.name}
-            onStyle={(f, scheme) => edit((g) => {
+            onStyle={(all, scheme) => edit((g) => {
+              const { format: f, dataSets } = split(all);
               const { format: _old, ...rest } = g.settings;
               void _old;
-              return { ...g, settings: { ...rest, scheme, ...(isDefaultFormat(f) ? {} : { format: f }) } };
+              return { ...g, ...(dataSets ? { dataSets } : {}),
+                settings: { ...rest, scheme, ...(isDefaultFormat(f) ? {} : { format: f }) } };
             }, "style")} />}
+          sources={kind?.dataSetSpace ? {
+            list: <DataSetsList status={sets.status} />,
+            action: { id: "data-sets", label: "Data sets on graph…", onClick: () => setChoosing(true) },
+          } : undefined}
           options={Options ? (
             <Suspense fallback={null}>
               <Options graph={graph} table={table} options={opts} result={res} />
             </Suspense>
           ) : undefined} />
       )} />
-      <GraphLegend graph={graph} data={data} table={table} result={res} options={opts} />
+      <GraphLegend graph={graph} data={data} table={table} result={snap ? snap.result : result}
+        options={opts} also={alsoPlotted(sets.status.filter((d) => d.reason === null))} />
       {dialogs.element}
+      {choosing && kind?.dataSetSpace && !graph.frozen && !shared && (
+        <DataSetsDialog graph={graph} data={data} kind={kind}
+          own={{ table, options: opts, result: snap ? snap.result : result }} status={sets.status}
+          onApply={(dataSets) => edit((g) => withDataSets(g, dataSets), "data-sets")}
+          onClose={() => setChoosing(false)} />
+      )}
     </div>
   );
 }

@@ -1,0 +1,355 @@
+{
+ "opendose_project": 2,
+ "version": 2,
+ "title": "Two assays on one graph",
+ "prefs": {
+  "defaultTableType": "xy",
+  "errorBars": "sd",
+  "ciMethod": "asymptotic",
+  "scheme": "default",
+  "digits": 4
+ },
+ "selected": "g005",
+ "sheets": [
+  {
+   "id": "d001",
+   "kind": "data",
+   "name": "Assay 1",
+   "table": {
+    "type": "xy",
+    "x": [
+     "1e-9",
+     "3.162e-9",
+     "1e-8",
+     "3.162e-8",
+     "1e-7",
+     "3.162e-7",
+     "1e-6",
+     "3.162e-6",
+     "1e-5"
+    ],
+    "xTitle": "[Inhibitor]",
+    "xFormat": "numbers",
+    "xUnit": "M",
+    "yTitle": "Response (%)",
+    "rowTitles": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "datasets": [
+     {
+      "name": "Drug A",
+      "subTitles": [
+       "",
+       "",
+       ""
+      ],
+      "rows": [
+       [
+        "98.2",
+        "101.5",
+        "99.1"
+       ],
+       [
+        "97.0",
+        "95.8",
+        "99.9"
+       ],
+       [
+        "93.4",
+        "90.1",
+        "92.7"
+       ],
+       [
+        "78.9",
+        "82.3",
+        "80.0"
+       ],
+       [
+        "51.2",
+        "48.7",
+        "50.9"
+       ],
+       [
+        "22.1",
+        "25.6",
+        "24.0"
+       ],
+       [
+        "8.9",
+        "10.2",
+        "7.5"
+       ],
+       [
+        "3.1",
+        "4.4",
+        "2.2"
+       ],
+       [
+        "1.0",
+        "0.5",
+        "2.1"
+       ]
+      ]
+     }
+    ],
+    "subcolumnFormat": "replicates",
+    "replicateLayout": "side_by_side"
+   }
+  },
+  {
+   "id": "r003",
+   "kind": "results",
+   "parentId": "d001",
+   "analysis": "nonlin",
+   "options": {
+    "model": "log_inhibitor_vs_response_4pl",
+    "errorBars": "sd",
+    "autoFit": "requested"
+   },
+   "name": "Fit of Assay 1"
+  },
+  {
+   "id": "g005",
+   "kind": "graph",
+   "parentId": "d001",
+   "resultsId": "r003",
+   "graphType": "xy",
+   "settings": {
+    "titles": {
+     "x": "",
+     "y": ""
+    },
+    "scheme": "default"
+   },
+   "name": "Graph of Assay 1",
+   "dataSets": [
+    {
+     "tableId": "d002",
+     "resultsId": "r004"
+    }
+   ]
+  },
+  {
+   "id": "d002",
+   "kind": "data",
+   "name": "Assay 2",
+   "table": {
+    "type": "xy",
+    "x": [
+     "2e-9",
+     "6e-9",
+     "2e-8",
+     "6e-8",
+     "2e-7",
+     "6e-7",
+     "2e-6",
+     "6e-6"
+    ],
+    "xTitle": "[Inhibitor]",
+    "xFormat": "numbers",
+    "xUnit": "M",
+    "yTitle": "Response (%)",
+    "rowTitles": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "datasets": [
+     {
+      "name": "Drug B",
+      "subTitles": [
+       "",
+       ""
+      ],
+      "rows": [
+       [
+        "96.1",
+        "93.0"
+       ],
+       [
+        "94.8",
+        "97.2"
+       ],
+       [
+        "91.5",
+        "88.9"
+       ],
+       [
+        "80.2",
+        "83.6"
+       ],
+       [
+        "63.4",
+        "59.8"
+       ],
+       [
+        "41.0",
+        "44.7"
+       ],
+       [
+        "21.3",
+        "18.2"
+       ],
+       [
+        "10.9",
+        "12.4"
+       ]
+      ]
+     }
+    ],
+    "subcolumnFormat": "replicates",
+    "replicateLayout": "side_by_side"
+   }
+  },
+  {
+   "id": "r004",
+   "kind": "results",
+   "parentId": "d002",
+   "analysis": "nonlin",
+   "options": {
+    "model": "log_inhibitor_vs_response_4pl",
+    "errorBars": "sd",
+    "autoFit": "requested"
+   },
+   "name": "Fit of Assay 2"
+  },
+  {
+   "id": "d006",
+   "kind": "data",
+   "name": "Assay 3 (nM)",
+   "table": {
+    "type": "xy",
+    "x": [
+     "1",
+     "10",
+     "100",
+     "1000",
+     "10000"
+    ],
+    "xTitle": "[Inhibitor]",
+    "xFormat": "numbers",
+    "xUnit": "nM",
+    "yTitle": "Response (%)",
+    "rowTitles": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "datasets": [
+     {
+      "name": "Drug C",
+      "subTitles": [
+       "",
+       ""
+      ],
+      "rows": [
+       [
+        "97",
+        "99"
+       ],
+       [
+        "90",
+        "93"
+       ],
+       [
+        "55",
+        "51"
+       ],
+       [
+        "12",
+        "15"
+       ],
+       [
+        "3",
+        "4"
+       ]
+      ]
+     }
+    ],
+    "subcolumnFormat": "replicates",
+    "replicateLayout": "side_by_side"
+   }
+  },
+  {
+   "id": "r007",
+   "kind": "results",
+   "parentId": "d006",
+   "analysis": "nonlin",
+   "options": {
+    "model": "log_inhibitor_vs_response_4pl",
+    "errorBars": "sd",
+    "autoFit": "requested"
+   },
+   "name": "Fit of Assay 3 (nM)"
+  },
+  {
+   "id": "d008",
+   "kind": "data",
+   "name": "Viability",
+   "table": {
+    "type": "column",
+    "x": [
+     "",
+     "",
+     ""
+    ],
+    "xTitle": "",
+    "xFormat": "numbers",
+    "xUnit": "",
+    "yTitle": "Viability (%)",
+    "rowTitles": [
+     "",
+     "",
+     ""
+    ],
+    "datasets": [
+     {
+      "name": "Control",
+      "rows": [
+       [
+        "98"
+       ],
+       [
+        "101"
+       ],
+       [
+        "99"
+       ]
+      ]
+     },
+     {
+      "name": "Treated",
+      "rows": [
+       [
+        "61"
+       ],
+       [
+        "58"
+       ],
+       [
+        "64"
+       ]
+      ]
+     }
+    ],
+    "subcolumnFormat": "replicates",
+    "replicateLayout": "side_by_side"
+   }
+  }
+ ]
+}

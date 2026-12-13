@@ -2632,6 +2632,131 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await p.close();
 }
 
+// --- P-133: data sets from several tables on one graph. The two XY tables
+// of engine/tests/reference/multitable_fits.py (nine doses and eight other
+// doses), each with a 4PL fit; the graph of the first gets the second
+// through Settings › "Data sets on graph…". The dialog refuses a Column
+// table and an XY table in nM with their reasons. The graph then draws
+// both tables' points (the means of the replicates at log10 of each dose)
+// and both curves at the fitted parameters (scipy curve_fit, the
+// reference); the legend names the other table; SVG and PNG exports carry
+// both. Deleting the second table takes it off with a toast; Undo brings
+// it back.
+{
+  const REF = JSON.parse(readFileSync(join(here, "../../engine/tests/reference/multitable_fits.json"), "utf8"));
+  const p = await browser.newPage({ viewport: { width: 1500, height: 1100 }, acceptDownloads: true });
+  p.on("pageerror", (e) => errors.push(`pageerror (P-133): ${e.message}`));
+  await p.goto(url, { waitUntil: "domcontentloaded" });
+  await p.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  const xyTable = (r, unit = "M") => ({ type: "xy", x: r.x, xTitle: "[Inhibitor]", xFormat: "numbers", xUnit: unit,
+    yTitle: "Response (%)", rowTitles: r.x.map(() => ""), subcolumnFormat: "replicates",
+    replicateLayout: "side_by_side", datasets: [{ name: r.dataset, subTitles: r.rows[0].map(() => ""), rows: r.rows }] });
+  const fitOf = (id, parentId, name) => ({ id, kind: "results", parentId, name, analysis: "nonlin",
+    options: { model: REF.model, errorBars: "sd", autoFit: "requested" } });
+  const [ra, rb] = REF.tables;
+  const nm = { ...rb, table: "Assay 3 (nM)", dataset: "Drug C", x: ["1", "10", "100", "1000", "10000", "30000", "60000", "90000"] };
+  const FILE = join(tmp, "multi-table.json");
+  writeFileSync(FILE, JSON.stringify({ version: 2, title: "Two assays",
+    prefs: { defaultTableType: "xy", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    selected: "g1",
+    sheets: [
+      { id: "d1", kind: "data", name: ra.table, table: xyTable(ra) }, fitOf("r1", "d1", "Fit of Assay 1"),
+      { id: "g1", kind: "graph", parentId: "d1", resultsId: "r1", graphType: "xy", name: "Graph of Assay 1",
+        settings: { titles: { x: "", y: "" }, scheme: "default" } },
+      { id: "d2", kind: "data", name: rb.table, table: xyTable(rb) }, fitOf("r2", "d2", "Fit of Assay 2"),
+      { id: "d3", kind: "data", name: nm.table, table: xyTable(nm, "nM") }, fitOf("r3", "d3", "Fit of Assay 3"),
+      { id: "d4", kind: "data", name: "Viability", table: { type: "column", x: ["", ""], xTitle: "", xFormat: "numbers",
+        xUnit: "", yTitle: "", rowTitles: ["", ""], subcolumnFormat: "replicates", replicateLayout: "side_by_side",
+        datasets: [{ name: "Control", rows: [["98"], ["101"]] }] } },
+    ] }));
+  await p.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', FILE);
+  const traces = () => p.evaluate(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+    .map((t) => ({ role: t.meta?.odTag?.role ?? null, ds: t.meta?.odTag?.ds, name: t.name ?? "",
+      beyond: !!t.meta?.beyondData, x: [...(t.x ?? [])], y: [...(t.y ?? [])] })));
+  const fits = async (n) => p.waitForFunction((k) => (document.querySelector(".plot-card .plot")?.data ?? [])
+    .filter((t) => t.meta?.odTag?.role === "fit" && !t.meta?.beyondData).length === k, n, { timeout: 120000 })
+    .then(() => true).catch(() => false);
+  expect("P-133: the graph of Assay 1 draws one curve before anything is added", await fits(1));
+  await p.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }).click();
+  const pop = p.getByRole("dialog", { name: "Graph settings" });
+  expect("P-133: Settings lists only the graph's own table",
+    /Only this graph's own table/.test(await pop.locator(".graph-sources").innerText()));
+  await pop.getByRole("button", { name: "Data sets on graph…" }).click();
+  const dlg = p.getByRole("dialog", { name: "Data sets on graph" });
+  await dlg.waitFor();
+  const dtext = await dlg.innerText();
+  expect("P-133: the dialog refuses the Column table and the nM table, saying why",
+    /A Column table: this graph draws XY tables\./.test(dtext)
+      && /Its X is the logarithm of X in nM; this graph's X is the logarithm of X in M\./.test(dtext)
+      && await dlg.getByRole("checkbox", { name: /Assay 3/ }).isDisabled()
+      && await dlg.getByRole("checkbox", { name: /Viability/ }).isDisabled(), dtext.replace(/\s+/g, " "));
+  await dlg.getByRole("checkbox", { name: /Assay 2/ }).check();
+  await dlg.getByRole("button", { name: "Update graph" }).click();
+  expect("P-133 acceptance: one graph draws both curves", await fits(2));
+  await p.waitForTimeout(400);
+  const t = await traces();
+  const near = (a, b, tol) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= tol);
+  const model = (x, q) => q.Bottom + (q.Top - q.Bottom) / (1 + 10 ** ((q.LogIC50 - x) * q.HillSlope));
+  REF.tables.forEach((r, i) => {
+    const pts = t.find((c) => c.role === "points" && c.ds === i);
+    expect(`P-133 acceptance: the points of “${r.table}” are its means at log10 of its own doses`,
+      !!pts && near(pts.x, r.log_x, 1e-9) && near(pts.y, r.means, 1e-9),
+      pts ? `${pts.x.length} points, first ${pts.x[0]}, ${pts.y[0]}` : "no trace");
+    const curve = t.filter((c) => c.role === "fit" && c.ds === i);
+    const xs = curve.flatMap((c) => c.x);
+    const err = Math.max(...curve.flatMap((c) => c.x.map((x, k) => Math.abs(c.y[k] - model(x, r.params)))));
+    expect(`P-133 acceptance: the curve of “${r.table}” is its 4PL at the reference parameters (IC50 ${r.params.IC50.toPrecision(4)} M)`,
+      xs.length > 50 && err < 0.01, `max |Δy| = ${err.toExponential(2)} over ${xs.length} points`);
+  });
+  expect("P-133: the legend names both data sets", t.filter((c) => c.role === "fit" && !c.beyond)
+    .map((c) => c.name).join(" | ") === "Drug A | Drug B");
+  await p.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }).click();
+  expect("P-133: Settings lists the other table",
+    /“Assay 2”, from “Fit of Assay 2”/.test(await pop.locator(".graph-sources").innerText()));
+  await p.keyboard.press("Escape");
+  // the legend card is folded by default: its text, not what is shown
+  const legend = await p.locator(".plot-card .figure-legend-text").textContent().catch(() => "") ?? "";
+  expect("P-133: the figure legend says what else is plotted",
+    legend.includes("A nonlinear regression (least squares) was used. Also plotted, each with the points and curve of "
+      + "its own analysis: “Assay 2” (“Fit of Assay 2”; n = 2 replicates per X value)."), legend);
+  // exports: the SVG holds both legend entries and both curves, the PNG is an image
+  const panel = p.locator(".plot-card .export-panel");
+  await panel.getByLabel("Export format").selectOption("svg");
+  const [d] = await Promise.all([p.waitForEvent("download", { timeout: 60000 }),
+    panel.getByRole("button", { name: "Download" }).click()]);
+  const svg = readFileSync(await d.path(), "utf8");
+  const lines = (svg.match(/class="js-line"/g) ?? []).length;
+  expect("P-133: the SVG export draws both data sets and both curves",
+    svg.includes(">Drug A<") && svg.includes(">Drug B<") && lines >= 2, `${lines} line paths`);
+  await panel.getByLabel("Export format").selectOption("png");
+  const [d2] = await Promise.all([p.waitForEvent("download", { timeout: 60000 }),
+    panel.getByRole("button", { name: "Download" }).click()]);
+  const png = readFileSync(await d2.path());
+  expect("P-133: the PNG export of the combined graph", png.subarray(1, 4).toString() === "PNG" && png.length > 5000,
+    `${png.length} bytes`);
+  // the second fit's own results: the reference IC50 to 4 significant digits
+  await p.getByRole("treeitem", { name: "Fit of Assay 2", exact: true }).first().locator(":scope > .nav-row").click();
+  await p.waitForFunction(() => /IC50/.test(document.querySelector(".pane-answer")?.textContent ?? ""), null,
+    { timeout: 60000 }).catch(() => {});
+  const answer = await p.locator(".pane-answer").innerText();
+  const ic50 = /IC50 \(M\)\s+(\S+)/.exec(answer)?.[1];
+  expect("P-133: “Fit of Assay 2” reports the reference IC50 (4 significant digits)",
+    !!ic50 && Math.abs(Number(ic50) / rb.params.IC50 - 1) < 5e-4, `${ic50} vs ${rb.params.IC50.toPrecision(4)}`);
+  // deleting Assay 2 takes it off the graph, with a toast; Undo brings it back
+  await p.getByRole("treeitem", { name: "Graph of Assay 1", exact: true }).first().locator(":scope > .nav-row").click();
+  await p.getByRole("treeitem", { name: "Assay 2", exact: true }).first().locator(":scope > .nav-row").click({ button: "right" });
+  await p.getByRole("menuitem", { name: /Delete/ }).click();
+  await p.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  // (the announcer's live region speaks the same words: the toast itself)
+  const toast = p.locator(".toast-region").getByText("“Graph of Assay 1” no longer draws the data sets of “Assay 2”: “Assay 2” was deleted.");
+  expect("P-133: deleting the other table says which graph lost it", await toast.waitFor({ timeout: 10000 })
+    .then(() => true).catch(() => false));
+  expect("P-133: the graph draws its own curve alone after the delete", await fits(1));
+  await p.locator(".toast-region").getByRole("button", { name: "Undo" }).click();
+  expect("P-133: Undo puts the other table and its curve back", await fits(2));
+  await p.close();
+}
+
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
 if (fail.length || errors.length) {

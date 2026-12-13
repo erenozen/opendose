@@ -24,6 +24,7 @@ import { SCHILD_OUTPUT, schildTable } from "./schild";
 import { SchildPlot } from "./SchildPlot";
 import { FitRegionPlot } from "./FitRegionPlot";
 import { concentrationUnit } from "./rangeReport";
+import { fitSpace, linregSpace } from "./dataSetSpace";
 import {
   ANALYSIS_LINREG, DEFAULT_LINREG, GRAPH_LINREG, normalizeLinreg, runLinreg, type LinregOptions,
 } from "./linreg";
@@ -128,6 +129,7 @@ export const xyGraph = defineGraph<OptionsState, AnalysisResult>({
   OptionsPanel: XYGraphOptions,
   formatFeatures: { points: true, lines: true, connect: true, errorBars: true, xError: true,
     zeroBreak: true },
+  dataSetSpace: fitSpace,
 });
 
 export const demingAnalysis = defineAnalysis<DemingOptions, Record<string, unknown>>({
@@ -194,6 +196,7 @@ export const linregGraph = defineGraph<LinregOptions, AnalysisResult>({
   exportName: "linear-regression",
   PlotPanel: XYPlot as never,
   formatFeatures: { points: true, lines: true, connect: true, errorBars: true, xError: true },
+  dataSetSpace: linregSpace,
 });
 
 export const compareAnalysis = defineAnalysis<CompareOptions, Record<string, unknown>>({

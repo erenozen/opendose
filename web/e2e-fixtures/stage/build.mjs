@@ -70,6 +70,9 @@
 //                      unblinded after a value was excluded blind (P-124)
 //   batch-confounded.json every KO sample on day 2, every WT on day 1, under
 //                      multiple regression: the Checks row's batch chip (P-125)
+
+//   multi-table.json   two XY tables (different doses) and their 4PL fits on
+//                      one graph, plus tables the dialog refuses (P-133)
 //   split-screen.json  a long table of six compounds (one value excluded,
 //                      one row with no compound) with descriptive stats
 //                      and a graph, and Cpd C's rows entered by hand in an
@@ -1303,4 +1306,29 @@ const longData = (name, names, rows, categorical) => data(name, {
   const r = results(t, "mv_regression", { outcome: "Expression", predictors: ["Genotype"], interactions: [],
     referenceLevels: {}, ciLevel: "95" }, "Multiple regression of Expression by day");
   write("batch-confounded.json", project("Batch confounding", [t, r], { selected: r.id }));
+}
+
+// multi-table.json (P-133): the two XY tables of engine/tests/reference/
+// multitable_fits.py (different doses), each with a 4PL fit, on the graph
+// of the first; a Column table and an XY table in nM, which the "Data sets
+// on graph…" dialog refuses with their reasons
+{
+  n = 0;
+  const ref = JSON.parse(readFileSync(join(here, "../../../engine/tests/reference/multitable_fits.json"), "utf8"));
+  const fit = (t) => results(t, "nonlin", { model: ref.model, errorBars: "sd", autoFit: "requested" },
+    `Fit of ${t.name}`);
+  const [a, b] = ref.tables.map((r) => data(r.table, table("xy", { x: r.x, xTitle: "[Inhibitor]", xUnit: "M",
+    yTitle: "Response (%)", datasets: [{ name: r.dataset, subTitles: r.rows[0].map(() => ""), rows: r.rows }] })));
+  const ra = fit(a);
+  const rb = fit(b);
+  const g = graph(a, ra, "xy", "Graph of Assay 1", { x: "", y: "" },
+    { dataSets: [{ tableId: b.id, resultsId: rb.id }] });
+  const nm = data("Assay 3 (nM)", table("xy", { x: ["1", "10", "100", "1000", "10000"], xTitle: "[Inhibitor]",
+    xUnit: "nM", yTitle: "Response (%)", datasets: [{ name: "Drug C", subTitles: ["", ""],
+      rows: [["97", "99"], ["90", "93"], ["55", "51"], ["12", "15"], ["3", "4"]] }] }));
+  const rnm = fit(nm);
+  const viability = data("Viability", table("column", { yTitle: "Viability (%)", datasets: [
+    col("Control", [98, 101, 99]), col("Treated", [61, 58, 64])] }));
+  write("multi-table.json", project("Two assays on one graph",
+    [a, ra, g, b, rb, nm, rnm, viability], { selected: g.id }));
 }

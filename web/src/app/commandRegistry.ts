@@ -17,7 +17,8 @@ import { useProject } from "./context";
 import { useUi } from "./ui";
 import { familyChildren, familyRootId, findSheet } from "../project/ops";
 import type { Sheet } from "../project/types";
-import { analysisDef, tableDef } from "../sheets/registry";
+import { analysisDef, graphDef, tableDef } from "../sheets/registry";
+import { openDataSets } from "../graph/dataSets";
 import { openPowerTool } from "../power/events";
 import { addProjectFiles } from "./addProject";
 import { downloadKit, downloadStyles, openLabKitImport } from "./labKit";
@@ -304,6 +305,12 @@ function contextCommands(project: Parameters<typeof findSheet>[0], selected: She
     out.push({ id: "ctx-consistent", label: "Apply this format to graphs of this kind…",
       group: "context", about: selected.name, keywords: "consistent style restyle",
       run: () => void cmd.makeConsistent(selected.id) });
+    const kind = data?.kind === "data" ? graphDef(data.table.type, selected.graphType) : undefined;
+    if (kind?.dataSetSpace && !selected.frozen) {
+      out.push({ id: "ctx-data-sets", label: "Data sets on graph…", group: "context",
+        about: selected.name, keywords: "add table overlay combine several tables curves",
+        run: () => openDataSets(selected.id) });
+    }
   }
   if (selected.kind === "results" && !readOnly) {
     const def = data?.kind === "data" ? analysisDef(data.table.type, selected.analysis) : undefined;

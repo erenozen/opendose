@@ -5,7 +5,8 @@
 // options, cached results, graphs, layouts, info sheets, notes, groups.
 // An id the open project already uses (a sheet, group, floating note or
 // recipe) gets a new one and every reference to it follows (results and
-// graphs to their table, a graph to its results, an info sheet to its
+// graphs to their table, a graph to its results and to the other tables
+// it draws, an info sheet to its
 // table, a derived table to its source and producer, a layout to its
 // graphs, a sheet to its group); a sheet name already taken gets a
 // " (2)" suffix, as Duplicate does. Then repairLinks drops what still
@@ -22,6 +23,7 @@
 import { identifierFor, projectConstants } from "./infoLinks.ts";
 import type { IdFactory } from "./ids.ts";
 import { repairLinks } from "./ops.ts";
+import { remapDataSets } from "../graph/dataSets.ts";
 import { reportPrefsOf, P_FLOOR_LABELS, P_STYLE_LABELS, SMD_LABELS, VARIANCE_LABELS } from "../report/prefs.ts";
 import { SCHEME_LIST } from "../lib/palette.ts";
 import type {
@@ -161,6 +163,7 @@ export function mergeProjects(base: Project, incoming: Project, ids: IdFactory):
       case "graph":
         s.parentId = sheetId(s.parentId);
         if (s.resultsId) s.resultsId = sheetId(s.resultsId);
+        if (s.dataSets) s.dataSets = remapDataSets(s.dataSets, sheetId);
         break;
       case "info":
         if (s.parentId) s.parentId = sheetId(s.parentId);

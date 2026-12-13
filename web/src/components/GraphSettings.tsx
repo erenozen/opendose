@@ -30,6 +30,9 @@ interface Props {
   options?: ReactNode;
   /** Figure style and checks (theme, colour-vision check). */
   figure?: ReactNode;
+  /** The data sets of other tables drawn on the graph (P-133), and the
+   *  action that opens the dialog choosing them. */
+  sources?: { list: ReactNode; action: FormatAction };
 }
 
 // Colors and titles are set once and then left alone, so they do not earn
@@ -39,7 +42,7 @@ interface Props {
 // rows, and it stays below the sticky header.
 export default function GraphSettings({
   scheme, onSchemeChange, titles, onTitlesChange, autoX, autoY, showX = true,
-  actions, formatted, options, figure,
+  actions, formatted, options, figure, sources,
 }: Props) {
   const [open, setOpen] = useState(false);
   // the marks toolbar acts on the title field used last (Y until then)
@@ -66,6 +69,15 @@ export default function GraphSettings({
             <div className="graph-opts-section" role="group" aria-labelledby="graph-opts-h">
               <span className="axis-titles-label" id="graph-opts-h">Graph options</span>
               {options}
+            </div>
+          )}
+          {sources && (
+            <div className="graph-sources" role="group" aria-labelledby="graph-sources-h">
+              <span className="axis-titles-label" id="graph-sources-h">Data sets</span>
+              {sources.list}
+              <Button size="sm" onClick={() => { setOpen(false); sources.action.onClick(); }}>
+                {sources.action.label}
+              </Button>
             </div>
           )}
           <SchemePicker value={scheme} onChange={onSchemeChange} />

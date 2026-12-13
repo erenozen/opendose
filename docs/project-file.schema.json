@@ -1416,6 +1416,13 @@
         "settings": {
           "$ref": "#/definitions/GraphSettings"
         },
+        "dataSets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GraphDataSet"
+          },
+          "description": "Data sets of other tables drawn on this graph too, each with its own X (P-133). `parentId` / `resultsId` stay the graph's own data. Absent in files from before, and on graphs that draw one table."
+        },
         "snapshot": {
           "type": "object",
           "properties": {
@@ -2358,6 +2365,30 @@
         "show"
       ],
       "additionalProperties": false
+    },
+    "GraphDataSet": {
+      "type": "object",
+      "properties": {
+        "tableId": {
+          "type": "string"
+        },
+        "resultsId": {
+          "type": "string"
+        },
+        "datasets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/DatasetFormat"
+          },
+          "description": "Format graph's settings of its data sets, keyed by the data set's index in that table (as GraphFormat.datasets is for the graph's own)."
+        }
+      },
+      "required": [
+        "tableId",
+        "resultsId"
+      ],
+      "additionalProperties": false,
+      "description": "A results sheet of another table whose points and fit a graph draws."
     },
     "LayoutSheet": {
       "type": "object",

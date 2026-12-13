@@ -20,6 +20,7 @@ import { withLoadedRecipes } from "./recipes.ts";
 import { parseImportRecord } from "./importRecord.ts";
 import { parseBlindLog, parseBlinding } from "./blinding.ts";
 import { parseGroupColors } from "../graph/nameColors.ts";
+import { parseGraphDataSets } from "../graph/dataSets.ts";
 import type { IdFactory } from "./ids.ts";
 import { sanitizeLayoutFields } from "./layout.ts";
 import { parseNotes } from "./notes.ts";
@@ -245,10 +246,13 @@ function normalizeV2(r: Record<string, unknown>, ctx: LoadContext): Project {
       case "graph": {
         if (!str(s.parentId) || !str(s.graphType)) break;
         const snap = obj(s.snapshot);
+        // Files from before P-133 have no other tables' data sets.
+        const dataSets = parseGraphDataSets(s.dataSets);
         sheets.push({
           ...common, kind: "graph", parentId: str(s.parentId),
           resultsId: str(s.resultsId) || null, graphType: str(s.graphType),
           settings: parseGraphSettings(s.settings, prefs.scheme),
+          ...(dataSets ? { dataSets } : {}),
           ...(s.snapshot && common.frozen ? {
             snapshot: {
               table: normalizeTable(snap.table), result: snap.result ?? null,

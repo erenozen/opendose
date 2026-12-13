@@ -881,6 +881,89 @@ the graph with its export settings and Download writes the identical
 and (3); a plain PNG and a schema-breaking recipe get their messages).
 
 
+## Data sets from several tables on one graph (P-133, 2026-12-13)
+
+A curve-fit or linear-regression graph draws, after its own table, the
+results of other tables chosen in Settings › "Data sets on graph…" (also
+in the command palette). Each is drawn from its own results sheet: its
+points (the analysis' means and error bars), its curve and band, at its
+own X values. The graph's own table and results stay `parentId` /
+`resultsId`; the others are `dataSets` on the graph sheet
+(docs/project-file-format.md). Nothing is computed for the graph: the
+points and curves are the results sheets' own, as the engine returned
+them.
+
+Two results share a graph only when their X is the same quantity on the
+same scale (`sheets/xy/dataSetSpace.ts`): the engine draws a log(X) model
+at log10 of X in the table's own unit, so a fit on nM is refused on a
+graph of a fit on M ("Its X is the logarithm of X in nM; this graph's X
+is the logarithm of X in M."), as are a log model next to a linear one, X
+entered as logarithms next to concentrations, and dates (counted from each
+table's first date). A table of another type, or without the graph's
+analysis, is listed with its reason. Nothing is rescaled or guessed. A
+data set name two tables share gets its table's name in front in the
+legend. The figure legend describes the graph's own table as before (its
+points, model, n and test), then adds "Also plotted, each with the points
+and curve of its own analysis: “Assay 2” (“Fit of Assay 2”; n = 2
+replicates per X value)." Deleting a
+source table or its results sheet takes it off the graph with a toast
+naming both (Undo puts it back); a source that stops qualifying (another
+analysis, another X unit) is not drawn and Settings says why. Format
+graph styles of the other tables' data sets are kept on their own entries
+(by their index in their table), so they follow the data set.
+
+Exports: the graph card, layouts, batch export and PowerPoint draw the
+combined graph (the same renderer); SVG, PNG, PDF and TIFF read the drawn
+graph. The figure recipe (P-112) and a family's share link carry the other
+tables and their results sheets; the layout's source data names their
+data sets. A .pzfx file holds data tables, not graphs: every table is
+written as its own data table and the export report says the combined
+graph is not written (or, exporting one table, that the others are not in
+the file).
+
+Ruling 10: a graph without `dataSets` gets its own result and format
+objects back (`useGraphDataSets`, `composeFormat`), so it draws as before;
+`web/scripts/export-hashes.mjs` on this branch gives the example graph's
+PNG 190886 bytes, SHA-256
+`8cb415363572096d55370c5274b670696adf77ae815881c678b9bfd5b6b4daa8`; SVG
+15751 bytes, `1f92c44e84bc690c7f4c67374f17de42f78e5e29dd90924ec5abeb3d823e04c5`;
+PDF 12761 bytes,
+`8c0cf0f8ae78eb32e53f75175eb4da7fa78e3bc39a7c50c471f6c166f51eec94`: the
+hashes recorded for main under P-112 above, byte for byte.
+
+Acceptance (`web/scripts/e2e-figures.mjs`, P-133 block): the two XY tables
+of `engine/tests/reference/multitable_fits.py`, Assay 1 (nine doses, 1e-9
+to 1e-5 M, triplicates) and Assay 2 (eight other doses, 2e-9 to 6e-6 M,
+duplicates), each fitted with log(inhibitor) vs. response, variable slope.
+The reference is scipy.optimize.curve_fit on every replicate (R is not
+installed): Assay 1 Top 99.8562, Bottom 0.980121, LogIC50 −6.98304,
+HillSlope −1.10347 (IC50 1.040e-7 M); Assay 2 Top 96.8003, Bottom
+3.52499, LogIC50 −6.41818, HillSlope −0.879581 (IC50 3.818e-7 M). After
+adding Assay 2 through the dialog (which refuses a Column table and an
+XY table in nM with their reasons), the graph's points equal each table's
+replicate means at log10 of its own doses (to 1e-9), each drawn curve is
+its 4PL at the reference parameters (largest |ΔY| below 0.01 of a response
+spanning 0 to 100), the legend reads Drug A | Drug B, the figure legend
+names Assay 2, the SVG export has both legend entries and both curves, the
+PNG export is written, “Fit of Assay 2” reports IC50 3.818e-7 M (4
+significant digits of the reference), and deleting Assay 2 drops it with
+the toast, Undo restores it.
+
+`web/src/graph/__tests__/dataSets.test.ts`: reading `dataSets` (repeats
+and broken entries dropped, styles clamped as Format graph does); a
+project saved before P-133 (`e2e-fixtures/stage/fit-graph.json`) opens
+unchanged, saves back without the key and validates; a graph with
+`dataSets` round-trips and validates, a wrong entry is refused by the
+schema; deleting the other table or its results sheet drops the entry and
+reports it, other edits leave the graph object as it was; repair drops
+dangling entries; Add from project remaps both ids; the dialog's
+candidates and reasons; merged results (order, names told apart, slices,
+inputs not mutated); styles composed and split back; curve-fit X spaces
+(units, the unit read from the X title, log vs linear, entered logs,
+dates, a failed fit, a fit waiting for a model, elapsed time); the recipe
+and share link carry the other table; .pzfx writes the same tables with
+the note. ui-stage scenes `graphs-multi-table` and `graphs-data-sets-dialog`.
+
 ## ELN-ready export (P-128, 2026-12-13)
 
 File, Download ELN file (.eln) saves the export bundle (project file,
@@ -948,3 +1031,17 @@ the option and its plain-language note at 390 px were reviewed. Not checked
 here: an eLabFTW import of the .eln (no offline instance); recommended-level
 RO-Crate findings (publisher, SPDX license, ROR) are left to the authors on
 purpose. Follow-up: the recipe does not record the page theme.
+
+Independent check of P-133 (2026-12-13, by the lead): scipy
+least_squares on every replicate read straight from
+`web/e2e-fixtures/stage/multi-table.json` (not the agent's reference
+script): Assay 1 (27 values) Top 99.856157, Bottom 0.980134, LogIC50
+-6.983042, HillSlope -1.103468, IC50 1.040e-7; Assay 2 (16 values) Top
+96.800328, Bottom 3.525005, LogIC50 -6.418184, HillSlope -0.879581, IC50
+3.818e-7, the curves the combined graph draws. Lead decision: an added
+data set always comes with its results sheet (resultsId required), since
+points without their analysis would be a guess on a transformed X. The
+dialog's refusal reasons (other table type, X in another unit) were
+reviewed at 390 px. Follow-ups: the in-figure caption mode, a frozen
+graph's legend card and the statistics-table export still describe the
+graph's own table only.

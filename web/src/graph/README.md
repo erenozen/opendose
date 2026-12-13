@@ -36,6 +36,8 @@ graph/
   dense.ts        above 5,000 points, marker traces become scattergl
                   (applied after applyFormat by every render site)
   FigurePanel.tsx Settings → Figure style: theme, P style, CVD check
+  dataSets.ts     other tables' data sets on one graph (pure, P-133);
+                  useGraphDataSets.ts, DataSetsDialog.tsx
 
   *Dialog.tsx     the dialogs; useFormatDialogs.tsx wires them to a card
   __tests__/      node --test unit tests (npm run test:unit)
@@ -233,6 +235,32 @@ stores a place the dialog cannot show; a legend position sets
 `layout.editrevision` so a drop at the position it had snaps back. Touch
 keeps the Settings route: no hover is needed for any of it, and a finger
 on the legend still scrolls. Frozen, shared and layout graphs get none.
+
+## Data sets of other tables (dataSets.ts, P-133)
+
+`GraphSheet.dataSets` lists results sheets of other tables a graph draws
+after its own; `parentId` / `resultsId` stay the graph's own data, so
+every reader that knows one table keeps working. A graph kind opts in
+with `dataSetSpace(table, options, result)` (curve fit and linear
+regression, `sheets/xy/dataSetSpace.ts`): the X a result is drawn on
+(`log|x|M`: log10 of X in M) or why it cannot be drawn. Results share a
+graph only when their keys are equal; a µM fit and an nM fit, a log
+model and a linear one, or dates (counted from each table's first date)
+are refused with that reason, never rescaled.
+
+`useGraphDataSets` (graph card, layouts, batch export) computes the
+other results if nobody has, and `mergeDataSets` appends their data sets
+to the graph's result (`dataSetSlices` say where each entry's data sets
+sit; a name two tables share gets its table's name in front). The plot
+panel draws the merged result as it is; a graph without `dataSets` gets
+its own result object back. Format graph sees one list:
+`composeFormat` puts each entry's own `datasets` styles at its slice,
+`splitFormat` writes them back, so a style follows its data set when the
+graph's own table gains one. Deleting a source table or results sheet
+drops the entry (`pruneDataSets`, a toast with Undo); a frozen graph
+stores the merged result. The dialog (`DataSetsDialog.tsx`, Settings ›
+"Data sets on graph…", also in the palette) lists every other table with
+its results sheets, or the reason it cannot be added.
 
 ## Coordinates
 

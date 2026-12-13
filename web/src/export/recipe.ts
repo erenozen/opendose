@@ -34,7 +34,8 @@ export interface RecipePayload {
 /** The sheets a graph needs to be drawn again: the graph, the table it
  *  plots and every table that table is derived from, the results sheets
  *  it draws or that produce those tables, and the info sheets of those
- *  tables. Results are left out (the engine recomputes them), except on
+ *  tables; the same for each other table whose data sets it draws
+ *  (P-133). Results are left out (the engine recomputes them), except on
  *  frozen sheets, which show their saved result. Floating notes and
  *  navigator groups stay behind: they are never printed or exported. */
 export function recipeSheets(p: Project, graphId: string): Sheet[] {
@@ -42,16 +43,20 @@ export function recipeSheets(p: Project, graphId: string): Sheet[] {
   const graph = byId.get(graphId);
   if (graph?.kind !== "graph") return [];
   const keep = new Set<string>([graph.id]);
-  if (graph.resultsId && byId.get(graph.resultsId)?.kind === "results") keep.add(graph.resultsId);
-  let dataId: string | null = graph.parentId;
-  while (dataId && !keep.has(dataId)) {
-    const d = byId.get(dataId);
-    if (d?.kind !== "data") break;
-    keep.add(d.id);
-    if (!d.derived) break;
-    if (byId.get(d.derived.resultsId)?.kind === "results") keep.add(d.derived.resultsId);
-    dataId = d.derived.sourceId;
-  }
+  const draws = (resultsId: string | null, tableId: string) => {
+    if (resultsId && byId.get(resultsId)?.kind === "results") keep.add(resultsId);
+    let dataId: string | null = tableId;
+    while (dataId && !keep.has(dataId)) {
+      const d = byId.get(dataId);
+      if (d?.kind !== "data") break;
+      keep.add(d.id);
+      if (!d.derived) break;
+      if (byId.get(d.derived.resultsId)?.kind === "results") keep.add(d.derived.resultsId);
+      dataId = d.derived.sourceId;
+    }
+  };
+  draws(graph.resultsId, graph.parentId);
+  for (const d of graph.dataSets ?? []) draws(d.resultsId, d.tableId);
   for (const s of p.sheets) {
     if (s.kind === "info" && s.parentId && keep.has(s.parentId)) keep.add(s.id);
   }

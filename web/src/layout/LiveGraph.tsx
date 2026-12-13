@@ -2,13 +2,14 @@ import { memo, Suspense, useMemo } from "react";
 import { useProject } from "../app/context";
 import { useAnalysisResult } from "../app/useAnalysisResult";
 import { findSheet } from "../project/ops";
-import { withExclusionsBlanked } from "../project/table";
+import { emptyTable, withExclusionsBlanked } from "../project/table";
 import { analysisTable } from "../project/leftOut";
 import type { DataSheet, DataTableModel, GraphSheet, ResultsSheet } from "../project/types";
 import { graphDef, tableDef } from "../sheets/registry";
 import { readFormat } from "../graph";
 import { withYUnitTitle } from "../project/units";
 import { pinIndex, withPinnedColors } from "../graph/nameColors";
+import { useGraphDataSets } from "../graph/useGraphDataSets";
 
 /**
  * A graph sheet drawn by its own plot panel (looked up in the sheets
@@ -18,6 +19,9 @@ import { pinIndex, withPinnedColors } from "../graph/nameColors";
  * layout re-render (selection, another item's edit) does not redraw it.
  */
 export default memo(LiveGraph);
+
+/** Stands in for a missing table (nothing is drawn then). */
+const EMPTY = emptyTable("xy");
 
 function LiveGraph({ graph }: { graph: GraphSheet }) {
   const { project } = useProject();
@@ -33,18 +37,23 @@ function LiveGraph({ graph }: { graph: GraphSheet }) {
     ?? (data?.kind === "data" ? withExclusionsBlanked(analysisTable(data.table, leftOut)) : null)),
   [snap, data, leftOut]);
   const kind = data?.kind === "data" ? graphDef(data.table.type, graph.graphType) : undefined;
-  const result = snap ? snap.result : live.result;
   const options = snap ? snap.options : live.options;
+  // data sets of other tables drawn after its own (P-133)
+  const sets = useGraphDataSets(graph, kind, { table: table ?? EMPTY, result: snap ? snap.result : live.result,
+    options, name: data?.name ?? "" });
+  const result = sets.result;
   // Layouts and batch export draw the graph as formatted (read-only), with
   // the colours pinned to group names (graph/nameColors.ts, P-56).
   const pins = useMemo(() => pinIndex(project.groupColors), [project.groupColors]);
   const ownDatasets = kind?.formatDatasets;
-  const base = useMemo(() => readFormat(graph.settings), [graph.settings]);
+  const { compose, names: allNames } = sets;
+  const base = useMemo(() => compose(readFormat(graph.settings)), [graph.settings, compose]);
   const format = useMemo(() => {
     if (!pins.size || !table) return base;
-    const names = ownDatasets ? ownDatasets(table, graph, options) : table.datasets.map((d) => d.name);
+    const names = allNames
+      ?? (ownDatasets ? ownDatasets(table, graph, options) : table.datasets.map((d) => d.name));
     return withPinnedColors(base, names, pins);
-  }, [base, graph, pins, table, ownDatasets, options]);
+  }, [base, graph, pins, table, ownDatasets, options, allNames]);
   if (!data || data.kind !== "data" || !table) {
     return <div className="plot empty-hint">This graph&apos;s data table is missing.</div>;
   }
