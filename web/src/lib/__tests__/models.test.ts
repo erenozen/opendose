@@ -129,6 +129,17 @@ test("parameters are read from the equation; rules are suggested by name", () =>
   assert.equal(suggestRule("Foo").kind, "value");
 });
 
+test("differential and implicit equations: Y is never a parameter, Y0 is added for Y'", () => {
+  // the engine's parameter lists (engine/tests/test_user_ode.py)
+  assert.deepEqual(guessParameters("Y' = K*(Plateau - Y)"), ["K", "Plateau", "Y0"]);
+  assert.deepEqual(guessParameters("Y(2.5) = Start\nY' = -K*Y"), ["Start", "K"]);
+  assert.deepEqual(guessParameters("Y' = -K*Y\nY[0] = Y0"), ["K", "Y0"]);
+  assert.deepEqual(guessParameters("<A>Y' = -K*Y\n<B>Y' = -2*K*Y"), ["K", "Y0"]);
+  assert.deepEqual(guessParameters("Y between 0 and X\nY = Bmax*(X-Y)/(Kd + (X-Y))"), ["Bmax", "Kd"]);
+  assert.deepEqual(rulesPayload(materialize({ ...fourPL(), text: "Y' = -K*Y", rules: {} },
+    guessParameters("Y' = -K*Y"))), { K: "1/XMID", Y0: "1*YATXMIN" });
+});
+
 test("default constraints become the engine's constraint specs", () => {
   const def: UserEquationDef = { ...fourPL(), constraints: {
     Bottom: { kind: "constant", value: "0", min: "", max: "" },

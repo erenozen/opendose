@@ -228,15 +228,18 @@ export function freeParameters(def: UserEquationDef, params: string[]): string[]
 }
 
 /** Parameter names as written in the equation: names first seen on the
- *  right of "=" (a rough, engine-independent reading used only until the
- *  engine's validation answers). */
+ *  right of "=", plus Y0 for a differential equation (Y' = ...) with no
+ *  Y(x0) = ... line (a rough, engine-independent reading used only until
+ *  the engine's validation answers). */
 export function guessParameters(text: string): string[] {
   const assigned = new Set<string>(["X", "Y"]);
   const params: string[] = [];
   const seen = new Set<string>();
+  const bodies = text.split(/\r?\n/).map((l) => l.split(";")[0].replace(/^\s*<[^>]*>\s*/, ""));
+  const differential = bodies.some((l) => /^\s*Y\s*'\s*=/i.test(l));
+  const startLine = bodies.some((l) => /^\s*Y\s*[([]/i.test(l));
   const funcs = /^(abs|and|exp|ln|log|log2|log10|sqrt|sqr|sin|cos|tan|if|or|not|min|max|int|pow|sinh|cosh|tanh|arctan|arcsin|arccos|erf|erfc|gamma|deg|rad|floor|ceil|round|sgn|zdist|normdist)$/i;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.split(";")[0].replace(/^\s*<[^>]*>\s*/, "");
+  for (const line of bodies) {
     const eq = line.indexOf("=");
     if (eq < 0) continue;
     const lhs = line.slice(0, eq).trim();
@@ -253,6 +256,7 @@ export function guessParameters(text: string): string[] {
     }
     if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(lhs)) assigned.add(lhs.toUpperCase());
   }
+  if (differential && !startLine && !seen.has("Y0")) params.push("Y0");
   return params;
 }
 

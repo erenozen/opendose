@@ -4095,11 +4095,37 @@ def _user_equation_steps(data, options):
             dict(sub_options, model=eq.register(i), constraints=constraints)),
             i, len(data["datasets"]))
         flags = {k: v for k, v in sub.items() if k not in ("datasets",)}
+        if eq.kind != "explicit":
+            _solver_notes(eq, sub["datasets"][0], i)
         results.append(sub["datasets"][0])
     out = dict(flags)
     out.update({"analysis": "dose_response", "datasets": results,
                 "user_equation": eq.describe()})
     return out
+
+
+def _solver_notes(eq, entry, dataset):
+    """Where a differential or implicit equation gave no Y: added to a
+    failed fit's error, or a warning naming the curve points not drawn
+    (userequation.UserEquation.solve_problem)."""
+    fit = entry.get("fit")
+    if fit is None:
+        err, seen = entry.get("error"), eq.seen_problem
+        if err and seen and seen not in err:
+            entry["error"] = f"{err}; while fitting, {seen}"
+        return
+    curve = fit.get("curve") or {}
+    xs, ys = curve.get("x") or [], curve.get("y") or []
+    gaps = [x for x, y in zip(xs, ys) if y is None or not math.isfinite(y)]
+    if not gaps:
+        return
+    params = {k: fit["params"][k]["value"] for k in eq.params
+              if k in fit["params"]}
+    problem = eq.solve_problem(gaps, params, dataset)
+    if problem:
+        entry.setdefault("warnings", []).append(
+            f"The curve is not drawn at {len(gaps)} of its {len(xs)} "
+            f"points: {problem}")
 
 
 def _global_model_fit(data, options):
@@ -4139,13 +4165,18 @@ def _global_model_fit(data, options):
             xs, ys = _expand(x_col, ds["ys"])
         gdatasets.append({"name": ds.get("name", ""), "x": xs, "y": ys,
                           "constants": {k: v[i] for k, v in cols.items()}})
-    result = equations.fit_global_model(
-        gdatasets, model, shared=options.get("shared"),
-        constraints=options.get("constraints") or {},
-        weighting=options.get("weighting", "none"),
-        # start values {param: value or [one per data set]} (P-100 starts
-        # the separate curves from the parallel fit)
-        initial=options.get("initial_values"))
+    try:
+        result = equations.fit_global_model(
+            gdatasets, model, shared=options.get("shared"),
+            constraints=options.get("constraints") or {},
+            weighting=options.get("weighting", "none"),
+            # start values {param: value or [one per data set]} (P-100
+            # starts the separate curves from the parallel fit)
+            initial=options.get("initial_values"))
+    except ValueError as exc:
+        if eq is None or eq.kind == "explicit" or not eq.seen_problem:
+            raise
+        raise ValueError(f"{exc}; while fitting, {eq.seen_problem}") from None
     cov = result.pop("_cov", None)
     if cov is not None:
         # the joint covariance of the fitted parameters (one row per

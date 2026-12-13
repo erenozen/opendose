@@ -193,13 +193,14 @@ class TestValidation:
         e = _err("Y = Top + \\\n   (X * )")
         assert e["line"] == 2 and e["column"] == 9
 
-    def test_implicit_and_differential_unsupported(self):
-        e = _err("Y = NS*(X-Y) + Bmax*(X-Y)/(Kd + (X-Y))")
-        assert "implicit" in e["message"] and e["column"] == 11
-        e = _err("Y' = -K*Y")
-        assert "differential" in e["message"]
+    def test_implicit_and_differential_accepted(self):
+        # solved numerically since P-132 (test_user_ode.py)
+        res = ue.validate_equation("Y = NS*(X-Y) + Bmax*(X-Y)/(Kd + (X-Y))")
+        assert res["ok"] and res["kind"] == "implicit"
+        res = ue.validate_equation("Y' = -K*Y")
+        assert res["ok"] and res["kind"] == "differential"
         e = _err("dY/dX = -K*Y")
-        assert "differential" in e["message"]
+        assert "differential" in e["message"] and "Y' = ..." in e["message"]
 
     def test_structure_errors(self):
         assert "no line defines Y" in _err("A = 2*X")["message"]

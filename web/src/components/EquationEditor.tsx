@@ -3,7 +3,9 @@
 // and a default constraint per parameter, values to report (transforms of
 // the parameters with their CI kind), live validation by the engine
 // (validate_equation) with each error placed on its line and column, and
-// "Save to my equations" (this browser's library).
+// "Save to my equations" (this browser's library). Differential (Y' = ...)
+// and implicit (Y on both sides) equations are solved numerically by the
+// engine (opendose.usersolve); the editor says which kind it is.
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { analyzeAsync } from "../lib/engine";
 import {
@@ -30,7 +32,15 @@ interface Validation {
   warnings: { message: string }[];
   parameters?: string[];
   intermediates?: string[];
+  kind?: "explicit" | "differential" | "implicit";
 }
+
+const KIND_HINT = {
+  differential: <>Differential equation: Y is found by integrating <code>Y&apos;</code> numerically
+    from its starting value, so fitting takes longer than for an equation that gives Y directly.</>,
+  implicit: <>Implicit equation: Y is found at each X as the root of the equation (Brent&apos;s
+    method). If there could be more than one root, add a line <code>Y between lo and hi</code>.</>,
+};
 
 const sameName = (a: string, b: string) => a.toUpperCase() === b.toUpperCase();
 
@@ -58,7 +68,9 @@ function useValidation(def: UserEquationDef, params: string[]): Validation | nul
 
 function HelpPanel() {
   return (
-    <aside className="eq-help" aria-label="Equation syntax">
+    // focusable: the help scrolls within its 70svh, and keyboard users
+    // scroll it with the arrow keys
+    <aside className="eq-help" aria-label="Equation syntax" tabIndex={0}>
       <h3>Writing the equation</h3>
       <ul>
         <li>Define <code>Y</code> as a function of <code>X</code>: <code>Y = Bottom + (Top-Bottom)/(1+exp(-K*X))</code>.</li>
@@ -68,6 +80,17 @@ function HelpPanel() {
         <li><code>;</code> starts a comment; <code>\</code> at the end of a line continues it.</li>
         <li><code>IF(condition, if_true, if_false)</code> with <code>= &lt;&gt; &lt; &gt; &lt;= &gt;=</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code>.</li>
         <li>Prefix a line with <code>&lt;A&gt;</code> (first data set only), <code>&lt;~A&gt;</code> (all but A), <code>&lt;B:D&gt;</code> or <code>&lt;A,C&gt;</code> to fit different models to different data sets.</li>
+      </ul>
+      <h3>Differential equations</h3>
+      <ul>
+        <li>Define the derivative of Y: <code>Y&apos; = -K*Y</code>. Lines above it may define intermediate variables, which may use Y.</li>
+        <li>Y starts from the parameter <code>Y0</code> at X = 0. To start elsewhere or from another parameter, add a line such as <code>Y(0) = Start</code> or <code>Y(2.5) = 0</code>.</li>
+        <li>Solved with the order 8 Runge-Kutta method DOP853 (relative tolerance 1e-10; Hairer, Nørsett and Wanner 1993), or LSODA when the equation is stiff.</li>
+      </ul>
+      <h3>Implicit equations</h3>
+      <ul>
+        <li>Y may appear on both sides: <code>Y = Bmax*(X-Y)/(Kd + (X-Y))</code>.</li>
+        <li>At each X, Y is the root found by Brent&apos;s method (Brent 1973). A line <code>Y between 0 and X</code> says where the root lies; an X with no root is reported, never dropped.</li>
       </ul>
       <h3>Functions</h3>
       <ul>
@@ -192,13 +215,15 @@ export default function EquationEditor({ initial, onApply, onClose }: {
                 {verdict}</p>
               {!def.text.trim() ? (
                 <span className="hint-block">
-                  Write Y as a function of X.{" "}
+                  Write Y as a function of X (Y = …) or its derivative (Y&apos; = …).{" "}
                   <Button size="sm" onClick={() => set({
                     text: FOUR_PL_TEXT, xIsLog: true,
                     name: def.name || "Four-parameter logistic (my copy)",
                   })}>Start from the four-parameter logistic</Button>
                 </span>
               ) : validation === null ? <span className="hint-block">Checking…</span>
+                : validation.ok && validation.kind && validation.kind !== "explicit"
+                  ? <span className="hint-block">{KIND_HINT[validation.kind]}</span>
                 : textErrors.length ? showText && textErrors.map((p, i) => {
                   const src = p.line ? lines[p.line - 1] ?? "" : "";
                   return (

@@ -42,10 +42,16 @@ user-defined model into Prism" (reg_writing_models.htm) and its pages:
   "asymmetrical" or "none" with the rules of that page's table (see
   nlfit.Transform).
 
-Not supported, and reported as such by validate_equation: differential
-equations (Y' = ..., reg_entering_a_differential_equati.htm) and implicit
-equations (Y on the right-hand side before it is defined,
-reg_implicit_equations.htm).
+- "Entering a differential equation" (reg_entering_a_differential_
+  equati.htm): Y' = f(X, Y, parameters), with intermediate lines that may
+  use Y. Prism's generated parameter Y[0] (Y at X = X0) is the parameter
+  Y0 at X0 = 0 unless a line Y(x0) = expression (or Y[x0] = ...) names
+  the starting value and where it applies; that expression may use
+  parameters only. dY/dX = ... is refused, as on that page.
+- "Implicit equations" (reg_implicit_equations.htm): Y read on the right
+  before any line assigns it; an optional line "Y between lo and hi"
+  (expressions of X and the parameters) gives the range of the root.
+Both are solved numerically by opendose.usersolve (methods there).
 
 A compiled equation registers ordinary nlfit.ModelSpec entries (one per
 data-set letter, since <A> lines differ by data set) under ids
@@ -64,7 +70,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import formulas, nlfit
+from . import formulas, nlfit, usersolve
 from .equations import DataStats, model_family  # noqa: F401  (re-export)
 from .formulas import FUNCTIONS, FormulaError
 from .nlfit import ModelSpec, Transform
@@ -284,10 +290,12 @@ def _parse_expr(expr_text: str, lg, offset, keep_index=False):
 class EqLine:
     target: str                 # upper case
     display: str
-    expr: object
+    expr: object                # (lo, hi) ASTs for a bracket line
     line: int
     negate: bool = False
     datasets: frozenset | None = None
+    role: str = "assign"        # assign | init (Y(x0) = ...) | bracket
+    x0: float | None = None
 
     def applies(self, i: int) -> bool:
         if self.datasets is None:
@@ -307,6 +315,28 @@ class ParsedEquation:
     dataset_specific: bool
     functions: list
     warnings: list = field(default_factory=list)
+    kind: str = "explicit"      # explicit | differential | implicit
+
+
+_INIT_RE = re.compile(r"^\s*Y\s*[(\[]\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)"
+                      r"\s*[)\]]\s*=(?!=)", re.I)
+_BRACKET_RE = re.compile(r"^\s*Y\s+between\s+", re.I)
+INIT_TARGET = "Y(X0)"
+BRACKET_TARGET = "Y BETWEEN"
+
+
+def _top_level_and(text: str):
+    """(start, end) of the first word AND outside brackets, or None."""
+    depth = 0
+    for m in re.finditer(r"[(\[{]|[)\]}]|\bAND\b", text, re.I):
+        t = m.group(0)
+        if t in "([{":
+            depth += 1
+        elif t in ")]}":
+            depth -= 1
+        elif depth == 0:
+            return m.start(), m.end()
+    return None
 
 
 def parse_equation(text: str) -> ParsedEquation:
@@ -322,7 +352,46 @@ def parse_equation(text: str) -> ParsedEquation:
     funcs: set[str] = set()
     warnings: list[dict] = []
     uses_x = False
-    y_defined = False
+    y_defined = None            # line of the first Y = ...
+    y_read = False              # Y read before any line assigns it
+
+    def parse_part(lg, part, off):
+        node = _parse_expr(part, lg, off)
+        _check_ast(node, lg, off)
+        refs: list = []
+        _walk_names(node, refs)
+        fn_names: set = set()
+        formulas._collect(node, set(), fn_names)
+        funcs.update(fn_names)
+        return node, refs
+
+    def add_parameter(lg, part, off, ref, pos):
+        if ref in EQUATION_FUNCTIONS or ref in formulas._KEYWORDS:
+            raise EquationError(
+                f"'{ref}' is the name of a function and cannot be a "
+                "parameter", *_where(lg, off + pos))
+        if ref not in upper.values():
+            disp = _display_name(part, pos, ref)
+            params.append(disp)
+            upper[disp] = ref
+            if len(disp) > MAX_NAME:
+                ln, col = _where(lg, off + pos)
+                warnings.append({"message": f"'{disp}' is longer than "
+                                 f"{MAX_NAME} characters (Prism's limit)",
+                                 "line": ln, "column": col})
+
+    def parameters_only(lg, part, off, refs, allow_x, what):
+        for ref, pos in refs:
+            if ref == "X" and allow_x:
+                continue
+            if ref in ("X", "Y") or ref in defined:
+                raise EquationError(
+                    f"{what} can use {'X, ' if allow_x else ''}parameters "
+                    f"and numbers only, not {ref}", *_where(lg, off + pos))
+            if ref == "PI" and ref not in upper.values():
+                continue
+            add_parameter(lg, part, off, ref, pos)
+
     for lg in logical:
         s = lg.text
         offset = 0
@@ -332,22 +401,50 @@ def parse_equation(text: str) -> ParsedEquation:
             negate, sets = _parse_designator(m.group(1), lg, m.start(1))
             offset = m.end()
         body = s[offset:]
+        first = lg.origin[0][0] if lg.origin else 1
+        im = _INIT_RE.match(body)
+        if im:
+            off = offset + im.end()
+            node, refs = parse_part(lg, s[off:], off)
+            parameters_only(lg, s[off:], off, refs, False,
+                            "the starting value of Y")
+            lines.append(EqLine(INIT_TARGET, body[:im.end() - 1].strip(),
+                                node, first, negate, sets, role="init",
+                                x0=float(im.group(1))))
+            continue
+        bm = _BRACKET_RE.match(body)
+        if bm:
+            off = offset + bm.end()
+            rest = s[off:]
+            cut = _top_level_and(rest)
+            if cut is None:
+                raise EquationError("write the range of Y as 'Y between lo "
+                                    "and hi'", *_where(lg, off))
+            nodes = []
+            for part, poff in ((rest[:cut[0]], off),
+                               (rest[cut[1]:], off + cut[1])):
+                node, refs = parse_part(lg, part, poff)
+                parameters_only(lg, part, poff, refs, True, "the range of Y")
+                nodes.append(node)
+            lines.append(EqLine(BRACKET_TARGET, "Y between", tuple(nodes),
+                                first, negate, sets, role="bracket"))
+            continue
         am = _ASSIGN_RE.match(body)
         if not am:
             if re.match(r"\s*d\s*Y\s*/\s*d\s*X", body, re.I):
                 raise EquationError(
-                    "differential equations are not supported (Prism writes "
-                    "them as Y' = ...; OpenDose fits explicit equations only)",
-                    *_where(lg, offset))
+                    "write a differential equation as Y' = ..., not "
+                    "dY/dX = ...", *_where(lg, offset))
             raise EquationError("each line must look like NAME = expression",
                                 *_where(lg, offset))
         name = am.group(1)
         name_u = name.upper()
         if am.group(2):
-            raise EquationError(
-                "differential equations (Y' = ...) are not supported; enter "
-                "the integrated (explicit) form Y = f(X)",
-                *_where(lg, offset + am.start(1)))
+            if name_u != "Y":
+                raise EquationError(
+                    f"only Y can have a derivative (Y' = ...), not {name}",
+                    *_where(lg, offset + am.start(1)))
+            name_u = "Y'"
         if name_u == "X":
             raise EquationError("X is the independent variable and cannot be "
                                 "assigned", *_where(lg, offset + am.start(1)))
@@ -355,56 +452,71 @@ def parse_equation(text: str) -> ParsedEquation:
             raise EquationError(f"'{name}' is a function name and cannot be "
                                 "assigned", *_where(lg, offset + am.start(1)))
         expr_off = offset + am.end()
-        node = _parse_expr(s[expr_off:], lg, expr_off)
-        _check_ast(node, lg, expr_off)
-        refs: list = []
-        _walk_names(node, refs)
-        fn_names: set = set()
-        formulas._collect(node, set(), fn_names)
-        funcs |= fn_names
+        node, refs = parse_part(lg, s[expr_off:], expr_off)
         for ref, pos in refs:
             if ref == "X":
                 uses_x = True
                 continue
-            if ref == "Y" and not y_defined:
-                raise EquationError(
-                    "Y appears on the right-hand side before it is defined: "
-                    "implicit equations are not supported",
-                    *_where(lg, expr_off + pos))
+            if ref == "Y" and y_defined is None:
+                y_read = True
+                continue
             if ref in defined:
                 continue
             if ref == "PI" and ref not in upper.values():
                 continue
-            if ref in EQUATION_FUNCTIONS or ref in formulas._KEYWORDS:
-                raise EquationError(
-                    f"'{ref}' is the name of a function and cannot be a "
-                    "parameter", *_where(lg, expr_off + pos))
-            if ref not in upper.values():
-                disp = _display_name(s[expr_off:], pos, ref)
-                params.append(disp)
-                upper[disp] = ref
-                if len(disp) > MAX_NAME:
-                    ln, col = _where(lg, expr_off + pos)
-                    warnings.append({"message": f"'{disp}' is longer than "
-                                     f"{MAX_NAME} characters (Prism's limit)",
-                                     "line": ln, "column": col})
+            add_parameter(lg, s[expr_off:], expr_off, ref, pos)
         if name_u == "Y":
-            y_defined = True
-        elif name_u not in defined and name_u not in upper.values():
+            if y_defined is None:
+                y_defined = first
+        elif name_u not in defined and name_u not in upper.values() \
+                and name_u != "Y'":
             intermediates.append(name)
         defined.add(name_u)
-        lines.append(EqLine(name_u, name, node, lg.origin[0][0] if lg.origin
-                            else 1, negate, sets))
-    if not y_defined:
+        lines.append(EqLine(name_u, name + ("'" if am.group(2) else ""),
+                            node, first, negate, sets))
+    derivs = [ln for ln in lines if ln.target == "Y'"]
+    inits = [ln for ln in lines if ln.role == "init"]
+    brackets = [ln for ln in lines if ln.role == "bracket"]
+    kind = "explicit"
+    if derivs:
+        kind = "differential"
+        if y_defined is not None:
+            raise EquationError(
+                "an equation with Y' = ... cannot also assign Y: Y is the "
+                "solution of the differential equation", y_defined, 1)
+        if not inits:
+            if "Y0" in upper.values() or "Y0" in defined:
+                raise EquationError(
+                    "Y0 names the starting value of Y (at X = 0) in a "
+                    "differential equation; give the starting value its own "
+                    "line, e.g. Y(0) = Start, or rename your Y0",
+                    derivs[0].line, 1)
+            params.append("Y0")
+            upper["Y0"] = "Y0"
+            lines.append(EqLine(INIT_TARGET, "Y(0)", ("var", "Y0", 0),
+                                derivs[0].line, role="init", x0=0.0))
+    elif inits:
+        raise EquationError(
+            "Y(...) = ... gives the starting value of a differential "
+            "equation; add a line Y' = ... or remove it", inits[0].line, 1)
+    if y_defined is None and not derivs:
         raise EquationError("no line defines Y (the last line should be "
-                            "Y = ...)", lines[-1].line if lines else 1, 1)
-    if not uses_x:
+                            "Y = ... or Y' = ...)",
+                            lines[-1].line if lines else 1, 1)
+    if kind == "explicit" and y_read:
+        kind = "implicit"
+    if brackets and kind != "implicit":
+        raise EquationError(
+            "'Y between lo and hi' gives the range of the root of an "
+            "implicit equation (Y on both sides); this equation is not "
+            "implicit", brackets[0].line, 1)
+    if not uses_x and kind != "differential":
         warnings.append({"message": "the equation does not use X (Prism "
                          "requires X; write e.g. Y = Mean + 0*X)",
                          "line": None, "column": None})
     return ParsedEquation(str(text), lines, params, upper, intermediates,
                           uses_x, any(ln.datasets is not None for ln in lines),
-                          sorted(funcs), warnings)
+                          sorted(funcs), warnings, kind)
 
 
 def _display_name(expr_text, pos, upper_name):
@@ -719,6 +831,12 @@ class UserEquation:
         self.params = list(p.parameters)
         self._by_upper = {p.upper[d]: d for d in self.params}
         self.warnings = list(p.warnings)
+        self.kind = p.kind
+        self._params_upper = [p.upper[d] for d in self.params]
+        self._programs: dict = {}
+        self._clock = usersolve.Clock()
+        self._ode = usersolve.OdeSolver(self._clock)
+        self._implicit = usersolve.ImplicitSolver(self._clock)
 
         def resolve(key, where):
             k = str(key).upper()
@@ -793,6 +911,8 @@ class UserEquation:
 
     # -- evaluation
     def evaluate(self, x, p, dataset: int = 0):
+        if self.kind != "explicit":
+            return self._solve(x, p, dataset)
         x = np.asarray(x, dtype=float)
         env = {"X": x}
         for d, u in self.parsed.upper.items():
@@ -809,16 +929,82 @@ class UserEquation:
         return np.broadcast_to(y, x.shape).astype(float) if y.shape != x.shape \
             else y
 
+    def _program(self, dataset: int):
+        prog = self._programs.get(dataset)
+        if prog is None:
+            prog = usersolve.Program(self.parsed.lines, self._params_upper,
+                                     dataset)
+            what = None
+            if self.kind == "differential" and prog.deriv is None:
+                what = "Y'"
+            elif self.kind == "differential" and prog.init is None:
+                what = "the starting value of Y"
+            elif self.kind == "implicit" and not prog.assigns_y:
+                what = "Y"
+            if what:
+                raise ValueError(f"no line of the equation defines {what} "
+                                 f"for data set {index_letter(dataset)}")
+            self._programs[dataset] = prog
+        return prog
+
+    def _solve(self, x, p, dataset):
+        prog = self._program(dataset)
+        values = [float(p[d]) if d in p else math.nan for d in self.params]
+        if self.kind == "differential":
+            return self._ode.evaluate(prog, self._params_upper, values,
+                                      dataset, x)
+        return self._implicit.evaluate(prog, self._params_upper, values, x)
+
+    def solve_problem(self, x, p, dataset: int = 0):
+        """Why Y could not be computed at some of x for the parameter
+        values p (None when it could, and for explicit equations)."""
+        if self.kind == "explicit":
+            return None
+        x = np.asarray(x, dtype=float)
+        y = self.evaluate(x, p, dataset)
+        bad = np.isfinite(x) & ~np.isfinite(y)
+        if not bad.any():
+            return None
+        if self.kind == "implicit":
+            return usersolve.no_root_message(
+                x[bad].tolist(), self._program(dataset).bracket is not None)
+        return self._ode.last_problem or (
+            "the differential equation gives no finite Y at X = "
+            + ", ".join(f"{v:.6g}" for v in x[bad][:6]))
+
+    @property
+    def seen_problem(self):
+        """The last solving problem met while fitting, if any."""
+        return (self._ode if self.kind == "differential"
+                else self._implicit).seen_problem
+
+    def solver(self):
+        """How Y is computed, for the result and the methods text."""
+        if self.kind == "differential":
+            return {"method": usersolve.ODE_METHOD,
+                    "stiff_method": usersolve.ODE_STIFF_METHOD,
+                    "rtol": usersolve.ODE_RTOL,
+                    "methods_used": sorted(self._ode.methods),
+                    "time_limit_s": usersolve.TIME_LIMIT_SECONDS}
+        if self.kind == "implicit":
+            return {"method": "brentq",
+                    "bracket": any(ln.role == "bracket"
+                                   for ln in self.parsed.lines),
+                    "time_limit_s": usersolve.TIME_LIMIT_SECONDS}
+        return None
+
     def params_used(self, dataset: int) -> set:
         """Parameters that the lines applying to this data set feed into
-        Y (directly or through intermediate variables)."""
+        Y, Y' or the starting value of Y (directly or through intermediate
+        variables)."""
         deps: dict[str, set] = {}
         param_upper = set(self.parsed.upper.values())
         for ln in self.parsed.lines:
             if not ln.applies(dataset):
                 continue
             refs: list = []
-            _walk_names(ln.expr, refs)
+            for node in (ln.expr if ln.role == "bracket" else (ln.expr,)):
+                _walk_names(node, refs)
             d: set = set()
             for ref, _ in refs:
                 if ref in deps:
@@ -826,7 +1012,10 @@ class UserEquation:
                 elif ref in param_upper:
                     d.add(ref)
             deps[ln.target] = d
-        return {self._by_upper[u] for u in deps.get("Y", set())}
+        used = set()
+        for target in ("Y", "Y'", INIT_TARGET, BRACKET_TARGET):
+            used |= deps.get(target, set())
+        return {self._by_upper[u] for u in used}
 
     def initials(self, x, y, fixed=None):
         s = DataStats(x, y)
@@ -895,6 +1084,9 @@ class UserEquation:
         return f"user:{self.key}:{dataset}"
 
     def register(self, dataset: int = 0) -> str:
+        """Register the model of one data set; starts the solving clock
+        (usersolve.TIME_LIMIT_SECONDS) of the fit that follows."""
+        self._clock.start()
         mid = self.model_id(dataset)
         defaults = self.fixed_defaults
         nlfit.register(ModelSpec(
@@ -930,6 +1122,8 @@ class UserEquation:
             "transforms": [{"name": t.name, "expr": t.text, "ci": t.ci,
                             "kind": t.kind} for t in self.transforms],
             "warnings": list(self.warnings),
+            "kind": self.kind,
+            **({"solver": self.solver()} if self.kind != "explicit" else {}),
         }
 
 
