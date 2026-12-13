@@ -20,7 +20,7 @@ import {
   EXCLUSION_SOURCES, MAX_REASON_LENGTH, PRESET_REASONS, exclusionGroups, exclusionSentence,
   excludedValues, includeExcluded, reasonsText, setReasons, type ExcludedValue,
 } from "../project/exclusions";
-import { leftOutClause, leftOutRows, withoutLeftOut, type LeftOutRow } from "../project/leftOut";
+import { leaveOutApplies, leftOutClause, leftOutRows, withoutLeftOut, type LeftOutRow } from "../project/leftOut";
 import { updateTable } from "../project/ops";
 import { compareResults, formatChanged } from "../project/reproduce";
 import type { DataSheet, DataTableModel, ResultsSheet } from "../project/types";
@@ -53,15 +53,22 @@ function useSideResult(on: boolean, def: AnalysisDef | undefined, analysis: stri
   return res && res.key === key ? res.result : null;
 }
 
+type CardProps = {
+  sheet: ResultsSheet; table: DataTableModel; analysed: DataTableModel; options: unknown;
+  result: unknown;
+};
+
 /**
  * `table` is the data table as entered; `analysed` is what this analysis
  * sees (the values left out of it excluded too: project/leftOut.ts
- * sheetTable), the input of `result`.
+ * sheetTable), the input of `result`. Not shown for a merge, whose linked
+ * table a left-out value would not change (leaveOutApplies).
  */
-export default function ExclusionsCard({ sheet, table, analysed, options, result }: {
-  sheet: ResultsSheet; table: DataTableModel; analysed: DataTableModel; options: unknown;
-  result: unknown;
-}) {
+export default function ExclusionsCard(props: CardProps) {
+  return leaveOutApplies(props.sheet.analysis) ? <Exclusions {...props} /> : null;
+}
+
+function Exclusions({ sheet, table, analysed, options, result }: CardProps) {
   const api = useProject();
   const prefs = useReportPrefs();
   const listId = useId();

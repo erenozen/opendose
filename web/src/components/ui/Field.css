@@ -13,6 +13,14 @@
 .ui-field-description { margin: 0; }
 .ui-field[data-invalid] input { border-color: var(--danger); }
 
+/* Textarea takes the interface font, as Input does. The two-class
+   selector outranks `.field textarea` in sheets/common/grid.css, which
+   gives raw-data paste boxes (the Import dialog's) monospace. */
+.ui-field .field-textarea {
+  font-family: var(--font-sans); line-height: var(--leading-body);
+}
+.ui-field[data-invalid] .field-textarea { border-color: var(--danger); }
+
 /* A field that takes one number: narrow, tabular figures. */
 .ui-number { position: relative; display: inline-flex; align-items: center; max-width: 100%; }
 .ui-number-field .ui-number input {

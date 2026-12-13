@@ -745,6 +745,12 @@ await page.waitForSelector('.pane-results[data-live="true"] .results-table', { t
   expect("P-132 acceptance: the ODE fit shows the library's Y0, Plateau and K with their SEs",
     viaOde.every((r, i) => r.split(" ").slice(0, 3).join(" ") === library[i].split(" ").slice(0, 3).join(" ")),
     viaOde.join(" | "));
+  // the methods text says how Y was computed (engine user_equation.solver)
+  const odeMethods = await page.locator(".methods-text p").first().innerText().catch(() => "");
+  expect("P-132 the methods text names the integrator: DOP853, relative tolerance 1e-10, SciPy solve_ivp",
+    odeMethods.includes("(Y' = K*(Plateau - Y)), with asymptotic 95% confidence intervals. Y was obtained by "
+      + "numerical integration of the differential equation (DOP853, relative tolerance 1e-10; SciPy solve_ivp). "),
+    odeMethods.slice(0, 400));
 
   // Theophylline subject 1 (R datasets::Theoph) as a one-compartment ODE:
   // ka 1.777 (SE 0.3072), ke 0.05395 (SE 0.00922), V 0.3693 (SE 0.02224)
@@ -2136,6 +2142,13 @@ const axeOn = (sel) => page.evaluate(async ([src, s]) => {
   const switched = await rowsOf(".pane-results .art-anova");
   expect("P-85 the Method choice in the two-way controls runs the aligned rank transform",
     switched[0]?.startsWith(want[0]), switched[0]);
+  // the tab and the sheet name follow the test that ran
+  const tabs = await page.locator("nav[role=tablist] .tab-label-full").evaluateAll((els) => els.map((e) => e.dataset.label));
+  expect("the ART results tabs read Aligned rank transform ANOVA, not Two-way ANOVA",
+    tabs.length === 2 && tabs.every((t) => /^Aligned rank transform ANOVA [12]$/.test(t)), tabs.join(" | "));
+  expect("the switched sheet is renamed for the aligned rank transform",
+    await page.getByRole("treeitem", { name: "Aligned rank transform ANOVA of Higgins 1990 Table 5", exact: true })
+      .count() === 1);
   await page.locator(".pane-controls").getByLabel("ART-C contrasts").selectOption("cells");
   await page.waitForFunction(() => document.querySelectorAll(".pane-results .art-contrasts tbody tr").length === 120,
     null, { timeout: 60000 }).catch(() => {});

@@ -1,0 +1,3 @@
+/* ExternalLink (ExternalLink.tsx): the new-tab mark sits just after the
+   link's last word and takes the link's colour. */
+.ui-external-mark { margin-left: var(--space-2); }

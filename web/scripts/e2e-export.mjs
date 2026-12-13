@@ -1673,7 +1673,13 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
 
   // Copy for ELN, from the dose-response family (its graph)
   const sentence = (await ep.locator(".report-sentence p").first().innerText().catch(() => "")).trim();
-  await fileMenu(ep, "Copy for ELN (figure, legend, results, methods)");
+  // the menu item is short; what it copies is in the palette's keywords
+  await ep.keyboard.press("Control+k");
+  await ep.getByRole("combobox", { name: "Find a command or sheet" }).fill("legend methods");
+  expect("P-128: the palette finds Copy for ELN by what it copies",
+    await ep.getByRole("option", { name: /^Copy for ELN/ }).first().isVisible().catch(() => false));
+  await ep.keyboard.press("Escape");
+  await fileMenu(ep, "Copy for ELN");
   const copied = ep.locator(".toast .toast-message", { hasText: /^(Copied|Could not copy) “.*” for your notebook/ }).last();
   await copied.waitFor({ timeout: 120000 }).catch(() => {});
   const copyMsg = await copied.innerText().catch(() => "");

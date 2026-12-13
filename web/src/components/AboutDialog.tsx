@@ -4,6 +4,7 @@ import { openPrivacy, openValidation } from "../share/events";
 import CiteBlock from "./CiteBlock";
 import Modal from "./Modal";
 import { Button } from "./ui/Button";
+import { ExternalLink } from "./ui/ExternalLink";
 import { notify } from "./ui/Toast.store";
 import { modKey } from "../app/commandRegistry";
 import { canPickFiles } from "../app/fileSave";
@@ -75,9 +76,7 @@ export default function AboutDialog({ dataId, onClose }: {
           File format: project files carry a version number, and every
           release opens every earlier version, so an old file never
           needs the newest build.{" "}
-          <a href={FORMAT_DOC} target="_blank" rel="noopener noreferrer">
-            The project file format and its JSON Schema
-          </a>
+          <ExternalLink href={FORMAT_DOC}>The project file format and its JSON Schema</ExternalLink>
         </p>
         <InstallNote />
         <p>

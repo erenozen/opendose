@@ -373,3 +373,30 @@ export function subscribeEquations(fn: () => void): () => void {
   listeners.add(fn);
   return () => { listeners.delete(fn); };
 }
+
+/** How Y was computed for a differential or implicit equation, from the
+ *  engine's `user_equation.solver` (opendose.userequation solver(): the
+ *  method, its tolerance, the methods the fit used), as one methods
+ *  sentence; "" for an explicit equation (no solver). */
+export function solverMethodsSentence(userEquation: unknown): string {
+  const ue = userEquation as { kind?: unknown; solver?: Record<string, unknown> } | null | undefined;
+  const s = ue?.solver;
+  if (!s || typeof s !== "object") return "";
+  if (ue.kind === "differential") {
+    const used = Array.isArray(s.methods_used) && s.methods_used.length
+      ? s.methods_used.map(String) : [String(s.method)];
+    // LSODA is the retry for an integration DOP853 found stiff
+    const stiff = String(s.stiff_method ?? "");
+    const rest = used.filter((m) => m !== stiff);
+    const how = !used.includes(stiff) ? used.join(", ")
+      : rest.length ? `${rest.join(", ")}, and ${stiff} where the equation was stiff`
+        : `${stiff}, as the equation was stiff`;
+    const tol = typeof s.rtol === "number" ? `${how.includes(",") ? ";" : ","} relative tolerance ${s.rtol}` : "";
+    return `Y was obtained by numerical integration of the differential equation (${how}${tol}; SciPy solve_ivp).`;
+  }
+  if (ue.kind === "implicit") {
+    return `Y was obtained at each X by root finding (Brent's method${s.bracket
+      ? ", in the Y range given with the equation" : ""}; SciPy brentq).`;
+  }
+  return "";
+}

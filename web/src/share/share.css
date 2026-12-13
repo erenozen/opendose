@@ -154,10 +154,6 @@ border: 1px solid var(--line);
 /* Exercise links (P-126): the dialog's options, the task in place of the
    withheld results (ExercisePanes.tsx). */
 .share-exercise { display: flex; flex-direction: column; gap: var(--space-8); }
-/* the task is prose: the interface font, not the browser's monospace */
-.share-exercise textarea {
-  font-family: inherit; font-size: var(--text-body-s); line-height: var(--leading-body); resize: vertical;
-}
 .exercise-card { display: flex; flex-direction: column; gap: var(--space-8); max-width: 65ch; }
 .exercise-card h3 { margin: 0; font-size: var(--text-lead); font-weight: var(--weight-semibold); }
 .exercise-card p { margin: 0; line-height: var(--leading-prose); }

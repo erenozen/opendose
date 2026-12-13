@@ -113,6 +113,14 @@ test("headline: all reproduced, or k of N changed", () => {
   assert.equal(headline(changed),
     "2 of 48 results changed with OpenDose 0.4.0 (saved with 0.3.0); 1 analysis could not be recomputed");
   assert.deepEqual(totals(changed), { compared: 48, changed: 2, sheets: 2, changedSheets: 1, failed: 1, skipped: 0 });
+  // The headline is shown inside History too, so it never points there;
+  // each skipped sheet's reason is listed under it.
+  const skipped = { ...base, sheets: [...base.sheets,
+    { sheetId: "d", name: "D", analysis: "x", status: "skipped" as const, compared: 0, changes: [], note: "no saved result" },
+    { sheetId: "e", name: "E", analysis: "x", status: "skipped" as const, compared: 0, changes: [], note: "frozen" }] };
+  assert.equal(headline(skipped),
+    "All 48 results reproduced with OpenDose 0.4.0 (saved with 0.3.0); 2 analyses not compared");
+  assert.doesNotMatch(headline(skipped), /History/);
 });
 
 test("P keys", () => {

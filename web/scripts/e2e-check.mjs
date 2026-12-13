@@ -1811,6 +1811,25 @@ expect("ambiguous fit banner with concrete fixes for a flat dataset",
       .map((b) => Math.round(b.getBoundingClientRect().top))));
   expect("phone header: find, undo, redo, File and View on one row",
     tops.length === 5 && tops.every((t) => t >= 0 && Math.abs(t - tops[0]) <= 4), tops.join(", "));
+  // the equation editor fits the phone: each parameter stacks its initial
+  // value and constraint, so the dialog never scrolls sideways
+  await p3.getByRole("button", { name: /^Model:/ }).click();
+  await p3.getByRole("combobox", { name: "Search models" }).fill("own equation");
+  await p3.getByRole("option", { name: /Enter your own equation/ }).click();
+  const eqd = p3.getByRole("dialog", { name: "User-defined equation" });
+  await eqd.getByLabel("Equation", { exact: true }).fill("Y' = Dose*ka/V*exp(-ka*X) - ke*Y\nY(0) = 0");
+  await eqd.getByText("Equation is valid").waitFor({ timeout: 60000 });
+  await eqd.getByLabel("Dose default constraint").selectOption("between");
+  const eqFit = await eqd.evaluate((d) => {
+    const body = d.querySelector(".eq-editor")?.closest("form, .modal-body, dialog") ?? d;
+    const r = d.getBoundingClientRect();
+    return { left: Math.round(r.left), right: Math.round(r.right), scroll: d.scrollWidth - d.clientWidth,
+      inner: body.scrollWidth - body.clientWidth };
+  });
+  expect("phone: the equation editor's parameters fit the dialog (no sideways scroll)",
+    eqFit.left >= 0 && eqFit.right <= 390 && eqFit.scroll <= 0 && eqFit.inner <= 0, JSON.stringify(eqFit));
+  await p3.keyboard.press("Escape");
+  await p3.waitForTimeout(300);
   await viewMenu(p3, "Preferences…");
   const prefsBox = await p3.getByRole("dialog", { name: "Preferences" }).boundingBox();
   expect("phone: Preferences open from View and stay on screen",

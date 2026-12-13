@@ -36,7 +36,7 @@ bug, not an option. Sizes: `md` (default) and `sm`. Nothing else exists.
 
 ```
 Does it navigate to a URL?
- ├── Yes → <a href>
+ ├── Yes → <a href>; another site → ExternalLink (content.md, "Links")
  └── No
       ├── Is it a word inside a sentence? → <button className="linkish" data-still>
       ├── Is it the view's single most important action? → variant="primary"

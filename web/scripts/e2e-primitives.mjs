@@ -3,10 +3,15 @@
 // only: focus returns to the control that opened a layer (Escape, Cancel,
 // submit, item activation), Tab stays inside an open dialog or popover,
 // Home/End and type-ahead in a menu, keyboard-opened layers skip their
-// entrance, and reduced motion keeps an opacity fade.
+// entrance, and reduced motion keeps an opacity fade. Also the Textarea
+// primitive's font.
 //
 // Usage: node scripts/e2e-primitives.mjs http://localhost:5173/
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+
+const here = dirname(fileURLToPath(import.meta.url));
 
 const baseUrl = process.argv[2] ?? "http://localhost:5173/";
 const url = (() => {
@@ -328,6 +333,13 @@ const fileMenu = async (page, item) => {
   await about.waitFor();
   expect("About: the dialog holds the privacy statement",
     (await about.innerText()).includes("no data is sent anywhere"));
+  // the link to another site says it opens a new tab, to the eye and in words
+  const formatLink = about.getByRole("link",
+    { name: "The project file format and its JSON Schema (opens in a new tab)", exact: true });
+  expect("About: the external link carries the ↗ mark and opens a new tab",
+    await formatLink.count() === 1 && await formatLink.getAttribute("target") === "_blank"
+      && await formatLink.locator(".ui-external-mark[aria-hidden=true]").textContent() === "↗",
+    await formatLink.evaluate((a) => a.outerHTML, null, { timeout: 2000 }).catch(() => "no link"));
   await page.keyboard.press("Escape");
   await settle(page);
   expect("About: Escape returns focus to View", await focusIs(page, view), await focused(page));
@@ -372,6 +384,33 @@ const fileMenu = async (page, item) => {
     await focusIs(page, help) && await open.count() === 1);
   await page.keyboard.press("Escape");
   expect("Tooltip: Escape closes it", await open.count() === 0);
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------- fields
+// Textarea takes the interface font inside a Field, like Input; a pasted
+// data box (sheets/common/grid.css `.field textarea`) is not a Textarea.
+{
+  const { ctx, page } = await openApp();
+  const body = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  const fontOf = (box) => box.evaluate((el) => getComputedStyle(el).fontFamily);
+  // a table with row IDs (the stage fixture), for Exclude by ID
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]',
+    join(here, "..", "e2e-fixtures", "stage", "row-ids.json"));
+  const table = page.getByRole("treeitem", { name: "Body weight by animal", exact: true }).first();
+  await table.waitFor({ timeout: 60000 });
+  await table.locator(":scope > .nav-row").click();
+  await page.locator(".grid-toolbar").getByRole("button", { name: "Rows", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Exclude by ID/ }).click();
+  const ids = page.getByRole("dialog", { name: "Exclude rows by ID" }).getByRole("textbox", { name: "IDs" });
+  const idsFont = await fontOf(ids);
+  expect("Textarea (Exclude by ID): the interface font, not monospace", idsFont === body, idsFont);
+  await page.keyboard.press("Escape");
+  await fileMenu(page, "Copy share link…");
+  const d = page.getByRole("dialog", { name: "Share this project" });
+  await d.getByLabel(/Make it an exercise/).check();
+  const taskFont = await fontOf(d.getByRole("textbox", { name: "Task for the student" }));
+  expect("Textarea (exercise task): the interface font", taskFont === body, taskFont);
   await ctx.close();
 }
 

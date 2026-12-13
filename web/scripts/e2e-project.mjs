@@ -530,8 +530,10 @@ await ctx.close();
     expect(`P-74 “${name}” computes its t test (P = ${REF.before.p.toPrecision(4)}, scipy)`,
       near(shownP, REF.before.p), text.replace(/\s+/g, " "));
   }
-  // Undo takes the whole addition back in one step
-  await p.locator(".toast", { hasText: /Added 2 data tables/ }).getByRole("button", { name: "Undo" }).click();
+  // Undo takes the whole addition back in one step. The header's Undo, not
+  // the toast's: the toast times out after a few seconds, and the two t tests
+  // above can take longer than that on a loaded machine.
+  await p.locator("header").getByRole("button", { name: "Undo", exact: true }).click();
   await settled(p);
   expect("P-74 Undo removes everything that was added", JSON.parse(await fileText(p)).sheets.length === 2);
 

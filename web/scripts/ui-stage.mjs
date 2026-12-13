@@ -1302,6 +1302,26 @@ const scenes = [
     await eq.getByLabel("Equation", { exact: true }).focus();
     await settle(s, 500);
   } },
+  // the methods text of an ODE fit says how Y was integrated (P-132)
+  { name: "methods-ode", setup: async (s) => {
+    const x = [0, 0, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 12, 12, 16, 16, 24, 24];
+    const y = [6.04, 7.46, 19.59, 14.69, 32.44, 31.07, 44.69, 48.04, 58.5, 58.29, 64.94, 66.5, 70.99, 72.71,
+      75.5, 78.74, 79.5, 78.51];
+    await pastedTable(s, "xy", "Association", `Time\tSignal\n${x.map((v, i) => `${v}\t${y[i]}`).join("\n")}\n`, 1);
+    await click(s, s.page.getByRole("button", { name: /^Model:/ }));
+    await s.page.getByRole("combobox", { name: "Search models" }).fill("own equation");
+    await s.page.getByRole("option", { name: /Enter your own equation/ }).click();
+    const eq = dialog(s, "User-defined equation");
+    await eq.getByLabel("Name").fill("Association as an ODE");
+    await eq.getByLabel("Equation", { exact: true }).fill("Y' = K*(Plateau - Y)");
+    await eq.getByText("Equation is valid").waitFor({ timeout: 30000 });
+    await eq.getByLabel("Plateau initial value rule").selectOption("*YMAX");
+    await eq.getByRole("button", { name: "Use this equation" }).click();
+    const m = s.page.locator(".methods-text p", { hasText: "numerical integration" }).first();
+    await m.waitFor({ timeout: 240000 });
+    await m.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(s, 800);
+  } },
   { name: "results-compare-lines", setup: async (s) => {
     await pastedTable(s, "xy", "Two lines",
       "X\tControl\tTreated\n1\t3.1\t6.0\n2\t5.2\t7.7\n3\t6.8\t10.1\n4\t9.1\t11.8\n5\t11.0\t14.2\n6\t12.7\t15.9\n7\t15.2\t17.8\n8\t16.9\t20.1\n", 1);
@@ -2170,6 +2190,17 @@ const scenes = [
     await btn.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await settle(s, 800);
   } },
+  // the Report card's results sentence of three kinds that had none
+  ...[["report-competing", "survival-models.json", "Competing risks of Trial by drug"],
+    ["report-parametric", "survival-models.json", "Parametric survival of Ovarian by treatment"],
+    ["report-meta", "meta-bcg.json", null]].map(([name, file, sheet]) => ({ name, setup: async (s) => {
+    await fixture(s, file, { live: true });
+    if (sheet) await selectSheet(s, sheet);
+    const sentence = s.page.locator(".report-card .report-sentence");
+    await sentence.waitFor({ timeout: 240000 });
+    await sentence.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(s, 800);
+  } })),
   { name: "results-icc", setup: async (s) => {
     // P-44: the six ICCs, the chosen form in the headline, the form select
     await fixture(s, "method-comparison.json", { live: true });
