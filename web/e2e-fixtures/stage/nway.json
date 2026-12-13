@@ -1332,7 +1332,153 @@
        0,
        0.5
       ],
-      "planned": true
+      "planned": true,
+      "cells": [
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "0"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "1"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "10"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "0"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "1"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "10"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "0"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "1"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "10"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "0"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "1"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "10"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "0"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "1"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "10"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "0"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "1"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "10"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "0"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "1"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "10"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "0"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "1"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "10"
+       }
+      ]
      },
      {
       "name": "Dose 10 − 0, KO minus WT",
@@ -1362,7 +1508,153 @@
        0,
        0.25
       ],
-      "planned": false
+      "planned": false,
+      "cells": [
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "0"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "1"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "10"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "0"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "1"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "10"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "0"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "1"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "10"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "0"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "1"
+       },
+       {
+        "Sex": "F",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "10"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "0"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "1"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "Chow",
+        "Dose": "10"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "0"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "1"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "WT",
+        "Diet": "HFD",
+        "Dose": "10"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "0"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "1"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "Chow",
+        "Dose": "10"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "0"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "1"
+       },
+       {
+        "Sex": "M",
+        "Genotype": "KO",
+        "Diet": "HFD",
+        "Dose": "10"
+       }
+      ]
      }
     ]
    },

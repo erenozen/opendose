@@ -1284,6 +1284,8 @@ const longData = (name, names, rows, categorical) => data(name, {
   const r = results(t, "mv_nway_anova", { outcome: "Weight", factors: ["Sex", "Genotype", "Diet", "Dose"],
     comparisons: "tukey", compareFactors: ["Dose"], ciLevel: 0.95,
     customContrasts: ref.balanced.contrasts.map((c, i) => ({ name: i ? "Dose 10 − 0, KO minus WT" : "KO vs WT on HFD at 10",
-      coefficients: c.coefficients, planned: c.planned })) }, "Factorial ANOVA of Mice 2x2x2x3");
+      coefficients: c.coefficients, planned: c.planned,
+      cells: ref.balanced.cell_labels.map((l) => Object.fromEntries(l.split(" / ").map((v, f) => [cols[f + 1], v]))) })) },
+  "Factorial ANOVA of Mice 2x2x2x3");
   write("nway.json", project("Four-factor mouse study", [t, r], { selected: r.id }));
 }

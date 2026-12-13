@@ -134,7 +134,8 @@ export function CustomContrastsControl({ names, value, onChange, readOnly, what 
         <ul className="custom-contrast-list">
           {value.map((c, i) => (
             <li key={`${i}-${c.name}`}>
-              <span><strong>{c.name}</strong>: {contrastText(c.coefficients, names)}{" "}
+              <span><strong>{c.name}</strong>: {contrastText(c.coefficients,
+                c.cells ? c.cells.map((x) => Object.values(x).join(" / ")) : names)}{" "}
                 ({c.planned ? "planned" : "post hoc, Scheffé"})</span>
               <Button size="sm" disabled={readOnly} aria-label={`Remove ${c.name}`}
                 onClick={() => onChange(value.filter((_, j) => j !== i))}>Remove</Button>

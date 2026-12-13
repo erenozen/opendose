@@ -12,7 +12,7 @@ import { Card, Grid, Methods, Problem } from "./results";
 import { TOOL, f, fmtP, list, summaryStars } from "./resultFormat";
 import { variableName } from "./model";
 import {
-  cellNames, MAX_NWAY_FACTORS, NWAY_COMPARISON_LABELS, nwayLevels, type NwayComparisons, type NwayOptions,
+  cellLabels, cellNames, MAX_NWAY_FACTORS, NWAY_COMPARISON_LABELS, nwayLevels, type NwayComparisons, type NwayOptions,
 } from "./nway";
 import { pEquals } from "../../report/pformat";
 import { notify } from "../../components/ui";
@@ -92,7 +92,8 @@ export function NwayControls({ table, options: o, onChange, readOnly }: Controls
           equally. Each factor&apos;s comparisons are one family, tested with the pooled residual.
         </p>
         <CustomContrastsControl names={cells} value={o.customContrasts ?? []} sets what="cell" readOnly={readOnly}
-          onChange={(customContrasts) => set({ customContrasts })} />
+          onChange={(list) => set({ customContrasts: list.map((c) => (c.cells ? c
+            : { ...c, cells: cellLabels(factors, levels) })) })} />
       </Section>
       <Section title="Options">
         <Field label="Confidence level">
@@ -128,13 +129,11 @@ export function NwayResults({ result: r }: ResultsProps<NwayOptions, R>) {
         factorial model fitted by least squares with sum-to-zero coding; Type III sums of squares.
       </p>
       {(r.warnings ?? []).map((w: string) => <p key={w} className="result-note">{w}</p>)}
-      {r.stale_contrasts > 0 && (
-        <p className="result-note result-note-warn" role="note">
-          {r.stale_contrasts} custom contrast{r.stale_contrasts > 1 ? "s were" : " was"} typed for a different set of
-          cells (the factors or their levels changed) and {r.stale_contrasts > 1 ? "were" : "was"} not tested: add
-          {r.stale_contrasts > 1 ? " them" : " it"} again.
+      {(Array.isArray(r.refused_contrasts) ? r.refused_contrasts : []).map((c: R) => (
+        <p key={c.name} className="result-note result-note-warn" role="note">
+          Custom contrast “{c.name}” was not tested: {c.reason}.
         </p>
-      )}
+      ))}
       <section aria-label="ANOVA table">
         <h4>ANOVA table</h4>
         <Grid caption="ANOVA table"

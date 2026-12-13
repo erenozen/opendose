@@ -491,10 +491,13 @@ through `project/recipes.ts`, so files and share links carry it).
   and `common/glmmPanels.tsx` (results) draw it.
 - Factorial ANOVA of a long table (P-130, `multivariable/nway.ts`,
   `nwayPanels.tsx`, engine `nway_anova`): an outcome and two to six factor
-  columns; custom contrasts are coefficients over the cells in the
-  engine's order (first factor slowest, levels by first appearance), so
-  changing the factors removes them (with a toast) and a set typed for
-  another number of cells is reported as `stale_contrasts`, never sent.
+  columns. Each custom contrast stores its coefficients with the cell
+  each belongs to (`cells`: one {factor: level} per coefficient); a run
+  maps them to the engine's current cell order by label, so reordered
+  levels or factors hit the same cells. A contrast whose cells no longer
+  match the table (a cell gone, a new one) is refused with the cells named
+  (`refused_contrasts`), never tested by place. Changing the factors
+  removes the contrasts, with a toast.
 - The power and sample size tool (`src/power/`) is a dialog, not a sheet
   kind; "Save to project" writes an info sheet whose constant "Sample
   size justification" holds the sentence (`findSampleSizeJustification`).

@@ -112,7 +112,52 @@ export function cellNames(levels: string[][]): string[] {
   return levels.reduce<string[]>((acc, lv) => (acc.length ? acc.flatMap((a) => lv.map((l) => `${a} / ${l}`)) : [...lv]), []);
 }
 
-type Built = { payload: Record<string, unknown>; error?: undefined } | { payload?: undefined; error: string };
+/** Each cell as {factor: level}, in the engine's order: what a custom
+ *  contrast stores next to its coefficients. */
+export function cellLabels(factors: string[], levels: string[][]): Record<string, string>[] {
+  return levels.reduce<Record<string, string>[]>((acc, lv, f) => (f === 0
+    ? lv.map((l) => ({ [factors[0]]: l }))
+    : acc.flatMap((a) => lv.map((l) => ({ ...a, [factors[f]]: l })))), []);
+}
+
+const cellText = (c: Record<string, string>, factors: string[]) => factors.map((f) => `${f} ${c[f]}`).join(" / ");
+const listed = (xs: string[]) => `${xs.slice(0, 4).join("; ")}${xs.length > 4 ? ` and ${xs.length - 4} more` : ""}`;
+
+export interface RefusedContrast { name: string; reason: string }
+
+/** A stored contrast's coefficients over the current cells, matched by the
+ *  cell labels it was built on (so reordered levels or factors still hit
+ *  the same cells), or why it cannot be tested: a cell it names that the
+ *  table no longer has, or a cell the table now has that it does not name.
+ *  Never matched by place. */
+export function mapContrast(c: CustomContrast, factors: string[], levels: string[][]):
+  { coefficients: number[]; reason?: undefined } | { coefficients?: undefined; reason: string } {
+  if (!c.cells || c.cells.length !== c.coefficients.length) {
+    return { reason: "it was saved without the cells it compares; add it again" };
+  }
+  const now = cellLabels(factors, levels);
+  const key = (x: Record<string, string>) => factors.map((f) => x[f] ?? "\u0000").join("\u0001");
+  const fits = (x: Record<string, string>) => Object.keys(x).length === factors.length && factors.every((f) => f in x);
+  const at = new Map(now.map((x, i) => [key(x), i]));
+  const saved = new Set(c.cells.filter(fits).map(key));
+  const gone = c.cells.filter((x) => !fits(x) || !at.has(key(x)));
+  if (gone.length) {
+    const names = gone.map((x) => Object.entries(x).map(([f, l]) => `${f} ${l}`).join(" / "));
+    return { reason: `the table no longer has ${gone.length === 1 ? "the cell" : `${gone.length} of the cells`} it `
+      + `compares: ${listed(names)}; add it again over the current cells` };
+  }
+  const added = now.filter((x) => !saved.has(key(x)));
+  if (added.length) {
+    return { reason: `the table now has ${added.length === 1 ? "a cell" : `${added.length} cells`} it does not `
+      + `cover: ${listed(added.map((x) => cellText(x, factors)))}; add it again over the current cells` };
+  }
+  const coefficients = now.map(() => 0);
+  c.cells.forEach((x, i) => { coefficients[at.get(key(x))!] = c.coefficients[i]; });
+  return { coefficients };
+}
+
+type Built = { payload: Record<string, unknown>; refused: RefusedContrast[]; error?: undefined }
+  | { payload?: undefined; refused?: undefined; error: string };
 
 export function nwayPayload(table: DataTableModel, o: NwayOptions): Built {
   const names = table.datasets.map((_, i) => variableName(table, i));
@@ -131,9 +176,17 @@ export function nwayPayload(table: DataTableModel, o: NwayOptions): Built {
   });
   const compare = (o.compareFactors ?? factors).filter((f) => factors.includes(f));
   const levels = nwayLevels(table, { ...o, factors });
-  const nCells = levels.reduce((p, lv) => p * Math.max(lv.length, 1), 1);
-  const contrasts = (o.customContrasts ?? []).filter((c) => c.coefficients.length === nCells);
+  const refused: RefusedContrast[] = [];
+  const contrasts = (o.customContrasts ?? []).flatMap((c): CustomContrast[] => {
+    const m = mapContrast(c, factors, levels);
+    if (m.reason !== undefined) {
+      refused.push({ name: c.name, reason: m.reason });
+      return [];
+    }
+    return [{ name: c.name, planned: c.planned, coefficients: m.coefficients }];
+  });
   return {
+    refused,
     payload: {
       analysis: "nway_anova",
       data: { variables: [{ name: o.outcome, values: column(o.outcome, true) },
@@ -150,14 +203,13 @@ export function nwayPayload(table: DataTableModel, o: NwayOptions): Built {
 
 export interface Engine { analyze: (payload: unknown) => unknown }
 
-/** The engine's result, or { error }; contrasts typed for another set of
- *  cells (the factors changed since) are reported, not silently dropped. */
+/** The engine's result, or { error }; a contrast whose cells the table no
+ *  longer matches is listed with the reason (refused_contrasts), never
+ *  tested on other cells and never silently dropped. */
 export function runNway(engine: Engine, table: DataTableModel, o: NwayOptions): Record<string, unknown> {
   const b = nwayPayload(table, o);
   if (b.error !== undefined) return { error: b.error };
   const r = engine.analyze(b.payload) as Record<string, unknown>;
   if (!r || r.error) return r;
-  const sent = ((b.payload.options as Record<string, unknown>).custom_contrasts as unknown[] | undefined)?.length ?? 0;
-  const stale = (o.customContrasts?.length ?? 0) - sent;
-  return stale > 0 ? { ...r, stale_contrasts: stale } : r;
+  return b.refused.length ? { ...r, refused_contrasts: b.refused } : r;
 }

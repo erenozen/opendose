@@ -12,7 +12,14 @@ export interface CustomContrast {
   coefficients: number[];
   /** Chosen before seeing the data: not adjusted. Otherwise Scheffé. */
   planned: boolean;
+  /** The cell each coefficient was written for, as {factor: level} (the
+   *  factorial ANOVA of a long table, P-130): the run maps the
+   *  coefficients to the current cells by these labels, never by place. */
+  cells?: Record<string, string>[];
 }
+
+const isCell = (v: unknown): v is Record<string, string> => !!v && typeof v === "object" && !Array.isArray(v)
+  && Object.values(v).every((x) => typeof x === "string");
 
 /** The stored list, kept only when well formed (results options from
  *  older files have none). */
@@ -23,15 +30,17 @@ export function normalizeContrasts(raw: unknown): CustomContrast[] {
     const o = c as Record<string, unknown>;
     const coef = Array.isArray(o.coefficients) ? o.coefficients : [];
     if (!coef.length || !coef.every((v) => typeof v === "number" && Number.isFinite(v))) return [];
+    const cells = Array.isArray(o.cells) && o.cells.length === coef.length && o.cells.every(isCell)
+      ? { cells: o.cells.map((c) => ({ ...c })) } : {};
     return [{ name: typeof o.name === "string" ? o.name : "", coefficients: coef as number[],
-      planned: o.planned === true }];
+      planned: o.planned === true, ...cells }];
   });
 }
 
 /** The engine option, or nothing when no contrast is set. */
 export function contrastsOption(list: CustomContrast[] | undefined): Record<string, unknown> {
   const l = normalizeContrasts(list);
-  return l.length ? { custom_contrasts: l } : {};
+  return l.length ? { custom_contrasts: l.map(({ name, coefficients, planned }) => ({ name, coefficients, planned })) } : {};
 }
 
 /** What is wrong with typed coefficients, or null (they make a contrast). */
