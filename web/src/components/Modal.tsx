@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import Dialog from "./ui/Dialog";
 
 /**
@@ -11,6 +11,7 @@ import Dialog from "./ui/Dialog";
  */
 export default function Modal({
   title, onClose, onSubmit, children, actions, className = "", role, instant, describedBy,
+  initialFocus,
 }: {
   title: string;
   onClose: () => void;
@@ -23,10 +24,14 @@ export default function Modal({
   instant?: boolean;
   /** The id of the text that describes the dialog (an alertdialog's body). */
   describedBy?: string;
+  /** The control to focus on open instead of the first (fine pointers
+   *  only, as Dialog does): the field the user asked to change. */
+  initialFocus?: RefObject<HTMLElement | null>;
 }) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }} role={role}
-      className={className} instant={instant} aria-describedby={describedBy}>
+      className={className} instant={instant} aria-describedby={describedBy}
+      initialFocus={initialFocus}>
       <Dialog.Body onSubmit={onSubmit}>
         <Dialog.Title>{title}</Dialog.Title>
         {children}

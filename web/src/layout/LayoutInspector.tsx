@@ -23,6 +23,14 @@ export interface InspectorProps {
   onUnlink: (id: string) => void;
   onFill: (startId: string | null) => void;
   pickerRef: React.RefObject<HTMLSelectElement | null>;
+  /** Align plot areas (P-110, useAlignPlots.ts): on the selected graphs
+   *  (`scoped`) or every graph on the page. */
+  align: PlotAlign;
+}
+
+interface PlotAlign {
+  busy: boolean; alignable: boolean; scoped: boolean; count: number;
+  run: (sameY: boolean) => void;
 }
 
 /** A number field that only commits valid values (NumberField shows the
@@ -83,6 +91,7 @@ export default function LayoutInspector(p: InspectorProps) {
   const { layout, project, readOnly, selected: it } = p;
   const graphs = project.sheets.filter((s): s is GraphSheet => s.kind === "graph");
   const [fillFrom, setFillFrom] = useState<string>("");
+  const [sameY, setSameY] = useState(false);
   const page = layout.page;
   const setPage = (patch: Partial<LayoutPage>, key: string | null = null) =>
     p.edit((l) => ({ ...l, page: { ...l.page, ...patch } }), key);
@@ -113,7 +122,7 @@ export default function LayoutInspector(p: InspectorProps) {
 
   const arrangeTools = (
     <ArrangeTools ids={(p.selection.length ? p.selection : it ? [it] : []).map((i) => i.id)}
-      edit={p.edit} />
+      edit={p.edit} plots={p.align} sameY={sameY} setSameY={setSameY} />
   );
 
   return (
@@ -220,6 +229,7 @@ export default function LayoutInspector(p: InspectorProps) {
               freely), drag the corner to resize, or use the arrow keys.
               Shift-, Ctrl- or Cmd-click to select several and align them.
             </p>
+            {arrangeTools}
           </section>
         )}
 
@@ -347,37 +357,66 @@ const Z_OPS: [ZOp, string][] = [["front", "Bring to front"], ["forward", "Forwar
 const ALIGN: [AlignEdge, string][] = [["left", "Left"], ["hcenter", "Centre"], ["right", "Right"],
   ["top", "Top"], ["vmiddle", "Middle"], ["bottom", "Bottom"]];
 
-/** Stacking order, alignment and distribution of the selected items
- *  (project/layoutArrange.ts). */
-function ArrangeTools({ ids, edit }: { ids: string[]; edit: InspectorProps["edit"] }) {
-  if (!ids.length) return null;
+const plotsHint = ({ alignable, scoped, count }: PlotAlign) => {
+  if (!alignable) {
+    return scoped ? "The selected graphs are neither one above the other nor side by side."
+      : "Place two graphs one above the other or side by side.";
+  }
+  const which = scoped ? `the ${count} selected graphs`
+    : "every graph on the page (select two or more to align only those)";
+  return `Moves and narrows the boxes of ${which} so graphs in a column share their Y axis line `
+    + "and X axis length, and graphs in a row their top and bottom. Each box stays inside where it was.";
+};
+
+/** Stacking order, alignment and distribution of the selected items, and
+ *  aligning graphs' plot areas (project/layoutArrange.ts). */
+function ArrangeTools({ ids, edit, plots, sameY, setSameY }: {
+  ids: string[]; edit: InspectorProps["edit"];
+  plots: PlotAlign; sameY: boolean; setSameY: (v: boolean) => void;
+}) {
   const many = ids.length > 1;
   return (
     <div className="layout-arrange">
-      <div className="layout-arrange-row" role="group" aria-label="Stacking order">
-        {Z_OPS.map(([op, label]) => (
-          <Button key={op} variant="secondary" size="sm"
-            onClick={() => edit((l) => ({ ...l, items: reorderItems(l.items, ids, op) }))}>{label}</Button>
-        ))}
-      </div>
-      <div className="layout-arrange-row" role="group"
-        aria-label={many ? "Align the selected items" : "Align on the page (margins)"}>
-        <span className="layout-seg-label">{many ? "Align" : "Align on page"}</span>
-        {ALIGN.map(([edge, label]) => (
-          <Button key={edge} variant="secondary" size="sm" aria-label={`Align ${label.toLowerCase()}`}
-            onClick={() => edit((l) => ({ ...l, items: alignItems(l.items, ids, edge, contentRect(l.page)) }))}>
-            {label}</Button>
-        ))}
-      </div>
-      {ids.length > 2 && (
-        <div className="layout-arrange-row" role="group" aria-label="Distribute the selected items">
-          <span className="layout-seg-label">Equal gaps</span>
-          <Button variant="secondary" size="sm" onClick={() => edit((l) => ({ ...l, items: distributeItems(l.items, ids, "h") }))}>
-            Across</Button>
-          <Button variant="secondary" size="sm" onClick={() => edit((l) => ({ ...l, items: distributeItems(l.items, ids, "v") }))}>
-            Down</Button>
-        </div>
+      {ids.length > 0 && (
+        <>
+          <div className="layout-arrange-row" role="group" aria-label="Stacking order">
+            {Z_OPS.map(([op, label]) => (
+              <Button key={op} variant="secondary" size="sm"
+                onClick={() => edit((l) => ({ ...l, items: reorderItems(l.items, ids, op) }))}>{label}</Button>
+            ))}
+          </div>
+          <div className="layout-arrange-row" role="group"
+            aria-label={many ? "Align the selected items" : "Align on the page (margins)"}>
+            <span className="layout-seg-label">{many ? "Align" : "Align on page"}</span>
+            {ALIGN.map(([edge, label]) => (
+              <Button key={edge} variant="secondary" size="sm" aria-label={`Align ${label.toLowerCase()}`}
+                onClick={() => edit((l) => ({ ...l, items: alignItems(l.items, ids, edge, contentRect(l.page)) }))}>
+                {label}</Button>
+            ))}
+          </div>
+          {ids.length > 2 && (
+            <div className="layout-arrange-row" role="group" aria-label="Distribute the selected items">
+              <span className="layout-seg-label">Equal gaps</span>
+              <Button variant="secondary" size="sm" onClick={() => edit((l) => ({ ...l, items: distributeItems(l.items, ids, "h") }))}>
+                Across</Button>
+              <Button variant="secondary" size="sm" onClick={() => edit((l) => ({ ...l, items: distributeItems(l.items, ids, "v") }))}>
+                Down</Button>
+            </div>
+          )}
+        </>
       )}
+      <div className="layout-arrange-row" role="group" aria-label="Plot areas">
+        <span className="layout-seg-label">Plot areas</span>
+        <Button variant="secondary" size="sm" busy={plots.busy} busyLabel="Aligning…"
+          disabled={!plots.alignable} onClick={() => plots.run(sameY)}>
+          Align plot areas
+        </Button>
+      </div>
+      <label className="check-row">
+        <input type="checkbox" checked={sameY} onChange={(e) => setSameY(e.target.checked)} />
+        Same Y range in each row (sets each graph&apos;s Y minimum and maximum)
+      </label>
+      <p className="hint-block">{plotsHint(plots)}</p>
     </div>
   );
 }

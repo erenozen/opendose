@@ -2156,6 +2156,313 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await shot("house-style");
 }
 
+// --- click a graph element to format it, edit titles in place (P-106) ---
+// A column graph with a title and a legend: a click on the Y axis opens
+// Format axes at the left Y axis, on the X axis at X, on a legend entry or
+// a mark Format graph at that data set, on the title Format graph at the
+// title. A double click on the title puts a text box over it; the text
+// typed lands in the graph's settings (format.title) and in the SVG
+// export. Escape drops an edit; the Y title edit is one undo step; a
+// dragged legend settles at the nearest Legend position.
+{
+  const PICK = join(tmp, "pick.json");
+  const rows = (a) => a.map((v) => [String(v)]);
+  writeFileSync(PICK, JSON.stringify({ version: 2, title: "Pick",
+    prefs: { defaultTableType: "column", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    sheets: [
+      { id: "pd", kind: "data", name: "Mice", table: { type: "column", x: Array(4).fill(""), xTitle: "",
+        xFormat: "numbers", xUnit: "", yTitle: "Weight (g)", rowTitles: Array(4).fill(""),
+        subcolumnFormat: "replicates", replicateLayout: "side_by_side",
+        datasets: [{ name: "WT", rows: rows([20, 22, 21, 23]) }, { name: "KO", rows: rows([26, 28, 27, 29]) }] } },
+      { id: "pg", kind: "graph", parentId: "pd", resultsId: null, graphType: "scatter", name: "Graph of Mice",
+        settings: { titles: { x: "", y: "" }, scheme: "default", column: { spread: "jitter" },
+          format: { title: "Old title", legend: { show: "show", position: "top-right" } } } },
+    ] }));
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', PICK);
+  await page.getByRole("treeitem", { name: "Graph of Mice", exact: true }).first().locator(":scope > .nav-row").click();
+  await page.waitForFunction(() => document.querySelector(".plot-card .graph-name")?.textContent === "Graph of Mice"
+    && document.querySelector(".plot-card .plot")?._fullLayout?.title?.text === "Old title"
+    && document.querySelector(".plot-card .legend"), null, { timeout: 60000 });
+  await page.locator(".plot-card").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  // where things are drawn, in page px
+  const where = () => page.evaluate(() => {
+    const gd = document.querySelector(".plot-card .plot");
+    const r = gd.getBoundingClientRect();
+    const s = gd._fullLayout._size;
+    const box = (sel) => {
+      const b = gd.querySelector(sel)?.getBoundingClientRect();
+      return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+    };
+    const xa = gd._fullLayout.xaxis, ya = gd._fullLayout.yaxis;
+    const pts = gd.data.filter((t) => t.meta?.odTag?.role === "points");
+    const wt = pts.find((t) => t.meta.odTag.ds === 0);
+    const ko = [...gd.querySelectorAll(".legend .traces")].find((e) => e.textContent.trim() === "KO");
+    const kb = ko?.querySelector(".legendtext")?.getBoundingClientRect();
+    return {
+      yAxis: { x: r.left + s.l - 14, y: r.top + s.t + s.h / 2 },
+      xAxis: { x: r.left + s.l + s.w / 2, y: r.top + s.t + s.h + 10 },
+      title: box(".g-gtitle text"), yTitle: box(".g-ytitle text"), legend: box(".legend .bg"),
+      koEntry: kb ? { x: kb.left + kb.width / 2, y: kb.top + kb.height / 2 } : null,
+      point: wt ? { x: r.left + xa._offset + xa.l2p(wt.x[0]), y: r.top + ya._offset + ya.l2p(wt.y[0]) } : null,
+      plot: { left: r.left + s.l, top: r.top + s.t, w: s.w, h: s.h },
+    };
+  });
+  const dialog = (name) => page.getByRole("dialog", { name });
+  const selectedTab = (d) => d.getByRole("tab", { selected: true }).textContent();
+  const focusedLabel = () => page.evaluate(() => {
+    const el = document.activeElement;
+    return el?.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent ?? "" : "";
+  });
+  const close = async (name) => {
+    await dialog(name).getByRole("button", { name: "Cancel" }).click();
+    await dialog(name).waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+  };
+  let at = await where();
+
+  await page.mouse.click(at.yAxis.x, at.yAxis.y);
+  await dialog("Format axes").waitFor({ timeout: 5000 }).catch(() => {});
+  expect("P-106 acceptance: a click on the Y axis opens Format axes at the left Y axis",
+    await dialog("Format axes").isVisible() && await selectedTab(dialog("Format axes")) === "Left Y axis");
+  await close("Format axes");
+
+  await page.mouse.click(at.xAxis.x, at.xAxis.y);
+  await dialog("Format axes").waitFor({ timeout: 5000 }).catch(() => {});
+  expect("P-106: a click on the X axis opens Format axes at the X axis",
+    await selectedTab(dialog("Format axes")) === "X axis");
+  await close("Format axes");
+
+  await page.mouse.click(at.koEntry.x, at.koEntry.y);
+  await dialog("Format graph").waitFor({ timeout: 5000 }).catch(() => {});
+  const fg = dialog("Format graph");
+  expect("P-106: a click on the legend entry KO opens Format graph at KO with its legend text focused",
+    await selectedTab(fg) === "Data sets" && await fg.getByLabel("Data set to format").inputValue() === "1"
+    && await focusedLabel() === "Legend text",
+    `${await selectedTab(fg)}, ${await fg.getByLabel("Data set to format").inputValue()}, ${await focusedLabel()}`);
+  await close("Format graph");
+  expect("P-106: a legend click no longer hides the data set",
+    await page.evaluate(() => document.querySelector(".plot-card .plot").data
+      .every((t) => t.visible !== "legendonly")));
+
+  await page.mouse.click(at.point.x, at.point.y);
+  await fg.waitFor({ timeout: 5000 }).catch(() => {});
+  expect("P-106: a click on a WT point opens Format graph at WT",
+    await fg.isVisible() && await fg.getByLabel("Data set to format").inputValue() === "0");
+  await close("Format graph");
+
+  await page.mouse.click(at.title.x, at.title.y);
+  await fg.waitFor({ timeout: 5000 }).catch(() => {});
+  expect("P-106: a click on the title opens Format graph at the whole graph, the title field focused",
+    await selectedTab(fg) === "Whole graph" && await focusedLabel() === "Graph title",
+    `${await selectedTab(fg)}, ${await focusedLabel()}`);
+  await close("Format graph");
+
+  // the acceptance test: double-click the title, type a new one
+  await page.mouse.dblclick(at.title.x, at.title.y);
+  const titleBox = page.getByRole("textbox", { name: "Graph title" });
+  await titleBox.waitFor({ timeout: 5000 }).catch(() => {});
+  expect("P-106: a double click on the title opens a text box over it with the title, and no dialog",
+    await titleBox.inputValue().catch(() => null) === "Old title" && !(await fg.isVisible()));
+  await titleBox.fill("Body weight at *day 7*");
+  await titleBox.press("Enter");
+  await page.waitForFunction(() => document.querySelector(".plot-card .plot")?._fullLayout?.title?.text
+    === "Body weight at <i>day 7</i>", null, { timeout: 10000 }).catch(() => {});
+  const PICK_SAVED = join(tmp, "pick-saved.json");
+  const [projDl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }),
+    fileMenu(page, "Save project")]);
+  await projDl.saveAs(PICK_SAVED);
+  const savedGraph = JSON.parse(readFileSync(PICK_SAVED, "utf8")).sheets.find((s) => s.id === "pg");
+  expect("P-106 acceptance: the new title lands in the graph's settings (format.title, markup kept)",
+    savedGraph?.settings?.format?.title === "Body weight at *day 7*", JSON.stringify(savedGraph?.settings?.format));
+  {
+    const panel = page.locator(".plot-card .export-panel");
+    await panel.getByLabel("Export format").selectOption("svg");
+    const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }),
+      panel.getByRole("button", { name: "Download" }).click()]);
+    const f = join(tmp, "pick-title.svg");
+    await d.saveAs(f);
+    const t = await page.evaluate((s) => {
+      const doc = new DOMParser().parseFromString(s, "image/svg+xml");
+      const el = doc.querySelector(".gtitle");
+      return { text: el?.textContent ?? "", italic: [...(el?.querySelectorAll("tspan") ?? [])]
+        .filter((x) => /italic/.test(x.getAttribute("style") ?? "")).map((x) => x.textContent) };
+    }, readFileSync(f, "utf8"));
+    expect("P-106 acceptance: the title survives export (SVG title text, “day 7” in italics)",
+      t.text === "Body weight at day 7" && t.italic.join("") === "day 7", JSON.stringify(t));
+  }
+
+  // Y axis title: edited in place, one undo step
+  at = await where();
+  await page.mouse.dblclick(at.yTitle.x, at.yTitle.y);
+  const yBox = page.getByRole("textbox", { name: "Y axis title" });
+  await yBox.waitFor({ timeout: 5000 }).catch(() => {});
+  expect("P-106: the Y title opens with its automatic text", await yBox.inputValue().catch(() => null) === "Weight (g)");
+  await yBox.fill("Mass (g)");
+  await yBox.press("Enter");
+  const yTitle = () => page.evaluate(() => document.querySelector(".plot-card .plot")?._fullLayout?.yaxis?.title?.text);
+  await page.waitForFunction(() => document.querySelector(".plot-card .plot")?._fullLayout?.yaxis?.title?.text
+    === "Mass (g)", null, { timeout: 10000 }).catch(() => {});
+  expect("P-106: the Y title typed in place is drawn", await yTitle() === "Mass (g)", await yTitle());
+  await page.locator("header").getByRole("button", { name: "Undo" }).click();
+  await page.waitForFunction(() => document.querySelector(".plot-card .plot")?._fullLayout?.yaxis?.title?.text
+    === "Weight (g)", null, { timeout: 10000 }).catch(() => {});
+  expect("P-106: one Undo puts the automatic Y title back", await yTitle() === "Weight (g)", await yTitle());
+
+  // Escape drops an edit of a legend entry
+  at = await where();
+  await page.mouse.dblclick(at.koEntry.x, at.koEntry.y);
+  const kBox = page.getByRole("textbox", { name: "Legend text of “KO”" });
+  await kBox.waitFor({ timeout: 5000 }).catch(() => {});
+  await kBox.fill("zzz");
+  await kBox.press("Escape");
+  await page.waitForTimeout(400);
+  const legendNames = await page.evaluate(() => [...document.querySelectorAll(".plot-card .legend .traces")]
+    .map((e) => e.textContent.trim()));
+  expect("P-106: Escape drops the legend edit", !(await kBox.isVisible()) && legendNames.includes("KO")
+    && !legendNames.includes("zzz"), legendNames.join(", "));
+
+  // drag the legend from the top right to the bottom left of the plot area
+  at = await where();
+  await page.mouse.move(at.legend.x, at.legend.y);
+  await page.mouse.down();
+  const dropX = at.plot.left + at.plot.w * 0.15, dropY = at.plot.top + at.plot.h * 0.85;
+  await page.mouse.move((at.legend.x + dropX) / 2, (at.legend.y + dropY) / 2, { steps: 5 });
+  await page.mouse.move(dropX, dropY, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(() => {
+    const l = document.querySelector(".plot-card .plot")?._fullLayout?.legend;
+    return l && l.x === 0.01 && l.y === 0.01;
+  }, null, { timeout: 10000 }).catch(() => {});
+  const lg = await page.evaluate(() => {
+    const l = document.querySelector(".plot-card .plot")._fullLayout.legend;
+    return { x: l.x, y: l.y, xanchor: l.xanchor, yanchor: l.yanchor };
+  });
+  expect("P-106: a legend dragged to the lower left settles at Bottom left (x = y = 0.01)",
+    lg.x === 0.01 && lg.y === 0.01 && lg.xanchor === "left" && lg.yanchor === "bottom", JSON.stringify(lg));
+  const pop = await graphSettings();
+  await pop.getByRole("button", { name: "Format graph…" }).click();
+  await fg.getByRole("tab", { name: "Whole graph" }).click();
+  expect("P-106: Format graph shows the dragged legend's position",
+    await fg.getByLabel("Legend position").inputValue() === "bottom-left");
+  await close("Format graph");
+  await shot("click-to-format");
+}
+
+// --- residual QQ plots and frequency histograms as graph sheets (P-70) ---
+// An unpaired t test of Control and Treated (8 values each): "Make graph"
+// under the Residuals section's QQ plot makes "Residual QQ plot of
+// Weights", whose points are the standardized residuals (value minus its
+// group mean, over the pooled SD, computed here independently) and which
+// exports to SVG. A frequency distribution with a bin width of 2: "Make
+// graph" makes a histogram whose bars are the frequency table's counts,
+// which equal the values counted into the bins here. Both go on a layout.
+{
+  const A = [23.1, 25.4, 21.8, 24.9, 22.6, 26.0, 27.3, 20.9];
+  const B = [28.4, 30.2, 27.1, 31.5, 29.0, 28.8, 33.0, 26.5];
+  const RESID = join(tmp, "residual-graphs.json");
+  writeFileSync(RESID, JSON.stringify({ version: 2, title: "Residual graphs",
+    prefs: { defaultTableType: "column", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    sheets: [
+      { id: "wd", kind: "data", name: "Weights", table: { type: "column", x: Array(8).fill(""), xTitle: "",
+        xFormat: "numbers", xUnit: "", yTitle: "Weight (g)", rowTitles: Array(8).fill(""),
+        subcolumnFormat: "replicates", replicateLayout: "side_by_side",
+        datasets: [{ name: "Control", rows: A.map((v) => [String(v)]) },
+          { name: "Treated", rows: B.map((v) => [String(v)]) }] } },
+      { id: "wt", kind: "results", parentId: "wd", name: "t test of Weights", analysis: "column",
+        options: { analysis: "ttest", ttestKind: "unpaired", datasetA: 0, datasetB: 1 } },
+      { id: "wf", kind: "results", parentId: "wd", name: "Frequency of Weights", analysis: "column",
+        options: { analysis: "frequency", freqBinWidth: "2" } },
+    ] }));
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', RESID);
+  const openSheet = (name) => page.getByRole("treeitem", { name, exact: true }).first()
+    .locator(":scope > .nav-row").click();
+  await openSheet("t test of Weights");
+  await page.waitForSelector('.pane-results[data-live="true"] .resid-toggle', { timeout: 120000 });
+  await page.locator(".pane-results .resid-toggle").first().click();
+  const make = page.locator(".pane-results").getByRole("button", { name: "Make graph" });
+  await make.waitFor({ timeout: 10000 }).catch(() => {});
+  await make.click();
+  await page.waitForFunction(() => document.querySelector(".plot-card .graph-name")?.textContent
+    === "Residual QQ plot of Weights" && (document.querySelector(".plot-card .plot")?.data ?? []).length > 2,
+  null, { timeout: 60000 }).catch(() => {});
+  const qq = await page.evaluate(() => document.querySelector(".plot-card .plot").data
+    .filter((t) => t.meta?.odTag?.role === "points")
+    .map((t) => ({ ds: t.meta.odTag.ds, name: t.name, x: [...t.x], y: [...t.y] })));
+  // independent: residual = value - group mean, pooled SD over n - 2 df
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const res = [A, B].map((g) => g.map((v) => v - mean(g)));
+  const sp = Math.sqrt(res.flat().reduce((s, r) => s + r * r, 0) / (A.length + B.length - 2));
+  const std = res.map((g) => g.map((r) => r / sp).sort((a, b) => a - b));
+  const close6 = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  expect("P-70 acceptance: Make graph on the residual QQ panel makes a graph sheet of the 16 standardized residuals",
+    qq.length === 2 && qq[0].name === "Control" && qq[1].name === "Treated"
+    && close6([...qq[0].y].sort((a, b) => a - b), std[0]) && close6([...qq[1].y].sort((a, b) => a - b), std[1]),
+    JSON.stringify({ got: qq.map((t) => t.y.map((v) => +v.toFixed(4))), want: std.map((g) => g.map((v) => +v.toFixed(4))) }));
+  const theo = qq.flatMap((t) => t.x).sort((a, b) => a - b);
+  expect("P-70: theoretical quantiles are symmetric about 0 and increase with the residuals",
+    theo.every((v, i) => Math.abs(v + theo[theo.length - 1 - i]) < 1e-9)
+    && qq.every((t) => t.x.every((x, i) => t.x.every((x2, j) => (x < x2) === (t.y[i] < t.y[j]) || i === j))));
+  {
+    const panel = page.locator(".plot-card .export-panel");
+    await panel.getByLabel("Export format").selectOption("svg");
+    const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }),
+      panel.getByRole("button", { name: "Download" }).click()]);
+    const f = join(tmp, "residual-qq.svg");
+    await d.saveAs(f);
+    const s = await page.evaluate((text) => {
+      const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+      return { points: doc.querySelectorAll(".scatterlayer .point").length,
+        ytitle: doc.querySelector(".ytitle")?.textContent, xtitle: doc.querySelector(".xtitle")?.textContent };
+    }, readFileSync(f, "utf8"));
+    expect("P-70 acceptance: the QQ graph exports to SVG with its 16 points and axis titles",
+      s.points === 16 && s.ytitle === "Standardized residual" && s.xtitle === "Theoretical normal quantile",
+      JSON.stringify(s));
+  }
+  const pop = await graphSettings();
+  await pop.getByRole("button", { name: "Format graph…" }).click();
+  const fmt = page.getByRole("dialog", { name: "Format graph" });
+  const opts = await fmt.getByLabel("Data set to format").locator("option").allTextContents();
+  expect("P-70: Format graph lists the QQ plot's groups as its data sets", opts.join(",") === "Control,Treated",
+    opts.join(","));
+  await fmt.getByRole("button", { name: "Cancel" }).click();
+
+  await openSheet("Frequency of Weights");
+  await page.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 60000 });
+  const freqTable = await page.evaluate(() => {
+    const t = [...document.querySelectorAll(".pane-results .results-table")]
+      .find((x) => x.querySelector("th")?.textContent === "Bin center");
+    return t ? [...t.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => c.textContent)) : [];
+  });
+  await page.locator(".pane-results").getByRole("button", { name: "Make graph" }).click();
+  await page.waitForFunction(() => document.querySelector(".plot-card .graph-name")?.textContent
+    === "Frequency histogram of Weights" && (document.querySelector(".plot-card .plot")?.data ?? []).length >= 2,
+  null, { timeout: 60000 }).catch(() => {});
+  const bars = await page.evaluate(() => document.querySelector(".plot-card .plot").data
+    .filter((t) => t.type === "bar").map((t) => ({ name: t.name, x: [...t.x], y: [...t.y], w: t.width })));
+  // independent: count each data set into [lower, upper) of the bins drawn
+  const counts = (vals, b) => b.x.map((c) => vals.filter((v) => v >= c - 1 - 1e-9 && v < c + 1 - 1e-9).length);
+  const tableCounts = (k) => freqTable.map((r) => Number(r[2 + k]));
+  expect("P-70 acceptance: the histogram's bins equal the frequency table (bin centers and counts)",
+    bars.length === 2 && freqTable.length === bars[0].x.length
+    && bars.every((b, k) => b.x.every((c, i) => Math.abs(c - Number(freqTable[i][0])) < 1e-9)
+      && b.y.every((y, i) => y === tableCounts(k)[i])),
+    JSON.stringify({ bars, freqTable }));
+  expect("P-70: and equal the values counted into each 2-wide bin here",
+    bars.length === 2 && JSON.stringify(bars[0].y) === JSON.stringify(counts(A, bars[0]))
+    && JSON.stringify(bars[1].y) === JSON.stringify(counts(B, bars[1])) && bars[0].y.reduce((s, v) => s + v, 0) === 8,
+    JSON.stringify({ control: [bars[0]?.y, counts(A, bars[0] ?? { x: [] })], treated: [bars[1]?.y, counts(B, bars[1] ?? { x: [] })] }));
+  await shot("frequency-histogram");
+  // both graph sheets on a layout
+  await fileMenu(page, "New layout");
+  await page.waitForSelector(".layout-page", { timeout: 10000 });
+  await page.getByRole("button", { name: "Fill with graphs" }).click();
+  await page.waitForFunction(() => document.querySelectorAll(".layout-graph .plot.js-plotly-plot").length >= 2,
+    null, { timeout: 60000 }).catch(() => {});
+  const placed = await page.evaluate(() => [...document.querySelectorAll(".layout-graph .plot.js-plotly-plot")]
+    .map((gd) => gd.data.filter((t) => t.type === "bar" || t.meta?.odTag?.role === "points").length));
+  expect("P-70: the QQ plot and the histogram draw on a layout", placed.length === 2 && placed.every((n) => n === 2),
+    JSON.stringify(placed));
+}
 
 // P-80: decimal comma and thousands (Preferences › Reporting). The
 // acceptance test: axis ticks read "0,5", the IC50 reads with a decimal

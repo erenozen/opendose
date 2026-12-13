@@ -5,6 +5,8 @@
 /* ============================ plot card ============================ */
 
 .plot { flex: 1 1 420px; min-height: 220px; padding: var(--space-8); }
+/* PlotPicker's title editor (graph/graph.css) is placed in the card. */
+.plot-card { position: relative; }
 /* Holds the plot's place while its code loads (sheets/lazy.ts). */
 .plot-pending { flex: 1 1 420px; min-height: 220px; }
 .pane-pending { margin: var(--space-12) var(--space-16); }

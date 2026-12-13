@@ -203,6 +203,37 @@ edit (`FamilyWorkspace` `edit(..., "style")`). Styles live in this
 browser (`opendose-figure-styles`) and in the lab kit's `figureStyles`
 section; Preferences lists and deletes them.
 
+## Click to format, edit in place (PlotPicker.tsx, pick.ts, P-106)
+
+The graph card wraps its plot panel in `PlotPicker` (any graph kind, no
+plot-panel work). A click is placed on the drawn graph (`hitTest`: the
+title and axis-title boxes, the legend, then the bands beside the plot
+area: left = left Y axis, below = X axis, right = right Y axis) and
+opens that element's section through `useFormatDialogs().openAt`:
+Format axes at the axis (its title field focused for an axis title),
+Format graph at Whole graph (the title or the legend field), or at a
+data set (`plotly_click` on a mark, or a legend entry, read from the
+trace's `ds` tag). A legend click no longer hides the data set
+(`plotly_legendclick` returns false; Format graph › Show does that). On a
+curve-fit graph a click on a point stays the plot's (leave it out,
+P-68): its curve and legend entry open the data set.
+
+A double click on the graph title, an axis title or a legend entry
+(Plotly's `doubleClickDelay` apart; a single click waits that long
+before opening its section) puts a text box over it with the stored
+markup (P-107). Enter or leaving the box saves through `commitPick` to
+the same fields as the dialogs (`settings.titles.x / y`, `format.title`,
+`format.y2.title`, `format.datasets[i].legend`; the automatic text or an
+empty box goes back to automatic), one undo step; Escape drops it.
+
+On a mouse an editable graph drags its legend (`plotConfig` adds
+`edits.legendPosition` and drops Plotly's axis-range boxes): the drop
+settles at the nearest Legend position (`snapLegend`), so a drag never
+stores a place the dialog cannot show; a legend position sets
+`layout.editrevision` so a drop at the position it had snaps back. Touch
+keeps the Settings route: no hover is needed for any of it, and a finger
+on the legend still scrolls. Frozen, shared and layout graphs get none.
+
 ## Coordinates
 
 Shapes and annotations are placed in Plotly "axis units": data values on

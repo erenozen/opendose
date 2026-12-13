@@ -14,13 +14,23 @@ const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: c
 
 /** Plotly config for a formatted graph: annotation dragging is switched on
  *  only when the graph has user annotations and can be edited, and the
- *  drag tools leave the modebar on touch screens. Otherwise the base
- *  config is returned unchanged. */
+ *  drag tools leave the modebar on touch screens. An editable graph on a
+ *  mouse also drags its legend (it settles at the nearest Legend position,
+ *  graph/pick.ts snapLegend) and drops Plotly's axis-range entry boxes,
+ *  since a click on an axis opens Format axes there (P-106). Otherwise the
+ *  base config is returned unchanged. */
 export function plotConfig<const T extends object>(base: T, format: GraphFormat,
   editable: boolean): T {
-  const touch = coarse() ? { modeBarButtonsToRemove: [...DRAG_TOOLS] } : null;
-  if (!editable || !format.annotations?.length) return touch ? { ...base, ...touch } : base;
-  return { ...base, ...touch, edits: { annotationPosition: true, annotationTail: true } };
+  const isTouch = coarse();
+  const touch = isTouch ? { modeBarButtonsToRemove: [...DRAG_TOOLS] } : null;
+  if (!editable) return touch ? { ...base, ...touch } : base;
+  const annotations = format.annotations?.length
+    ? { annotationPosition: true, annotationTail: true } : null;
+  // Touch keeps the dialog route: a finger on the legend scrolls the page.
+  const legend = isTouch ? null : { legendPosition: true };
+  if (!annotations && !legend) return touch ? { ...base, ...touch } : base;
+  return { ...base, ...touch, ...(legend ? { showAxisRangeEntryBoxes: false } : {}),
+    edits: { ...annotations, ...legend } };
 }
 
 const KEY = /^(annotations|shapes)\[(\d+)\]\.(x|y|ax|ay|x0|x1|y0|y1)$/;

@@ -14,6 +14,7 @@ import {
 import { useExportSettings } from "../export/useExportSettings";
 import LayoutCanvas from "../layout/LayoutCanvas";
 import LayoutInspector from "../layout/LayoutInspector";
+import { useAlignPlots } from "../layout/useAlignPlots";
 import { exportPage, pagePixels, pageSmallestPt, pageTooLarge } from "../layout/pageExport";
 import { useMasterLegend } from "../layout/useMasterLegend";
 import { CHROME_DARK, CHROME_LIGHT, isDarkMode, onThemeChange } from "../lib/palette";
@@ -117,6 +118,8 @@ export default function LayoutSheetView({ sheet }: { sheet: LayoutSheet }) {
     edit((l) => ({ ...l, items: l.items.map((i) => (i.id === id ? { ...i, ...patch } as LayoutItem : i)) }),
       key);
   const setRect = (id: string, r: LayoutRect, key: string | null) => editItem(id, r, key);
+  const align = useAlignPlots({ pageRef, layout, project, apply, edit, sheetId: sheet.id,
+    selection });
   const remove = (id: string) => {
     edit((l) => ({ ...l, items: l.items.filter((i) => i.id !== id) }));
     setSelected(null);
@@ -380,7 +383,7 @@ export default function LayoutSheetView({ sheet }: { sheet: LayoutSheet }) {
         <LayoutInspector layout={layout} project={project} readOnly={readOnly} selected={sel}
           selection={selItems}
           edit={edit} editItem={editItem} onRemove={remove} onUnlink={(id) => void unlink(id)}
-          onFill={fill} pickerRef={pickerRef} />
+          onFill={fill} pickerRef={pickerRef} align={align} />
       </div>
     </main>
   );
