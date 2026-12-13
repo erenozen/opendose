@@ -486,6 +486,15 @@ through `project/recipes.ts`, so files and share links carry it).
   (options, family header, brackets, words) and `common/mixedPanels.tsx`
   (results, controls, the `mixed_nested_scatter` graph). The engine
   result is extended with `unit_words` and `outcome` for the reports.
+  Its outcome type picker (`outcomeType` binomial or Poisson, P-129)
+  sends engine `glmm` instead; `common/glmmModel.ts` (words, methods)
+  and `common/glmmPanels.tsx` (results) draw it.
+- Factorial ANOVA of a long table (P-130, `multivariable/nway.ts`,
+  `nwayPanels.tsx`, engine `nway_anova`): an outcome and two to six factor
+  columns; custom contrasts are coefficients over the cells in the
+  engine's order (first factor slowest, levels by first appearance), so
+  changing the factors removes them (with a toast) and a set typed for
+  another number of cells is reported as `stale_contrasts`, never sent.
 - The power and sample size tool (`src/power/`) is a dialog, not a sheet
   kind; "Save to project" writes an info sheet whose constant "Sample
   size justification" holds the sentence (`findSampleSizeJustification`).
