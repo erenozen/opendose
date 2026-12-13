@@ -14,7 +14,8 @@
 // quasi-Poisson (P-46), partial and compared correlations (P-48), the
 // survival difference at a chosen time (P-28) and the references behind
 // a Normalize (P-57); the general linear mixed model on a long table
-// (P-87); interaction contrasts in RM designs and custom contrasts (P-83);
+// (P-87), for counts and proportions (P-129); factorial ANOVA with four
+// factors (P-130); interaction contrasts in RM designs and custom contrasts (P-83);
 // uncertainty carried through Remove baseline and Normalize (P-98).
 // Each number asserted here is pinned in the engine tests from an
 // independent reference (engine/tests/reference/).
@@ -1346,6 +1347,94 @@ const analyzeWith = async (re) => {
     return r.violations.map((v) => v.id);
   });
   expect("P-129 axe: the outcome type controls have names", axe2.length === 0, axe2.join(", "));
+}
+
+// --- P-130: factorial ANOVA with four factors and contrasts over the cells --
+{
+  // engine/tests/reference/nway_anova.py: statsmodels ols with sum-to-zero
+  // coding and anova_lm(typ = 3) on a 2 x 2 x 2 x 3 design (car::Anova(type
+  // = 3) with contr.sum gives the same table); contrasts from the cell-means
+  // model's t_test; Tukey from scipy's studentized range
+  const NREF = JSON.parse(readFileSync(join(here, "../../engine/tests/reference/nway_anova.json"), "utf8"));
+  const cols = ["Weight", "Sex", "Genotype", "Diet", "Dose"];
+  const rowsTsv = (rows) => [cols.join("\t"), ...rows.map((r) => cols.map((c) => r[c]).join("\t"))].join("\n");
+  const sig4 = (v) => String(Number(v.toPrecision(4)));
+  const numOf = (s) => Number(String(s).replace("−", "-").replace(/[<\s]/g, ""));
+  const pClose = (shown, p) => (p < 1e-4 ? /<\s*0\.0001/.test(shown) : Math.abs(numOf(shown) - p) <= Math.max(5e-5, 5e-3 * p));
+  await page.keyboard.press("Escape");
+  await pastedTable("multivariable", "Mice 2x2x2x3", rowsTsv(NREF.balanced.rows));
+  await page.getByRole("button", { name: "Analyze", exact: true }).click();
+  await page.getByRole("menuitem", { name: /Factorial ANOVA \(two to six factors, long table\)/ }).click();
+  const controls = page.locator(".pane-controls");
+  const factorBox = (n) => controls.getByRole("group", { name: /^Factors \(2 to 6\)/ }).getByRole("checkbox", { name: n, exact: true });
+  await controls.getByLabel("Outcome", { exact: true }).selectOption("Weight");
+  for (const n of ["Sex", "Genotype", "Diet", "Dose"]) if (!(await factorBox(n).isChecked())) await factorBox(n).check();
+  expect("P-130 the controls count the combinations", await controls.getByText(/2 × 2 × 2 × 3 = 24 combinations/).count() > 0);
+  const ran = await liveResults(/Factorial ANOVA of Weight: Sex × Genotype × Diet × Dose/, 120000);
+  const table = page.locator(".pane-results").getByRole("table", { name: "ANOVA table", exact: true }).first();
+  const shown = await table.locator("tbody tr").evaluateAll((trs) => trs.map((tr) =>
+    [...tr.querySelectorAll("th, td")].map((c) => c.textContent.trim()))).catch(() => []);
+  const bad = [];
+  for (const [term, want] of Object.entries(NREF.balanced.anova)) {
+    const row = shown.find((r) => r[0] === term);
+    // Source, SS, df, MS, F, P, summary, partial eta squared
+    if (!row || row[2] !== String(want.df) || row[4] !== sig4(want.F) || !pClose(row[5], want.p)) bad.push(`${term}: ${row?.join(" | ")}`);
+  }
+  const resid = shown.find((r) => r[0] === "Residual");
+  expect("P-130 acceptance: the 2 × 2 × 2 × 3 Type III table matches statsmodels anova_lm(typ = 3) with sum-to-zero "
+    + "coding (all 15 terms: df, F, P)", ran && shown.length === 16 && bad.length === 0, bad.join(" / ") || `${shown.length} rows`);
+  expect("P-130 residual df 48 and SS as the reference",
+    resid?.[2] === "48" && resid?.[1] === sig4(NREF.balanced.residual.ss), resid?.join(" | "));
+  // Tukey on Dose only
+  await controls.getByRole("group", { name: "Compare the marginal means of" }).getByRole("checkbox", { name: "Sex", exact: true }).uncheck();
+  await controls.getByRole("group", { name: "Compare the marginal means of" }).getByRole("checkbox", { name: "Genotype", exact: true }).uncheck();
+  await controls.getByRole("group", { name: "Compare the marginal means of" }).getByRole("checkbox", { name: "Diet", exact: true }).uncheck();
+  const dose = page.locator(".pane-results section[aria-label='Comparisons of Dose']").first();
+  await page.waitForFunction(() => document.querySelectorAll(".pane-results section[aria-label^='Comparisons of']").length === 1,
+    null, { timeout: 60000 }).catch(() => {});
+  const tk = NREF.balanced.tukey_dose;
+  const tRows = await dose.locator("tbody tr").evaluateAll((trs) => trs.map((tr) =>
+    [...tr.querySelectorAll("th, td")].map((c) => c.textContent.trim()))).catch(() => []);
+  // Comparison, mean difference, CI, q, df, P unadjusted, P adjusted, summary
+  const tOk = tk.every((w) => {
+    const r = tRows.find((x) => x[0] === w.pair);
+    return !!r && numOf(r[1]) === Number(sig4(w.difference)) && pClose(r[6], w.p_adjusted);
+  });
+  expect("P-130 Tukey on the marginal means of Dose: differences and adjusted P as the studentized range",
+    tRows.length === 3 && tOk, tRows.map((r) => r.join(" | ")).join(" / "));
+  // a planned contrast ticked as two sets of cells: KO vs. WT on HFD at dose 10, averaged over Sex (the
+  // reference's first contrast: +0.5 F/KO/HFD/10 + 0.5 M/KO/HFD/10 - 0.5 F/WT/HFD/10 - 0.5 M/WT/HFD/10)
+  await controls.getByRole("button", { name: "Custom contrast…" }).click();
+  const dlg = page.getByRole("dialog", { name: "Custom contrast" });
+  await dlg.getByLabel("Name").fill("KO vs WT on HFD at 10");
+  for (const s of ["F", "M"]) {
+    await dlg.getByLabel(`${s} / KO / HFD / 10: first set`).check();
+    await dlg.getByLabel(`${s} / WT / HFD / 10: second set`).check();
+  }
+  await dlg.getByRole("button", { name: "Add contrast" }).click();
+  await dlg.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  const cc = page.locator(".pane-results .custom-contrasts-results").first();
+  await appears(cc.locator("tbody tr"), 60000);
+  const ccRow = ((await cc.locator("tbody tr").first().innerText().catch(() => "")) || "").replace(/\s+/g, " ");
+  const c1 = NREF.balanced.contrasts[0];
+  expect("P-130 two ticked sets give the planned contrast of the cell-means model (estimate and SE)",
+    ccRow.includes("planned") && ccRow.includes(` ${sig4(c1.estimate)} ${sig4(c1.se)} `), ccRow);
+  // an empty cell is refused with its name
+  const holed = NREF.balanced.rows.filter((r) => !(r.Sex === "M" && r.Genotype === "KO" && r.Diet === "HFD" && r.Dose === "10"));
+  await pastedTable("multivariable", "Mice with a hole", rowsTsv(holed));
+  await page.getByRole("button", { name: "Analyze", exact: true }).click();
+  await page.getByRole("menuitem", { name: /Factorial ANOVA \(two to six factors, long table\)/ }).click();
+  await controls.getByLabel("Outcome", { exact: true }).selectOption("Weight");
+  for (const n of ["Sex", "Genotype", "Diet", "Dose"]) if (!(await factorBox(n).isChecked())) await factorBox(n).check();
+  expect("P-130 an empty combination is refused, naming it",
+    await liveResults(/1 of 24 combinations of the factors have no value: Sex M \/ Genotype KO \/ Diet HFD \/ Dose 10/, 120000));
+  const axe3 = await page.evaluate(async () => {
+    // eslint-disable-next-line no-undef
+    const r = await axe.run(document.querySelector(".pane-controls"), { runOnly: { type: "rule",
+      values: ["select-name", "label", "aria-input-field-name", "button-name"] } });
+    return r.violations.map((v) => v.id);
+  });
+  expect("P-130 axe: the factor roles have names", axe3.length === 0, axe3.join(", "));
 }
 
 // --- P-83: interaction contrasts in RM designs, custom contrasts -----------

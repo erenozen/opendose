@@ -1256,3 +1256,20 @@ const longData = (name, names, rows, categorical) => data(name, {
     mixedDdf: "kenward_roger" }, "Mixed model of CBPP herds");
   write("glmm.json", project("Counts mixed model", [t, r], { selected: r.id }));
 }
+
+// nway.json (P-130): the 2 x 2 x 2 x 3 design of
+// engine/tests/reference/nway_anova.py (Sex x Genotype x Diet x Dose, 3
+// values per cell) under the factorial ANOVA of a long table, with Tukey
+// on Dose and the reference's planned and post hoc contrasts over the cells
+{
+  n = 0;
+  const ref = JSON.parse(readFileSync(join(here, "../../../engine/tests/reference/nway_anova.json"), "utf8"));
+  const cols = ["Weight", "Sex", "Genotype", "Diet", "Dose"];
+  const t = longData("Mice 2x2x2x3", cols, ref.balanced.rows.map((r) => cols.map((c) => String(r[c]))),
+    ["Sex", "Genotype", "Diet", "Dose"]);
+  const r = results(t, "mv_nway_anova", { outcome: "Weight", factors: ["Sex", "Genotype", "Diet", "Dose"],
+    comparisons: "tukey", compareFactors: ["Dose"], ciLevel: 0.95,
+    customContrasts: ref.balanced.contrasts.map((c, i) => ({ name: i ? "Dose 10 − 0, KO minus WT" : "KO vs WT on HFD at 10",
+      coefficients: c.coefficients, planned: c.planned })) }, "Factorial ANOVA of Mice 2x2x2x3");
+  write("nway.json", project("Four-factor mouse study", [t, r], { selected: r.id }));
+}

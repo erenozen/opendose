@@ -1871,6 +1871,42 @@ const scenes = [
     await vars.evaluate((el) => el.scrollIntoView({ block: "start" }));
     await settle(s, 800);
   } },
+  // P-130: factorial ANOVA of a 2 x 2 x 2 x 3 long table (Type III table)
+  { name: "results-nway", setup: async (s) => {
+    await fixture(s, "nway.json", { live: true });
+    const table = s.page.locator(".pane-results section[aria-label='ANOVA table']").first();
+    await table.waitFor({ timeout: 240000 });
+    await table.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await settle(s, 800);
+  } },
+  // P-130: Tukey on Dose and the contrasts over the 24 cells
+  { name: "results-nway-contrasts", setup: async (s) => {
+    await fixture(s, "nway.json", { live: true });
+    const block = s.page.locator(".pane-results section[aria-label='Comparisons of Dose']").first();
+    await block.waitFor({ timeout: 240000 });
+    await block.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await settle(s, 800);
+  } },
+  // P-130: outcome and factor roles, the comparisons and the contrast dialog by ticked sets
+  { name: "controls-nway", setup: async (s) => {
+    await fixture(s, "nway.json", { live: true });
+    await s.page.locator(".pane-results section[aria-label='ANOVA table']").first().waitFor({ timeout: 240000 });
+    const controls = s.page.locator(".pane-controls").first();
+    const vars = await reveal(s, controls.getByRole("heading", { name: "Variables" }));
+    await vars.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await settle(s, 800);
+  } },
+  { name: "dialog-nway-contrast", setup: async (s) => {
+    await fixture(s, "nway.json", { live: true });
+    await s.page.locator(".pane-results section[aria-label='ANOVA table']").first().waitFor({ timeout: 240000 });
+    const controls = s.page.locator(".pane-controls").first();
+    const btn = await reveal(s, controls.getByRole("button", { name: "Custom contrast…" }));
+    await btn.click();
+    const dlg = s.page.getByRole("dialog", { name: "Custom contrast" });
+    await dlg.getByLabel("F / KO / HFD / 10: first set").check();
+    await dlg.getByLabel("F / WT / HFD / 10: second set").check();
+    await settle(s, 600);
+  } },
   // P-83: the Interaction block of a two-way RM ANOVA (2 x 2, drug within)
   { name: "results-rm-interaction", setup: async (s) => {
     await fixture(s, "contrasts.json", { live: true });
