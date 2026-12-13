@@ -6,7 +6,8 @@
 // The input table is a multiple-variables table holding the readings as
 // they come off the reader: columns "1".."12" (or "1".."24"), rows A–H
 // (A–P), and further plates stacked below the first (row titles "P2 A"
-// ...). One plate map serves every plate.
+// ...). One plate map serves every plate, unless plates 2, 3 … have maps
+// of their own (P-116: copied from plate 1's, then edited).
 import { findPlateGrid } from "../../../share/recipes/plate.ts";
 import { findWellList, wellListPlates } from "../../../share/recipes/wellList.ts";
 import { normalizeTable, parseCell, withExclusionsBlanked } from "../../../project/table.ts";
@@ -61,6 +62,10 @@ export interface PlateOptions {
   constrain: boolean;
   /** Which linked table this results sheet feeds (kit/create.ts). */
   output?: string;
+  /** P-116: maps of their own for plates 2, 3 … (key "2" = plate 2); a
+   *  plate without one uses `wells`, plate 1's map. Absent in files saved
+   *  before per-plate maps, where `wells` serves every plate. */
+  plateMaps?: Record<string, PlateMap>;
 }
 
 export const DEFAULT_PLATE_OPTIONS: PlateOptions = {
@@ -78,13 +83,11 @@ export const DEFAULT_PLATE_OPTIONS: PlateOptions = {
 const ROLES: WellRole[] = ["blank", "negative", "positive", "sample", "empty"];
 const NORMS = Object.keys(NORMALIZATION_LABELS) as Normalization[];
 
-export function normalizePlateOptions(raw: unknown): PlateOptions {
-  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const d = DEFAULT_PLATE_OPTIONS;
-  const numOr = (v: unknown, def: number) => (typeof v === "number" && Number.isFinite(v) ? v : def);
+/** A plate map from a file or a link: well-formed wells only. */
+function normalizeWells(raw: unknown): PlateMap {
   const wells: PlateMap = {};
-  if (o.wells && typeof o.wells === "object") {
-    for (const [k, v] of Object.entries(o.wells as Record<string, unknown>)) {
+  if (raw && typeof raw === "object") {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
       const w = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
       const role = ROLES.includes(w.role as WellRole) ? w.role as WellRole : null;
       if (!role || role === "empty" || !parseWell(k)) continue;
@@ -95,6 +98,25 @@ export function normalizePlateOptions(raw: unknown): PlateOptions {
       wells[k.toUpperCase()] = info;
     }
   }
+  return wells;
+}
+
+/** Per-plate maps: keys "2" … "999" only (plate 1's map is `wells`). */
+function normalizePlateMaps(raw: unknown): Record<string, PlateMap> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out: Record<string, PlateMap> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (/^[1-9]\d{0,2}$/.test(k) && Number(k) >= 2) out[k] = normalizeWells(v);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+export function normalizePlateOptions(raw: unknown): PlateOptions {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_PLATE_OPTIONS;
+  const numOr = (v: unknown, def: number) => (typeof v === "number" && Number.isFinite(v) ? v : def);
+  const wells = normalizeWells(o.wells);
+  const plateMaps = normalizePlateMaps(o.plateMaps);
   return {
     format: o.format === 384 ? 384 : 96,
     wells,
@@ -109,7 +131,31 @@ export function normalizePlateOptions(raw: unknown): PlateOptions {
       ? o.outputMode : "pooled",
     constrain: o.constrain === true,
     ...(typeof o.output === "string" ? { output: o.output } : {}),
+    ...(plateMaps ? { plateMaps } : {}),
   };
+}
+
+/** The map of plate k (0-based): its own, else plate 1's. */
+export function mapFor(o: Pick<PlateOptions, "wells" | "plateMaps">, k: number): PlateMap {
+  return (k > 0 ? o.plateMaps?.[String(k + 1)] : undefined) ?? o.wells;
+}
+
+/** Plates (1-based) among the first `n` that have a map of their own. */
+export function ownMapPlates(o: Pick<PlateOptions, "plateMaps">, n: number): number[] {
+  return Object.keys(o.plateMaps ?? {}).map(Number).filter((k) => k <= n).sort((a, b) => a - b);
+}
+
+/** What is missing before QC can run on any of `n` plates, or null; a
+ *  plate with a map of its own is named. */
+export function mapsProblem(o: Pick<PlateOptions, "wells" | "plateMaps" | "normalization">, n: number): string | null {
+  const own = ownMapPlates(o, n);
+  const first = mapProblem(o.wells, o.normalization);
+  if (first) return own.length ? `Plate 1: ${first}` : first;
+  for (const k of own) {
+    const p = mapProblem(o.plateMaps![String(k)], o.normalization);
+    if (p) return `Plate ${k}: ${p}`;
+  }
+  return null;
 }
 
 // ------------------------------------------------------------ wells
@@ -471,9 +517,9 @@ export interface PlateRun {
 }
 
 export function platePayloads(t: DataTableModel, o: PlateOptions): unknown[] {
-  return platesOf(t, o.format).map((grid) => ({
+  return platesOf(t, o.format).map((grid, k) => ({
     analysis: "plate_qc",
-    data: { grid, plate_map: plateMapPayload(o.wells) },
+    data: { grid, plate_map: plateMapPayload(mapFor(o, k)) },
     options: {
       normalization: o.normalization, plate_format: o.format,
       cv_limit: o.cvLimit, z_prime_limit: o.zLimit, edge_role: o.edgeRole,
@@ -483,7 +529,7 @@ export function platePayloads(t: DataTableModel, o: PlateOptions): unknown[] {
 
 export function runPlateQc(analyze: (p: unknown) => unknown, t: DataTableModel,
   o: PlateOptions): PlateRun {
-  const problem = mapProblem(o.wells, o.normalization);
+  const problem = mapsProblem(o, platesOf(t, o.format).length);
   if (problem) return { error: `${problem} Open the setup wizard to edit the plate map.` };
   const plates = platePayloads(t, o).map((p) => {
     try { return analyze(p) as any; } catch (e) { return { error: String(e) }; }

@@ -311,3 +311,35 @@ SHA-256 History shows for `web/e2e-fixtures/plate-reader.csv`
   downloads plate-layout-96-wells.csv; the map cleared and the file
   opened: the identical map. The plate QC sheet's own map is listed as a
   layout "in this project".
+
+## One plate map per plate (P-116), 2026-11-24
+
+- The plate wizard's map step, for a table of several plates, offers "A
+  different map for each plate": plate tabs, each plate's map starting as
+  a copy of plate 1's, "Copy plate 1's map here", and turning it off puts
+  plate 1's map back on every plate (with Undo). QC, the dose-response
+  tables (pooled, combined or one per plate) and the methods text use each
+  plate's own map; the methods name the plates that have one.
+- Data model (approved for P-116): the plate QC options gain `plateMaps`,
+  maps of their own for plates 2, 3 … keyed by plate number; plate 1's map
+  stays in `wells`, which every plate without its own map uses. A file
+  saved before has no `plateMaps` and opens unchanged: one map for every
+  plate, as before. The project schema leaves analysis options open, so it
+  is unchanged (`project-schema.mjs --check`); `docs/project-file-format.md`
+  names the field.
+- Unit (`plate/__tests__/perPlate.test.ts`): a project saved by the
+  serializer of the commit before the change
+  (`e2e-fixtures/plate-exports/plate-qc-before-p116.opendose.json`, written
+  by `make_pre_p116_project.mts`) loads with the same options and sends the
+  same map for both plates; identical maps on every plate give payloads
+  identical to the one-map run (today's pooled result); two plates with
+  swapped compound positions send, plate by plate, exactly the payload of
+  that plate run alone; ill-formed per-plate maps are dropped or emptied;
+  a missing control is named by plate; save and load keep the maps.
+- e2e-assays (the acceptance test): `two-plates-swapped.txt` (plate 2 with
+  Drug A in rows E to H) read in the wizard, plate 1's layout pasted,
+  per-plate maps turned on, plate 2's layout pasted on its tab; Z′ 0.804
+  and 0.824 per plate as numpy computes them; on each plate's linked
+  table, each drug's mean % of vehicle control at 10 µM equals numpy's
+  from the wells that plate's map names (plate 1: Drug A 7.1257, Drug B
+  12.7080; plate 2: Drug A 5.2713, Drug B 12.3900).

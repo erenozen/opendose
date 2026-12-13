@@ -1,0 +1,1237 @@
+{
+  "opendose_project": 2,
+  "version": 2,
+  "title": "Before P-116",
+  "prefs": {
+    "defaultTableType": "xy",
+    "errorBars": "sd",
+    "ciMethod": "asymptotic",
+    "scheme": "default",
+    "digits": 4
+  },
+  "sheets": [
+    {
+      "id": "d1",
+      "kind": "data",
+      "name": "Two plates",
+      "table": {
+        "type": "multivariable",
+        "x": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "xTitle": "",
+        "xFormat": "numbers",
+        "xUnit": "",
+        "yTitle": "",
+        "rowTitles": [
+          "P1 A",
+          "P1 B",
+          "P1 C",
+          "P1 D",
+          "P1 E",
+          "P1 F",
+          "P1 G",
+          "P1 H",
+          "P2 A",
+          "P2 B",
+          "P2 C",
+          "P2 D",
+          "P2 E",
+          "P2 F",
+          "P2 G",
+          "P2 H"
+        ],
+        "datasets": [
+          {
+            "name": "1",
+            "rows": [
+              [
+                "0.046"
+              ],
+              [
+                "0.054"
+              ],
+              [
+                "0.05"
+              ],
+              [
+                "0.047"
+              ],
+              [
+                "0.054"
+              ],
+              [
+                "0.055"
+              ],
+              [
+                "0.042"
+              ],
+              [
+                "0.05"
+              ],
+              [
+                "0.046"
+              ],
+              [
+                "0.054"
+              ],
+              [
+                "0.05"
+              ],
+              [
+                "0.047"
+              ],
+              [
+                "0.054"
+              ],
+              [
+                "0.055"
+              ],
+              [
+                "0.042"
+              ],
+              [
+                "0.05"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "2",
+            "rows": [
+              [
+                "1.216"
+              ],
+              [
+                "1.186"
+              ],
+              [
+                "1.275"
+              ],
+              [
+                "1.246"
+              ],
+              [
+                "1.338"
+              ],
+              [
+                "1.242"
+              ],
+              [
+                "1.239"
+              ],
+              [
+                "1.199"
+              ],
+              [
+                "1.216"
+              ],
+              [
+                "1.186"
+              ],
+              [
+                "1.275"
+              ],
+              [
+                "1.246"
+              ],
+              [
+                "1.338"
+              ],
+              [
+                "1.242"
+              ],
+              [
+                "1.239"
+              ],
+              [
+                "1.199"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "3",
+            "rows": [
+              [
+                "0.154"
+              ],
+              [
+                "0.16"
+              ],
+              [
+                "0.159"
+              ],
+              [
+                "0.196"
+              ],
+              [
+                "0.21"
+              ],
+              [
+                "0.206"
+              ],
+              [
+                "0.123"
+              ],
+              [
+                "0.126"
+              ],
+              [
+                "0.154"
+              ],
+              [
+                "0.16"
+              ],
+              [
+                "0.159"
+              ],
+              [
+                "0.196"
+              ],
+              [
+                "0.21"
+              ],
+              [
+                "0.206"
+              ],
+              [
+                "0.123"
+              ],
+              [
+                "0.126"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "4",
+            "rows": [
+              [
+                "0.251"
+              ],
+              [
+                "0.261"
+              ],
+              [
+                "0.263"
+              ],
+              [
+                "0.485"
+              ],
+              [
+                "0.474"
+              ],
+              [
+                "0.501"
+              ],
+              [
+                "0.162"
+              ],
+              [
+                "0.176"
+              ],
+              [
+                "0.251"
+              ],
+              [
+                "0.261"
+              ],
+              [
+                "0.263"
+              ],
+              [
+                "0.485"
+              ],
+              [
+                "0.474"
+              ],
+              [
+                "0.501"
+              ],
+              [
+                "0.162"
+              ],
+              [
+                "0.176"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "5",
+            "rows": [
+              [
+                "0.454"
+              ],
+              [
+                "0.479"
+              ],
+              [
+                "0.478"
+              ],
+              [
+                "0.865"
+              ],
+              [
+                "0.92"
+              ],
+              [
+                "0.909"
+              ],
+              [
+                "0.261"
+              ],
+              [
+                "0.248"
+              ],
+              [
+                "0.454"
+              ],
+              [
+                "0.479"
+              ],
+              [
+                "0.478"
+              ],
+              [
+                "0.865"
+              ],
+              [
+                "0.92"
+              ],
+              [
+                "0.909"
+              ],
+              [
+                "0.261"
+              ],
+              [
+                "0.248"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "6",
+            "rows": [
+              [
+                "0.777"
+              ],
+              [
+                "0.829"
+              ],
+              [
+                "0.741"
+              ],
+              [
+                "1.099"
+              ],
+              [
+                "1.099"
+              ],
+              [
+                "1.191"
+              ],
+              [
+                "0.414"
+              ],
+              [
+                "0.394"
+              ],
+              [
+                "0.777"
+              ],
+              [
+                "0.829"
+              ],
+              [
+                "0.741"
+              ],
+              [
+                "1.099"
+              ],
+              [
+                "1.099"
+              ],
+              [
+                "1.191"
+              ],
+              [
+                "0.414"
+              ],
+              [
+                "0.394"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "7",
+            "rows": [
+              [
+                "1.007"
+              ],
+              [
+                "1.109"
+              ],
+              [
+                "1.005"
+              ],
+              [
+                "1.238"
+              ],
+              [
+                "1.275"
+              ],
+              [
+                "1.296"
+              ],
+              [
+                "0.606"
+              ],
+              [
+                "0.658"
+              ],
+              [
+                "1.007"
+              ],
+              [
+                "1.109"
+              ],
+              [
+                "1.005"
+              ],
+              [
+                "1.238"
+              ],
+              [
+                "1.275"
+              ],
+              [
+                "1.296"
+              ],
+              [
+                "0.606"
+              ],
+              [
+                "0.658"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "8",
+            "rows": [
+              [
+                "1.152"
+              ],
+              [
+                "1.162"
+              ],
+              [
+                "1.166"
+              ],
+              [
+                "1.246"
+              ],
+              [
+                "1.266"
+              ],
+              [
+                "1.162"
+              ],
+              [
+                "0.833"
+              ],
+              [
+                "0.938"
+              ],
+              [
+                "1.152"
+              ],
+              [
+                "1.162"
+              ],
+              [
+                "1.166"
+              ],
+              [
+                "1.246"
+              ],
+              [
+                "1.266"
+              ],
+              [
+                "1.162"
+              ],
+              [
+                "0.833"
+              ],
+              [
+                "0.938"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "9",
+            "rows": [
+              [
+                "1.138"
+              ],
+              [
+                "1.269"
+              ],
+              [
+                "1.23"
+              ],
+              [
+                "1.29"
+              ],
+              [
+                "1.208"
+              ],
+              [
+                "1.262"
+              ],
+              [
+                "1.084"
+              ],
+              [
+                "1.091"
+              ],
+              [
+                "1.138"
+              ],
+              [
+                "1.269"
+              ],
+              [
+                "1.23"
+              ],
+              [
+                "1.29"
+              ],
+              [
+                "1.208"
+              ],
+              [
+                "1.262"
+              ],
+              [
+                "1.084"
+              ],
+              [
+                "1.091"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "10",
+            "rows": [
+              [
+                "1.224"
+              ],
+              [
+                "1.249"
+              ],
+              [
+                "1.253"
+              ],
+              [
+                "1.264"
+              ],
+              [
+                "1.316"
+              ],
+              [
+                "1.275"
+              ],
+              [
+                "1.153"
+              ],
+              [
+                "1.066"
+              ],
+              [
+                "1.224"
+              ],
+              [
+                "1.249"
+              ],
+              [
+                "1.253"
+              ],
+              [
+                "1.264"
+              ],
+              [
+                "1.316"
+              ],
+              [
+                "1.275"
+              ],
+              [
+                "1.153"
+              ],
+              [
+                "1.066"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "11",
+            "rows": [
+              [
+                "1.277"
+              ],
+              [
+                "1.233"
+              ],
+              [
+                "1.293"
+              ],
+              [
+                "1.205"
+              ],
+              [
+                "1.218"
+              ],
+              [
+                "1.184"
+              ],
+              [
+                "1.174"
+              ],
+              [
+                "1.188"
+              ],
+              [
+                "1.277"
+              ],
+              [
+                "1.233"
+              ],
+              [
+                "1.293"
+              ],
+              [
+                "1.205"
+              ],
+              [
+                "1.218"
+              ],
+              [
+                "1.184"
+              ],
+              [
+                "1.174"
+              ],
+              [
+                "1.188"
+              ]
+            ],
+            "varType": "continuous"
+          },
+          {
+            "name": "12",
+            "rows": [
+              [
+                "0.086"
+              ],
+              [
+                "0.103"
+              ],
+              [
+                "0.112"
+              ],
+              [
+                "0.095"
+              ],
+              [
+                "0.105"
+              ],
+              [
+                "0.084"
+              ],
+              [
+                "0.094"
+              ],
+              [
+                "0.104"
+              ],
+              [
+                "0.086"
+              ],
+              [
+                "0.103"
+              ],
+              [
+                "0.112"
+              ],
+              [
+                "0.095"
+              ],
+              [
+                "0.105"
+              ],
+              [
+                "0.084"
+              ],
+              [
+                "0.094"
+              ],
+              [
+                "0.104"
+              ]
+            ],
+            "varType": "continuous"
+          }
+        ],
+        "subcolumnFormat": "replicates",
+        "replicateLayout": "side_by_side"
+      }
+    },
+    {
+      "id": "r1",
+      "kind": "results",
+      "parentId": "d1",
+      "analysis": "assay_plate",
+      "options": {
+        "format": 96,
+        "wells": {
+          "A1": {
+            "role": "blank"
+          },
+          "B1": {
+            "role": "blank"
+          },
+          "C1": {
+            "role": "blank"
+          },
+          "D1": {
+            "role": "blank"
+          },
+          "E1": {
+            "role": "blank"
+          },
+          "F1": {
+            "role": "blank"
+          },
+          "G1": {
+            "role": "blank"
+          },
+          "H1": {
+            "role": "blank"
+          },
+          "A2": {
+            "role": "negative"
+          },
+          "B2": {
+            "role": "negative"
+          },
+          "C2": {
+            "role": "negative"
+          },
+          "D2": {
+            "role": "negative"
+          },
+          "E2": {
+            "role": "negative"
+          },
+          "F2": {
+            "role": "negative"
+          },
+          "G2": {
+            "role": "negative"
+          },
+          "H2": {
+            "role": "negative"
+          },
+          "A12": {
+            "role": "positive"
+          },
+          "B12": {
+            "role": "positive"
+          },
+          "C12": {
+            "role": "positive"
+          },
+          "D12": {
+            "role": "positive"
+          },
+          "E12": {
+            "role": "positive"
+          },
+          "F12": {
+            "role": "positive"
+          },
+          "G12": {
+            "role": "positive"
+          },
+          "H12": {
+            "role": "positive"
+          },
+          "A3": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 10,
+            "rep": 1
+          },
+          "A4": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 3.33333,
+            "rep": 1
+          },
+          "A5": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 1.11111,
+            "rep": 1
+          },
+          "A6": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.37037,
+            "rep": 1
+          },
+          "A7": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.123457,
+            "rep": 1
+          },
+          "A8": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.0411523,
+            "rep": 1
+          },
+          "A9": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.0137174,
+            "rep": 1
+          },
+          "A10": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.00457247,
+            "rep": 1
+          },
+          "A11": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.00152416,
+            "rep": 1
+          },
+          "B3": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 10,
+            "rep": 2
+          },
+          "B4": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 3.33333,
+            "rep": 2
+          },
+          "B5": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 1.11111,
+            "rep": 2
+          },
+          "B6": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.37037,
+            "rep": 2
+          },
+          "B7": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.123457,
+            "rep": 2
+          },
+          "B8": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.0411523,
+            "rep": 2
+          },
+          "B9": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.0137174,
+            "rep": 2
+          },
+          "B10": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.00457247,
+            "rep": 2
+          },
+          "B11": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.00152416,
+            "rep": 2
+          },
+          "C3": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 10,
+            "rep": 3
+          },
+          "C4": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 3.33333,
+            "rep": 3
+          },
+          "C5": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 1.11111,
+            "rep": 3
+          },
+          "C6": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.37037,
+            "rep": 3
+          },
+          "C7": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.123457,
+            "rep": 3
+          },
+          "C8": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.0411523,
+            "rep": 3
+          },
+          "C9": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.0137174,
+            "rep": 3
+          },
+          "C10": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.00457247,
+            "rep": 3
+          },
+          "C11": {
+            "role": "sample",
+            "compound": "Drug A",
+            "conc": 0.00152416,
+            "rep": 3
+          },
+          "D3": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 10,
+            "rep": 1
+          },
+          "D4": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 3.33333,
+            "rep": 1
+          },
+          "D5": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 1.11111,
+            "rep": 1
+          },
+          "D6": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.37037,
+            "rep": 1
+          },
+          "D7": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.123457,
+            "rep": 1
+          },
+          "D8": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.0411523,
+            "rep": 1
+          },
+          "D9": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.0137174,
+            "rep": 1
+          },
+          "D10": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.00457247,
+            "rep": 1
+          },
+          "D11": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.00152416,
+            "rep": 1
+          },
+          "E3": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 10,
+            "rep": 2
+          },
+          "E4": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 3.33333,
+            "rep": 2
+          },
+          "E5": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 1.11111,
+            "rep": 2
+          },
+          "E6": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.37037,
+            "rep": 2
+          },
+          "E7": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.123457,
+            "rep": 2
+          },
+          "E8": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.0411523,
+            "rep": 2
+          },
+          "E9": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.0137174,
+            "rep": 2
+          },
+          "E10": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.00457247,
+            "rep": 2
+          },
+          "E11": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.00152416,
+            "rep": 2
+          },
+          "F3": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 10,
+            "rep": 3
+          },
+          "F4": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 3.33333,
+            "rep": 3
+          },
+          "F5": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 1.11111,
+            "rep": 3
+          },
+          "F6": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.37037,
+            "rep": 3
+          },
+          "F7": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.123457,
+            "rep": 3
+          },
+          "F8": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.0411523,
+            "rep": 3
+          },
+          "F9": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.0137174,
+            "rep": 3
+          },
+          "F10": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.00457247,
+            "rep": 3
+          },
+          "F11": {
+            "role": "sample",
+            "compound": "Drug B",
+            "conc": 0.00152416,
+            "rep": 3
+          },
+          "G3": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 10,
+            "rep": 1
+          },
+          "G4": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 3.33333,
+            "rep": 1
+          },
+          "G5": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 1.11111,
+            "rep": 1
+          },
+          "G6": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.37037,
+            "rep": 1
+          },
+          "G7": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.123457,
+            "rep": 1
+          },
+          "G8": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.0411523,
+            "rep": 1
+          },
+          "G9": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.0137174,
+            "rep": 1
+          },
+          "G10": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.00457247,
+            "rep": 1
+          },
+          "G11": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.00152416,
+            "rep": 1
+          },
+          "H3": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 10,
+            "rep": 2
+          },
+          "H4": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 3.33333,
+            "rep": 2
+          },
+          "H5": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 1.11111,
+            "rep": 2
+          },
+          "H6": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.37037,
+            "rep": 2
+          },
+          "H7": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.123457,
+            "rep": 2
+          },
+          "H8": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.0411523,
+            "rep": 2
+          },
+          "H9": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.0137174,
+            "rep": 2
+          },
+          "H10": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.00457247,
+            "rep": 2
+          },
+          "H11": {
+            "role": "sample",
+            "compound": "Drug C",
+            "conc": 0.00152416,
+            "rep": 2
+          }
+        },
+        "normalization": "percent_of_control",
+        "unit": "µM",
+        "zLimit": 0.5,
+        "cvLimit": 15,
+        "edgeRole": "negative",
+        "outputMode": "per_plate",
+        "constrain": false
+      },
+      "name": "Plate QC of Two plates"
+    }
+  ]
+}

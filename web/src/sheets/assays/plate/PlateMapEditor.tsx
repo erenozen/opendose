@@ -161,7 +161,9 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
       const range = concRange.get(w.compound ?? "Sample");
       const t = range && w.conc && range[1] > range[0]
         ? (Math.log10(w.conc) - range[0]) / (range[1] - range[0]) : 1;
-      const alpha = Math.round((0.18 + 0.62 * t) * 255).toString(16).padStart(2, "0");
+      // at most 0.6 opaque: the well's label (--ink) keeps 4.5:1 on every
+      // series colour in both themes (dark #1baf7a fails above 0.66)
+      const alpha = Math.round((0.15 + 0.45 * t) * 255).toString(16).padStart(2, "0");
       return {
         bg: `${color}${alpha}`, fg: "",
         label: w.conc !== undefined ? shortConc(w.conc) : "?",

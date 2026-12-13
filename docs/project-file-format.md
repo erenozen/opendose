@@ -46,7 +46,11 @@ Every sheet has an `id`, a `kind` and a `name`; optional keys are
 | `layout` | A page layout: the page, the graphs and text placed on it, panel letters. |
 
 Analysis `options`, cached results and some graph settings belong to the
-analysis or graph that wrote them; the schema leaves them open.
+analysis or graph that wrote them; the schema leaves them open. One of them
+carries a choice older files do not have: the plate QC analysis
+(`assay_plate`) keeps its plate map in `wells` and, when plates 2, 3 …
+have maps of their own, those in `plateMaps`, keyed by plate number; a
+file without `plateMaps` uses `wells` for every plate.
 
 ## Share links and the autosave
 

@@ -316,6 +316,70 @@ await wizard().waitFor({ state: "detached", timeout: 10000 });
   await wizard().waitFor({ state: "detached", timeout: 10000 });
 }
 
+// --- P-116 one plate map per plate. The plan's acceptance test: two
+// plates with swapped compound positions (e2e-fixtures/plate-exports/
+// two-plates-swapped.txt: Drug A in rows A–D of plate 1 and rows E–H of
+// plate 2); per-plate results equal each plate run alone. Reference (numpy,
+// make_fixtures.py): Z′ per plate, and each drug's mean % of vehicle
+// control at 10 µM on each plate, read from the wells its own map names.
+{
+  const PX = new URL("../e2e-fixtures/plate-exports/", import.meta.url);
+  const ref = JSON.parse(readFileSync(new URL("reference.json", PX), "utf8")).swapped;
+  const conc = [10, 3.33333, 1.11111, 0.37037, 0.123457, 0.0411523, 0.0137174, 0.00457247, 0.00152416];
+  const layout = (top, bottom) => ["\t" + Array.from({ length: 12 }, (_, c) => c + 1).join("\t"),
+    ..."ABCDEFGH".split("").map((row, r) => [row, ...Array.from({ length: 12 }, (_, c) => (c === 0 ? "Blank"
+      : c === 1 ? "Vehicle" : c === 11 ? "Positive" : `${r < 4 ? top : bottom} ${conc[c - 2]}`))].join("\t"))].join("\n");
+  const paste = async (text) => {
+    const area = wizard().getByLabel("Layout to paste");
+    if (!(await area.count())) await wizard().getByRole("button", { name: "Paste a layout…" }).click();
+    await area.fill(text);
+    await wizard().getByRole("button", { name: "Read the layout" }).click();
+  };
+  await page.getByRole("button", { name: "Open setup wizard…" }).click();
+  await wizard().waitFor();
+  await wizard().getByLabel("Reader file").setInputFiles(new URL("two-plates-swapped.txt", PX).pathname);
+  await waitText("dialog.assay-wizard", "Read 2 plates of 96 wells", 15000);
+  await nextStep();
+  await paste(layout("Drug A", "Drug B"));
+  await wizard().getByRole("checkbox", { name: /A different map for each plate/ }).check();
+  const tabs = wizard().getByRole("tablist", { name: "Plate maps" });
+  expect("P-116: plate tabs, plate 2 starts as a copy of plate 1's map",
+    (await tabs.getByRole("tab").allInnerTexts()).join(",") === "Plate 1,Plate 2");
+  await tabs.getByRole("tab", { name: "Plate 2" }).click();
+  expect("P-116: plate 2's copy shows Drug A in row A",
+    (await wizard().locator('.plate-well[data-well="A3"]').getAttribute("aria-label")).startsWith("A3: Drug A, 10 µM"));
+  await paste(layout("Drug B", "Drug A"));
+  expect("P-116: plate 2 now has Drug B in row A and Drug A in row E",
+    (await wizard().locator('.plate-well[data-well="A3"]').getAttribute("aria-label")).startsWith("A3: Drug B, 10 µM")
+    && (await wizard().locator('.plate-well[data-well="E3"]').getAttribute("aria-label")).startsWith("E3: Drug A, 10 µM"));
+  await tabs.getByRole("tab", { name: "Plate 1" }).click();
+  expect("P-116: plate 1 keeps its own map",
+    (await wizard().locator('.plate-well[data-well="A3"]').getAttribute("aria-label")).startsWith("A3: Drug A, 10 µM"));
+  await finishWizard();
+  const z3 = (v) => String(Number(v.toPrecision(3)));
+  // the results follow the new plates once the engine has rerun
+  await waitText(".plate-results", `Plate 2 ${z3(ref.z_prime_plate2)}`);
+  const qcRows = (await page.locator(".plate-results .results-table").first().locator("tbody tr").allInnerTexts())
+    .map((t) => t.replace(/\s+/g, " ").trim());
+  expect("P-116: Z′ per plate as numpy computes it (0.804, 0.824)",
+    qcRows[0]?.startsWith(`Plate 1 ${z3(ref.z_prime_plate1)}`) && qcRows[1]?.startsWith(`Plate 2 ${z3(ref.z_prime_plate2)}`),
+    qcRows.join(" | "));
+  const topDose = async (sheet, drug) => {
+    await navRow(sheet).click();
+    const cells = [];
+    for (let s = 1; s <= 4; s++) cells.push(Number(await cell(`${drug}, Y${s}, row 9`).inputValue()));
+    return cells.reduce((a, b) => a + b, 0) / cells.length;
+  };
+  for (const [sheet, k] of [["Dose-response of Plate, plate 1 (linked)", "plate1"], ["Dose-response of Plate, plate 2 (linked)", "plate2"]]) {
+    for (const drug of ["Drug A", "Drug B"]) {
+      const got = await topDose(sheet, drug);
+      expect(`P-116: ${k} ${drug} at 10 µM: mean % of control from its own map's wells (${ref[k][drug].toFixed(4)})`,
+        Math.abs(got - ref[k][drug]) < 1e-6, String(got));
+    }
+  }
+  await navRow("Plate").click();
+}
+
 // --- standard curve / ELISA ---
 await startAssay("Standard curve / ELISA");
 await finishWizard();

@@ -2276,7 +2276,8 @@ const scenes = [
     }
     await settle(s, 1500);
   } },
-  // P-115: the plate wizard's map step with a pasted label grid read
+  // P-115: the plate wizard's map step with a pasted label grid read; P-116:
+  // two plates with a map each (plate tabs)
   { name: "guided-plate-layout-paste", setup: async (s) => {
     await example(s);
     const dlg = await newTableDialog(s);
@@ -2293,6 +2294,21 @@ const scenes = [
     await wiz.getByLabel("Layout to paste").fill(grid);
     await wiz.getByRole("button", { name: "Read the layout" }).click();
     await wiz.locator(".plate-layout-files [role=status]", { hasText: "Read the pasted layout" }).waitFor();
+    await settle(s, 600);
+  } },
+  { name: "guided-plate-per-plate", setup: async (s) => {
+    await example(s);
+    const dlg = await newTableDialog(s);
+    await dlg.getByRole("radio", { name: "Start from an assay" }).check();
+    await dlg.getByRole("radio", { name: /^Plate reader → dose-response/ }).check();
+    await dlg.getByRole("button", { name: "Start assay" }).click();
+    const wiz = s.page.locator("dialog.assay-wizard");
+    await wiz.waitFor({ timeout: 30000 });
+    await wiz.getByLabel("Reader file").setInputFiles(join(FIXTURES, "plate-exports", "two-plates-swapped.txt"));
+    await wiz.getByText("Read 2 plates of 96 wells").waitFor();
+    await wiz.getByRole("button", { name: "Next", exact: true }).click();
+    await wiz.getByRole("checkbox", { name: /A different map for each plate/ }).check();
+    await wiz.getByRole("tab", { name: "Plate 2" }).click();
     await settle(s, 600);
   } },
   // P-06 in an assay picker: the densitometry export as the AutoFilter

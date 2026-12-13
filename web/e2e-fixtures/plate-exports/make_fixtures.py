@@ -223,6 +223,26 @@ def z_prime(vals):
     return float(1 - 3 * (veh.std(ddof=1) + kill.std(ddof=1)) / abs(veh.mean() - kill.mean()))
 
 
+def swapped(vals):
+    """Rows A-D and E-H exchanged in columns 3 to 11; controls stay."""
+    out = dict(vals)
+    for i in range(4):
+        for c in range(3, 12):
+            a, b = f"{ROWS[i]}{c}", f"{ROWS[i + 4]}{c}"
+            out[a], out[b] = vals[b], vals[a]
+    return out
+
+
+def percent_of_control(vals, rows):
+    """Per compound, the mean % of vehicle control at the top dose (10, column
+    3): 100 (S - blank) / (vehicle - blank), blank = mean of column 1, vehicle
+    = mean of column 2 (the plate module's percent_of_control)."""
+    blank = np.mean([vals[f"{r}1"] for r in ROWS])
+    veh = np.mean([vals[f"{r}2"] for r in ROWS])
+    return {name: float(np.mean([100 * (vals[f"{r}3"] - blank) / (veh - blank) for r in rs]))
+            for name, rs in rows.items()}
+
+
 def main():
     kin = kinetic_plate()
     (HERE / "gen5-kinetic-96x60.txt").write_bytes(gen5_text(kin).encode("cp1252"))
@@ -234,6 +254,13 @@ def main():
     (HERE / "well-list-2plates.csv").write_text(list_csv([p1, p2]))
     ref["endpoint"] = {"z_prime_plate1": z_prime(p1), "z_prime_plate2": z_prime(p2),
                        "A3": p1["A3"], "H11": p1["H11"]}
+    # P-116: plate 2 with the compounds' row blocks swapped (Drug B in rows
+    # A-D, Drug A in rows E-H); no new random draws
+    sw = swapped(p2)
+    (HERE / "two-plates-swapped.txt").write_text(grid_text(p1) + "\n" + grid_text(sw).replace("Plate 1", "Plate 2"))
+    ref["swapped"] = {"z_prime_plate1": z_prime(p1), "z_prime_plate2": z_prime(sw),
+                      "plate1": percent_of_control(p1, {"Drug A": "ABCD", "Drug B": "EFGH"}),
+                      "plate2": percent_of_control(sw, {"Drug A": "EFGH", "Drug B": "ABCD"})}
     (HERE / "reference.json").write_text(json.dumps(ref, indent=1) + "\n")
     print(json.dumps({**ref, "samples": [
         {k: (round(v, 6) if isinstance(v, float) else v) for k, v in s.items()} for s in ref["samples"]]},

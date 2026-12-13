@@ -15,12 +15,12 @@ import { Chip, KV, LinkedOutputs, Pass, Warnings } from "../kit/ui";
 import { useAssay, type SpecsFor } from "../kit/useAssay";
 import Wizard from "../kit/Wizard";
 import {
-  compoundsOf, decreasing, dims, doseResponseTable, findPlates, fitSettings, mapProblem,
-  NORMALIZATION_LABELS, normalizePlateOptions, outputKeys, outputName, platesOf, plateTable,
+  compoundsOf, decreasing, dims, doseResponseTable, findPlates, fitSettings, mapsProblem,
+  NORMALIZATION_LABELS, normalizePlateOptions, outputKeys, outputName, ownMapPlates, platesOf, plateTable,
   roleCounts, runPlateQc, wellName, type EdgeRole, type Normalization, type OutputMode,
   type PlateFormat, type PlateOptions, type PlateRun,
 } from "./model";
-import PlateMapEditor from "./PlateMapEditor";
+import PlateMaps from "./PlateMaps";
 import "./plate.css";
 import { Button, FileButton } from "../../../components/ui";
 
@@ -49,7 +49,8 @@ export function PlateControls({ sheet, table, options, readOnly }: ControlsProps
   const plates = platesOf(table, o.format);
   const counts = roleCounts(o.wells);
   const compounds = compoundsOf(o.wells);
-  const problem = mapProblem(o.wells, o.normalization);
+  const problem = mapsProblem(o, plates.length);
+  const own = ownMapPlates(o, plates.length);
 
   return (
     <div className="controls assay-controls">
@@ -63,7 +64,9 @@ export function PlateControls({ sheet, table, options, readOnly }: ControlsProps
         <p className="hint-block">
           {plates.length} plate{plates.length === 1 ? "" : "s"} of {o.format} wells in the table;
           {" "}{counts.blank} blank, {counts.negative} vehicle, {counts.positive} kill-control and
-          {" "}{counts.sample} compound wells{compounds.length ? ` (${compounds.join(", ")})` : ""}.
+          {" "}{counts.sample} compound wells{compounds.length ? ` (${compounds.join(", ")})` : ""}
+          {own.length ? ` on plate 1; plate${own.length === 1 ? "" : "s"} ${own.join(", ")} `
+            + `${own.length === 1 ? "has a map" : "have maps"} of ${own.length === 1 ? "its" : "their"} own` : ""}.
         </p>
         <MiniMap options={o} />
         {problem && <p className="wizard-blocker">{problem}</p>}
@@ -235,7 +238,7 @@ function PlateWizard({ start, table, options, tableName, hasOutputs, onClose, on
   const set = (patch: Partial<PlateOptions>) => setO((prev) => ({ ...prev, ...patch }));
   const plates = platesOf(t, o.format);
   const hasValues = plates.some((g) => g.some((r) => r.some((v) => v !== null)));
-  const problem = mapProblem(o.wells, o.normalization);
+  const problem = mapsProblem(o, plates.length);
 
   return (
     <Wizard title="Plate reader → dose-response" start={start} onClose={onClose}
@@ -247,11 +250,11 @@ function PlateWizard({ start, table, options, tableName, hasOutputs, onClose, on
           blocker: hasValues ? null : "Paste or import at least one plate (or type the readings into the table).",
           render: () => (
             <ImportStep table={t} format={o.format}
-              onFormat={(format) => set({ format, wells: format === o.format ? o.wells : {} })}
+              onFormat={(format) => set(format === o.format ? { format } : { format, wells: {}, plateMaps: undefined })}
               onTable={(nt, format, warnings) => {
                 setNewTable(nt);
                 setReadWarnings(warnings);
-                if (format !== o.format) set({ format, wells: {} });
+                if (format !== o.format) set({ format, wells: {}, plateMaps: undefined });
               }} />
           ),
         },
@@ -261,11 +264,10 @@ function PlateWizard({ start, table, options, tableName, hasOutputs, onClose, on
             <>
               <p className="hint-block">
                 Mark the blank (medium only), vehicle (negative control = 100% signal) and kill or
-                positive control wells, then each compound's concentration series. One map serves
-                every plate in the table.
+                positive control wells, then each compound's concentration series.
+                {plates.length > 1 ? " One map serves every plate in the table, unless the plates differ." : ""}
               </p>
-              <PlateMapEditor format={o.format} wells={o.wells} unit={o.unit || "µM"}
-                values={plates[0]} onChange={(wells) => set({ wells })} />
+              <PlateMaps options={o} plates={plates} onChange={set} />
             </>
           ),
         },
@@ -605,7 +607,10 @@ export function PlateMethods({ options, result }: ResultsProps<PlateOptions, Pla
     inhibition_vs_blank: "expressed as percent inhibition, 100 − percent of the blank-corrected vehicle control",
     none: "blank-subtracted",
   };
-  const text = `Plate reads (${plates.length} plate${plates.length === 1 ? "" : "s"}, ${o.format} wells) were `
+  const own = ownMapPlates(o, plates.length);
+  const maps = own.length ? `; plate${own.length === 1 ? "" : "s"} ${own.join(", ")} with ${own.length === 1
+    ? "its" : "their"} own plate map${own.length === 1 ? "" : "s"}` : "";
+  const text = `Plate reads (${plates.length} plate${plates.length === 1 ? "" : "s"}, ${o.format} wells${maps}) were `
     + `${nBlank ? `corrected by the mean of ${nBlank} medium blank wells and ` : ""}${norm[o.normalization]}. `
     + `Plate quality was assessed with the Z′ factor (Zhang, Chung & Oldenburg 1999) and its robust form `
     + `(median and scaled MAD), the signal-to-background ratio and signal window (NCATS Assay Guidance `

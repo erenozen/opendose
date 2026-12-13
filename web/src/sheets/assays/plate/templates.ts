@@ -54,7 +54,7 @@ export function allTemplates(): PlateTemplate[] {
 }
 
 /** Layouts the open project already carries (P-115): the plate map of
- *  each plate QC sheet and
+ *  each plate QC sheet (and of each of its plates, when they differ) and
  *  the plate map saved with an import recipe. They travel with the
  *  project file and its share links. */
 export function projectTemplates(p: Pick<Project, "sheets" | "recipes">): PlateTemplate[] {
@@ -62,9 +62,14 @@ export function projectTemplates(p: Pick<Project, "sheets" | "recipes">): PlateT
   for (const s of p.sheets) {
     if (s.kind !== "results" || s.analysis !== "assay_plate") continue;
     const o = normalizePlateOptions(s.options);
-    if (Object.keys(o.wells).length) {
-      out.push({ id: `project:${s.id}`, name: `${s.name} (in this project)`, project: true,
-        description: `The plate map of “${s.name}” in this project.`, format: o.format, wells: o.wells });
+    const own = Object.keys(o.plateMaps ?? {}).sort((a, b) => Number(a) - Number(b));
+    const maps: [string, string, PlateMap][] = [
+      ["", "", o.wells], ...own.map((k): [string, string, PlateMap] => [`:${k}`, `, plate ${k}`, o.plateMaps![k]])];
+    for (const [key, which, wells] of maps) {
+      if (!Object.keys(wells).length) continue;
+      const label = own.length && !key ? ", plate 1" : which;
+      out.push({ id: `project:${s.id}${key}`, name: `${s.name}${label} (in this project)`, project: true,
+        description: `The plate map of “${s.name}”${label} in this project.`, format: o.format, wells });
     }
   }
   for (const r of p.recipes ?? []) {
