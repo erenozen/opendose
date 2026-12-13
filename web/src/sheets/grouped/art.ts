@@ -37,6 +37,12 @@ export const ART_ADJUST_LABELS: Record<ArtAdjust, string> = {
 
 /** The engine payload: the grouped payload, the factor and row names, and
  *  the ART-C contrasts asked for. */
+/** The test a two-way results sheet runs, for its tab and its name:
+ *  the Method choice makes it the aligned rank transform. */
+export function twoWayTestLabel(o: unknown): string {
+  return (o as Partial<TwoWayOptions> | null)?.method === "art" ? "Aligned rank transform ANOVA" : "Two-way ANOVA";
+}
+
 export function artPayload(table: DataTableModel, o: TwoWayOptions, factors: [string, string]): R {
   const data = groupedPayload(table);
   const contrasts = o.artContrasts && o.artContrasts !== "none" ? o.artContrasts : null;

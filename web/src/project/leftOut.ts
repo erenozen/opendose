@@ -15,6 +15,7 @@
 // left out: the block reports it instead of leaving out whatever is
 // there now. Pure.
 import { cellWhere, cleanReason } from "./exclusions.ts";
+import { ANALYSIS_MV_MERGE } from "./joinTables.ts";
 import type { DataColumn, DataTableModel, LeftOutValue, Project, ResultsSheet } from "./types.ts";
 
 /** A cell of a data set. */
@@ -92,10 +93,18 @@ export function analysisTable(t: DataTableModel, leftOut: readonly LeftOutValue[
   };
 }
 
+/** Whether a value can be left out of an analysis of this kind. Not of
+ *  a merge (P-79): its output is the linked merged table, built from the
+ *  tables as they are, so a value left out would change the report and
+ *  not the table the report describes. */
+export function leaveOutApplies(analysis: string | undefined): boolean {
+  return analysis !== ANALYSIS_MV_MERGE;
+}
+
 /** The table a results sheet's analysis sees (see analysisTable). */
-export function sheetTable(sheet: Pick<ResultsSheet, "leftOut"> | null | undefined,
+export function sheetTable(sheet: (Pick<ResultsSheet, "leftOut"> & { analysis?: string }) | null | undefined,
   t: DataTableModel): DataTableModel {
-  return analysisTable(t, sheet?.leftOut);
+  return analysisTable(t, leaveOutApplies(sheet?.analysis) ? sheet?.leftOut : undefined);
 }
 
 /** Why a cell cannot be left out of an analysis ("" when it can). */

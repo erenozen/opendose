@@ -306,7 +306,7 @@ export function headline(r: ReproductionReport): string {
     : t.sheets ? `All ${plural(t.compared, "result")} reproduced ${versions}`
       : `No saved results could be compared ${versions}`;
   const extra = [t.failed && `${t.failed} ${t.failed === 1 ? "analysis" : "analyses"} could not be recomputed`,
-    t.skipped && `${t.skipped} not compared (see History)`].filter(Boolean);
+    t.skipped && `${t.skipped} ${t.skipped === 1 ? "analysis" : "analyses"} not compared`].filter(Boolean);
   if (extra.length) s += `; ${extra.join("; ")}`;
   return s;
 }

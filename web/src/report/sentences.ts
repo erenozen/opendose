@@ -494,6 +494,79 @@ function survivalSentence(r: R, f: Fmt): string {
   return parts.length ? `${cap(parts.join("; "))} (two-sided).` : "";
 }
 
+/** A chi-square test in the style's words: "χ²(1) = 1.99, p = .159"
+ *  (APA), "P=0.16" (NEJM), "chi-square = 1.988, df = 1, P = 0.1585". */
+function chiText(chi2: number, df: unknown, p: number, f: Fmt): string {
+  return f.style === "apa" ? `χ²(${df}) = ${f.n(chi2)}, ${f.p(p)}`
+    : f.style === "nejm" ? f.p(p) : `chi-square = ${f.n(chi2)}, df = ${df}, ${f.p(p)}`;
+}
+
+/** Competing risks: Gray's test of each cause's cumulative incidence. */
+function competingSentence(r: R, f: Fmt): string {
+  const causes: R[] = (Array.isArray(r.causes) ? r.causes : []).filter((c: R) => num(c?.gray?.chi2) && num(c.gray.p));
+  if (!causes.length) return "";
+  const groups = Array.isArray(r.group_names) ? r.group_names.map(String).join(" vs. ") : "the groups";
+  const each = causes.map((c) => `cause ${c.code}, ${chiText(c.gray.chi2, c.gray.df, c.gray.p, f)}`);
+  return `Gray's test of the cumulative incidence (${groups}; two-sided, one test per cause, not adjusted `
+    + `for the number of causes): ${each.join("; ")}.`;
+}
+
+/** Parametric (AFT) survival: the likelihood-ratio test of the groups and
+ *  each group's time ratio against the reference. */
+function parametricSentence(r: R, f: Fmt): string {
+  const parts: string[] = [];
+  const lr = r.lr_test;
+  if (lr && num(lr.chi2) && num(lr.p)) {
+    parts.push(f.style === "nejm" ? `${f.p(lr.p)} by the likelihood-ratio test`
+      : `likelihood-ratio ${f.style === "apa" ? "" : "test, "}${chiText(lr.chi2, lr.df, lr.p, f)}`);
+  }
+  for (const t of (Array.isArray(r.time_ratios) ? r.time_ratios : []) as R[]) {
+    if (!num(t?.value)) continue;
+    const c = ci2(t.ci);
+    const name = `time ratio (${t.group} vs. ${t.reference})`;
+    const ci = c ? f.ci(c, r.ci_level ?? 0.95) : "";
+    const p = num(t.p) ? f.p(t.p) : "";
+    parts.push(f.style === "apa" ? join([`${name} = ${f.n(t.value)}`, ci, p])
+      : f.style === "nejm" ? `${name}, ${f.n(t.value)}${ci || p ? ` (${join([ci, p], "; ")})` : ""}`
+        : `${name} ${f.n(t.value)}${ci ? ` (${ci})` : ""}${p ? `, ${p}` : ""}`);
+  }
+  if (!parts.length) return "";
+  const n = num(r.n) ? `${r.n} subjects, ${r.n_events ?? "?"} events; ` : "";
+  return `${String(r.label ?? r.dist ?? "Parametric")} accelerated failure time regression (${n}two-sided `
+    + `tests): ${parts.join("; ")}.`;
+}
+
+/** Meta-analysis: the pooled estimate (random effects when fitted), the
+ *  heterogeneity and the prediction interval; ratios on their own scale. */
+function metaSentence(r: R, f: Fmt): string {
+  const m = r.random ?? r.fixed;
+  if (!m || !num(m.estimate)) return "";
+  const ratio = r.scale === "ratio" || r.scale === "log_ratio";
+  const est = ratio ? m.ratio : m.estimate;
+  const c = ci2(ratio ? m.ratio_ci : m.ci);
+  const level = r.ci_level ?? 0.95;
+  const statName = String(m.stat_name ?? "z");
+  const stat = m.stat ?? m.z;
+  const statT = !num(stat) || f.style === "nejm" ? ""
+    : f.style === "apa" ? `${statName}${num(m.df) ? `(${f.df(m.df)})` : ""} = ${f.n(stat)}`
+      : `${statName} = ${f.n(stat)}${num(m.df) ? `, df = ${f.df(m.df)}` : ""}`;
+  const what = ratio ? "pooled ratio" : "pooled estimate";
+  const pooled = f.style === "apa" ? join([`${what} = ${f.n(est)}`, c && f.ci(c, level), statT, num(m.p) && f.p(m.p)])
+    : f.style === "nejm" ? `${what}, ${f.n(est)}${c || num(m.p) ? ` (${join([c && f.ci(c, level), num(m.p) && f.p(m.p)], "; ")})` : ""}`
+      : join([`${what} ${f.n(est)}${c ? ` (${f.ci(c, level)})` : ""}`, statT, num(m.p) && f.p(m.p)]);
+  const h = r.heterogeneity;
+  const het = h && num(h.Q) && num(h.p)
+    ? (f.style === "apa" ? `Q(${h.df}) = ${f.n(h.Q)}, ${f.p(h.p)}` : f.style === "nejm" ? ""
+      : `Cochran's Q = ${f.n(h.Q)}, df = ${h.df}, ${f.p(h.p)}`) : "";
+  const i2 = h && num(h.I2) ? `I² = ${f.n(h.I2)}%` : "";
+  const pr = ci2(ratio ? r.prediction?.ratio_ci : r.prediction?.ci);
+  const prT = r.random && pr ? `95% prediction interval ${f.n(pr[0])} to ${f.n(pr[1])}` : "";
+  const model = r.random ? `Random-effects meta-analysis (${join([String(m.method ?? r.method ?? ""), "two-sided test"], "; ")})`
+    : "Common-effect (inverse-variance) meta-analysis (two-sided test)";
+  return `${model} of ${r.k} studies: ${pooled}${het || i2 ? `; heterogeneity ${join([het, i2])}` : ""}`
+    + `${prT ? `; ${prT}` : ""}.`;
+}
+
 function nestedSentences(r: R, f: Fmt): string[] {
   if (r.analysis === "nested_t_test") {
     const c = ci2(r.ci);
@@ -728,6 +801,9 @@ export function resultSentences(result: unknown, ctx: SentenceContext = {}): str
       }
       case "proportion_test": return [proportionSentence(r, f)];
       case "survival": return [survivalSentence(r, f)].filter(Boolean);
+      case "competing_risks": return [competingSentence(r, f)].filter(Boolean);
+      case "parametric_survival": return [parametricSentence(r, f)].filter(Boolean);
+      case "meta_analysis": return [metaSentence(r, f)].filter(Boolean);
       case "nested_t_test":
       case "nested_one_way_anova": return nestedSentences(r, f);
       case "dose_response": return doseResponseSentences(r, f);

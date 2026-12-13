@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { meaningOf } from "../meaning.ts";
 import { statsRows, STATS_KINDS, type StatsRow } from "../statsTable.ts";
 import { analysisPy, analysisR, scriptCoverage } from "../scripts.ts";
+import { resultSentences } from "../sentences.ts";
 import { SRC } from "../../guide/sources.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -166,6 +167,43 @@ test("meta-analysis: pooled ratio (random and common effect), heterogeneity", ()
   // differences stay on their own scale
   const diff = { ...clone(FX.meta_analysis.result), scale: "difference" };
   assert.match(mean(diff).sentence, /the pooled estimate is −0\.7145 \(random effects, REML; 95% CI −1\.067 to −0\.3622\); a pooled effect this far from 0 would be unusual \(P < 0\.0001\) if the true effect were 0;/);
+});
+
+test("results sentences of competing risks, parametric survival and meta-analysis, in the three styles", () => {
+  const say = (k: string, style: "graphpad" | "apa" | "nejm", result: unknown = FX[k].result) =>
+    resultSentences(result, { style });
+  const gray = "Gray's test of the cumulative incidence (Drug A vs. Drug B; two-sided, one test per cause, "
+    + "not adjusted for the number of causes): ";
+  assert.deepEqual(say("competing_risks", "graphpad"), [`${gray}cause 1, chi-square = 1.988, df = 1, P = 0.1585; `
+    + "cause 2, chi-square = 0.08857, df = 1, P = 0.7660."]);
+  assert.deepEqual(say("competing_risks", "apa"), [`${gray}cause 1, χ²(1) = 1.99, p = .159; cause 2, χ²(1) = 0.09, p = .766.`]);
+  assert.deepEqual(say("competing_risks", "nejm"), [`${gray}cause 1, P=0.16; cause 2, P=0.77.`]);
+
+  const aft = "Weibull accelerated failure time regression (26 subjects, 12 events; two-sided tests): ";
+  assert.deepEqual(say("parametric_survival", "graphpad"), [`${aft}likelihood-ratio test, chi-square = 1.18, df = 1, `
+    + "P = 0.2775; time ratio (rx 2 vs. rx 1) 1.749 (95% CI 0.62 to 4.936), P = 0.2906."]);
+  assert.deepEqual(say("parametric_survival", "apa"), [`${aft}likelihood-ratio χ²(1) = 1.18, p = .277; `
+    + "time ratio (rx 2 vs. rx 1) = 1.75, 95% CI [0.62, 4.94], p = .291."]);
+  assert.deepEqual(say("parametric_survival", "nejm"), [`${aft}P=0.28 by the likelihood-ratio test; `
+    + "time ratio (rx 2 vs. rx 1), 1.75 (95% CI, 0.62 to 4.94; P=0.29)."]);
+
+  const reml = "Random-effects meta-analysis (REML; two-sided test) of 13 studies: ";
+  assert.deepEqual(say("meta_analysis", "graphpad"), [`${reml}pooled ratio 0.4894 (95% CI 0.3441 to 0.6962), `
+    + "z = −3.974, P < 0.0001; heterogeneity Cochran's Q = 152.2, df = 12, P < 0.0001, I² = 92.22%; "
+    + "95% prediction interval 0.1342 to 1.785."]);
+  assert.deepEqual(say("meta_analysis", "apa"), [`${reml}pooled ratio = 0.49, 95% CI [0.34, 0.70], z = −3.97, `
+    + "p < .001; heterogeneity Q(12) = 152.23, p < .001, I² = 92.22%; 95% prediction interval 0.13 to 1.78."]);
+  assert.deepEqual(say("meta_analysis", "nejm"), [`${reml}pooled ratio, 0.49 (95% CI, 0.34 to 0.70; P<0.001); `
+    + "heterogeneity I² = 92.22%; 95% prediction interval 0.13 to 1.78."]);
+  // differences stay on their own scale; a common-effect-only result says so
+  const diff = { ...clone(FX.meta_analysis.result), scale: "difference" };
+  assert.match(say("meta_analysis", "graphpad", diff)[0], /: pooled estimate −0\.7145 \(95% CI −1\.067 to −0\.3622\), z = −3\.974,/);
+  const common = { ...clone(FX.meta_analysis.result), random: undefined };
+  assert.match(say("meta_analysis", "graphpad", common)[0],
+    /^Common-effect \(inverse-variance\) meta-analysis \(two-sided test\) of 13 studies: pooled ratio 0\.6503 \(95% CI 0\.6007 to 0\.704\), z = −10\.62, P < 0\.0001; heterogeneity Cochran's Q = 152\.2, df = 12, P < 0\.0001, I² = 92\.22%\.$/);
+  for (const k of ["competing_risks", "parametric_survival", "meta_analysis"]) {
+    for (const st of ["graphpad", "apa", "nejm"] as const) assert.doesNotMatch(say(k, st)[0], FORBIDDEN, `${k} ${st}`);
+  }
 });
 
 test("smoothing: descriptive in the table; the meaning says it has no model CI", () => {

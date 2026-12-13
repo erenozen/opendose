@@ -171,7 +171,7 @@ export function useCommandRegistry(): Command[] {
       { id: "eln", label: "Download ELN file (.eln)", group: "share",
         keywords: "eln electronic lab notebook elabftw rspace kadi4mat chemotion openbis ro-crate archive",
         run: () => exportEln() },
-      { id: "eln-copy", label: "Copy for ELN (figure, legend, results, methods)", group: "share",
+      { id: "eln-copy", label: "Copy for ELN", group: "share",
         disabled: !elnGraph,
         keywords: "eln electronic lab notebook elabftw rspace paste figure legend results methods clipboard",
         run: () => { if (elnGraph) copyForEln(elnGraph.id); } },

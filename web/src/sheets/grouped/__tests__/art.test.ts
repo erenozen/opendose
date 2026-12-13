@@ -10,7 +10,7 @@ import { normalizeTable } from "../../../project/table.ts";
 import { formatSig } from "../../../types.ts";
 import { DEFAULT_TWO_WAY, normalizeTwoWay } from "../options.ts";
 import {
-  artContrastsTitle, artMethodsSentence, artPayload, artRefusal, artRows, artStat,
+  artContrastsTitle, artMethodsSentence, artPayload, artRefusal, artRows, artStat, twoWayTestLabel,
 } from "../art.ts";
 import { keyFacts } from "../../../components/answer/keyFacts.ts";
 import { meaningOf } from "../../../report/meaning.ts";
@@ -100,4 +100,10 @@ test("wizard: two factors, independent values, not Gaussian -> the aligned rank 
     repeated: "one", sampleSize: "medium" }).rule, "two_way_art");
   assert.equal(recommend({ ...DEFAULT_DESIGN, factors: "two", distribution: "not_normal",
     sampleSize: "tiny" }).rule, "two_way");
+});
+
+test("the tab and the sheet name say which test ran: the aligned rank transform, not Two-way ANOVA", () => {
+  assert.equal(twoWayTestLabel(normalizeTwoWay({ method: "art" })), "Aligned rank transform ANOVA");
+  assert.equal(twoWayTestLabel(DEFAULT_TWO_WAY), "Two-way ANOVA");
+  assert.equal(twoWayTestLabel(undefined), "Two-way ANOVA");
 });

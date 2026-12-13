@@ -53,6 +53,15 @@ user should be able to press the button without reading the dialog. A
 confirm button repeats the verb of the question: the title `Delete
 “Assay 3”?` gets the button `Delete`.
 
+## Links
+
+A link to another site opens in a new tab and says so:
+`<ExternalLink href>` (`components/ui/ExternalLink.tsx`) adds a `↗`
+after the text and "(opens in a new tab)" for screen readers. The text
+names the page (`The project file format and its JSON Schema`), never
+"here" or a bare URL. Something that stays inside OpenDose (a dialog, a
+sheet) is a `linkish` button (buttons.md), not a link.
+
 ## Errors
 
 An error says what failed, on what, why, and what to do next.

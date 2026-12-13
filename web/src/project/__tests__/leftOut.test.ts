@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const resultKey = (a: string, o: unknown, t: unknown) => JSON.stringify([a, o, t]);
 import { exclusionGroups, exclusionSentence, setReasons } from "../exclusions.ts";
 import {
-  analysisTable, leftOutClause, leftOutProblem, leftOutRows, leftOutState, parseLeftOut,
+  analysisTable, leaveOutApplies, leftOutClause, leftOutProblem, leftOutRows, leftOutState, parseLeftOut,
   sheetTable, withLeftOut, withoutLeftOut,
 } from "../leftOut.ts";
 import { duplicateSheet, makeDataSheet, makeProject, makeResultsSheet } from "../ops.ts";
@@ -72,6 +72,16 @@ test("no left-out values: the analysis sees the table itself (same object, same 
   // applying twice changes nothing (useAnalysisResult may get it applied)
   const once = analysisTable(t, [{ ...C3, value: "21.8", reason: REASON }]);
   assert.equal(analysisTable(once, [{ ...C3, value: "21.8", reason: REASON }]), once);
+});
+
+test("a merge (P-79) takes no left-out values: its linked table is built from the tables as they are", () => {
+  const t = twoGroups();
+  const left = [{ ...C3, value: "21.8", reason: REASON }];
+  assert.equal(leaveOutApplies("mv_merge"), false);
+  assert.equal(leaveOutApplies("column"), true);
+  // a merge saved with a left-out value reports the table its output shows
+  assert.equal(sheetTable({ analysis: "mv_merge", leftOut: left }, t), t);
+  assert.notEqual(sheetTable({ analysis: "column", leftOut: left }, t), t);
 });
 
 test("acceptance: the duplicated t test leaves one value out with its reason; the original is unchanged", () => {

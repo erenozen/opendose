@@ -7,7 +7,7 @@ import type { ResultsProps } from "../sheets/types";
 import type { AnalysisResult, OptionsState } from "../types";
 import { engineWeighting, formatSig } from "../types";
 import { modelMeta, USER_MODEL_ID } from "../lib/modelLibrary";
-import { sharedParameters } from "../lib/userEquation";
+import { sharedParameters, solverMethodsSentence } from "../lib/userEquation";
 import { constraintKind, constraintState, rangeText } from "../sheets/xy/fitOptions";
 import { heldEverywhere, heldMethodsClause, zeroDosePlan } from "../sheets/xy/zeroDose";
 import CiteBlock, { CopyButton } from "./CiteBlock";
@@ -127,7 +127,9 @@ export default function MethodsText({ result, options, xUnit, yUnit }: Props) {
       + "profile likelihood, the other parameters refitted at each point (Bates and Watts, 1988)."
     : "";
 
-  const text = parts.join(", ") + "." + regionText + " " +
+  // a differential or implicit equation: how Y was computed (P-132)
+  const solved = isUser ? solverMethodsSentence(result.user_equation) : "";
+  const text = parts.join(", ") + "." + (solved ? ` ${solved}` : "") + regionText + " " +
     softwareSentence(getRuntimeVersions()) +
     (ic50s.length ? " " + ic50s.join("; ") + "." : "");
 

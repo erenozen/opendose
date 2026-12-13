@@ -959,6 +959,10 @@ const sendInto = async (source, table) => {
   const reportText = (await report.innerText()).replace(/\s+/g, " ");
   expect("P-79: the results sheet reports the merge and names the unmatched ID",
     reportText.includes("Not found in “Metadata”: M14 (row 14).") && /Matched in “Metadata” 19/.test(reportText), reportText.slice(0, 400));
+  // a value left out would change this report, not the linked table: no Exclusions card
+  expect("P-79: the merge's results offer no Leave out (the linked table would not follow)",
+    await page.getByRole("region", { name: "Exclusions" }).count() === 0
+      && await page.getByRole("button", { name: /^Leave out of this analysis/ }).count() === 0);
   // a repeated ID in the metadata stops the merge with the ID and its rows
   await nav("Metadata").click();
   const m5 = page.locator('.data-table input[aria-label="Mouse, row 5"]');

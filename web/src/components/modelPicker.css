@@ -107,6 +107,22 @@
 }
 .eq-table tr.eq-row-bad td, .eq-table tr.eq-row-bad th { color: var(--danger); }
 .eq-cells { display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
+/* A narrow dialog (a phone) stacks each parameter: its name, then its
+   initial value and its constraint, each under its column's name, so the
+   three columns never push the dialog wider than the screen. */
+.eq-params-field { container-type: inline-size; }
+@container (max-width: 520px) {
+  .eq-params thead { display: none; }
+  .eq-params, .eq-params tbody, .eq-params tr, .eq-params th, .eq-params td { display: block; }
+  .eq-params tr { padding: var(--space-6) 0; border-top: 1px solid var(--line); }
+  .eq-params tr:first-child { border-top: 0; }
+  .eq-params th, .eq-params td { padding: var(--space-2) 0; }
+  .eq-params td::before {
+    content: attr(data-label); display: block; margin-bottom: var(--space-2);
+    color: var(--muted); font-size: var(--text-caption);
+  }
+  .eq-params select { flex: 1 1 0; min-width: 0; }
+}
 .eq-help {
   font-size: var(--text-body-s); color: var(--ink-2); background: var(--inset);
   border-radius: var(--radius-pane); padding: 10px var(--space-12); align-self: start;
