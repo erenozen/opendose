@@ -2849,6 +2849,66 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   await p.close();
 }
 
+// --- the competing-incidence graph (P-90 follow-up): tidycmprsk's trial
+// data (stage fixture survival-models.json, cause 1 = death from cancer).
+// Each group's plotted curve is the cumulative incidence the engine gives:
+// at 5, 10, 15 and 20 months it equals engine/tests/reference/
+// competing_risks.json (an independent Aalen-Johansen product-integral,
+// cmprsk's published 0.173 and 0.255 at month 20) and the results sheet's
+// own table at month 20; the PNG, SVG and PDF exports are written.
+{
+  const REF = JSON.parse(readFileSync(join(here, "../../engine/tests/reference/competing_risks.json"), "utf8"));
+  const p = await browser.newPage({ viewport: { width: 1500, height: 1100 }, acceptDownloads: true });
+  p.on("pageerror", (e) => errors.push(`pageerror (competing graph): ${e.message}`));
+  await p.goto(url, { waitUntil: "domcontentloaded" });
+  await p.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  await p.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]',
+    join(here, "..", "e2e-fixtures", "stage", "survival-models.json"));
+  const at20 = p.getByRole("group", { name: "Cumulative incidence at month 20", exact: true });
+  await at20.waitFor({ timeout: 180000 });
+  const shown = (await at20.locator("tbody tr").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim());
+  await p.getByRole("treeitem", { name: "Cumulative incidence of Trial by drug", exact: true }).first()
+    .locator(":scope > .nav-row").click();
+  await p.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+    .filter((t) => t.meta?.odTag?.role === "line").length === 2, null, { timeout: 120000 }).catch(() => {});
+  const curves = await p.evaluate(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+    .filter((t) => t.meta?.odTag?.role === "line").map((t) => ({ name: t.name, x: [...t.x], y: [...t.y] })));
+  const stepAt = (c, t) => { let y = null; c.x.forEach((x, i) => { if (x <= t) y = c.y[i]; }); return y; };
+  const groups = ["Drug A", "Drug B"];
+  const err = groups.map((g, i) => REF.trial.times.map((t, k) => Math.abs(stepAt(curves[i] ?? { x: [], y: [] }, t)
+    - 100 * REF.trial.cif[g]["1"][k])));
+  expect("competing graph: each group's curve is its cumulative incidence of death from cancer at 5, 10, 15 and 20 months "
+    + "(Aalen-Johansen reference, in percent)",
+    curves.length === 2 && curves.map((c) => c.name).join(" | ") === "Drug A | Drug B" && err.flat().every((e) => e < 1e-9),
+    `${curves.map((c) => c.name).join(" | ")}; max |Δ| ${Math.max(...err.flat())}`);
+  const sig4 = (v) => String(Number(v.toPrecision(4)));
+  expect("competing graph: at month 20 the curves read as the results sheet's table (Drug A 0.1735, Drug B 0.2549)",
+    groups.every((g, i) => shown.some((r) => r.startsWith(`${g} Death from cancer ${sig4(stepAt(curves[i], 20) / 100)} `))),
+    `${shown.join(" | ")} / ${groups.map((g, i) => stepAt(curves[i], 20)).join(", ")}`);
+  const yTitle = await p.locator(".plot-card .ytitle").first().textContent().catch(() => "");
+  const panel = p.locator(".plot-card .export-panel");
+  const file = async (fmt) => {
+    await panel.getByLabel("Export format").selectOption(fmt);
+    const [d] = await Promise.all([p.waitForEvent("download", { timeout: 90000 }),
+      panel.getByRole("button", { name: "Download" }).click()]);
+    return { name: d.suggestedFilename(), buf: readFileSync(await d.path()) };
+  };
+  const png = await file("png");
+  const svg = await file("svg");
+  const pdf = await file("pdf");
+  const svgText = svg.buf.toString("utf8");
+  expect("competing graph: the PNG export is written at the export size (800 px at 300 dpi: 2500 px wide)",
+    png.name.endsWith(".png") && png.buf.subarray(1, 4).toString() === "PNG" && png.buf.readUInt32BE(16) === 2500,
+    `${png.name} ${png.buf.readUInt32BE(16)} px`);
+  expect("competing graph: the SVG export holds both curves and the Y title",
+    svg.name.endsWith(".svg") && (svgText.match(/class="js-line"/g) ?? []).length >= 2
+      && svgText.includes(yTitle ?? "\u0000") && yTitle === "Cumulative incidence of Death from cancer (%)",
+    `${svg.name}; ${yTitle}`);
+  expect("competing graph: the PDF export is written", pdf.name.endsWith(".pdf")
+    && pdf.buf.subarray(0, 5).toString("latin1") === "%PDF-" && pdf.buf.length > 5000, `${pdf.name} ${pdf.buf.length} bytes`);
+  await p.close();
+}
+
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
 if (fail.length || errors.length) {
