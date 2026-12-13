@@ -58,6 +58,20 @@ export function contrastText(coef: number[], names: string[]): string {
   }).join(" ") || "0";
 }
 
+/** Coefficients from two ticked sets of means (P-130): the average of the
+ *  first set minus the average of the second (each +1/n₁ or −1/n₂).
+ *  sets[i]: 0 = left out, 1 = first set, 2 = second set. */
+export function setsToCoefficients(sets: (0 | 1 | 2)[]): number[] {
+  const n1 = sets.filter((s) => s === 1).length;
+  const n2 = sets.filter((s) => s === 2).length;
+  return sets.map((s) => (s === 1 && n1 ? 1 / n1 : s === 2 && n2 ? -1 / n2 : 0));
+}
+
+/** What is wrong with two ticked sets, or null. */
+export function setsProblem(sets: (0 | 1 | 2)[]): string | null {
+  return sets.includes(1) && sets.includes(2) ? null : "Tick at least one mean in each set";
+}
+
 /** The name a new contrast gets when none is typed. */
 export function defaultName(list: CustomContrast[]): string {
   return `Contrast ${list.length + 1}`;

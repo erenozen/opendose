@@ -385,6 +385,17 @@ export function describeResult(result: unknown): TestInfo {
         .filter((g: GroupN) => num(g.n));
       return withMc(info, r.comparisons);
     }
+    case "glmm": {
+      // generalized linear mixed model (P-129, sheets/common/glmmModel.ts)
+      info.test = `${r.family === "binomial" ? "binomial (logit)" : "Poisson (log)"} generalized linear mixed `
+        + `model (maximum likelihood, ${num(r.n_agq) && r.n_agq > 1 ? `adaptive Gauss-Hermite, ${r.n_agq} points`
+          : "Laplace"}; ${String(r.formula ?? "")}; ${r.n_values} rows from ${r.n_groups} ${String(r.group ?? "")} groups; `
+        + "Wald tests)";
+      info.sided = "two-sided";
+      info.exactP = true;
+      info.nUnit = "subjects";
+      return info;
+    }
     case "mixed_timecourse": {
       info.test = `mixed-effects model for repeated measures (REML; ${String(r.covariance?.label ?? "")
         .toLowerCase()}; between-within df)`;

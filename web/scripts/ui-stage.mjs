@@ -1847,6 +1847,30 @@ const scenes = [
     await cov.evaluate((el) => el.scrollIntoView({ block: "start" }));
     await settle(s, 800);
   } },
+  // P-129: lme4's cbpp as a binomial mixed model (herd random intercept)
+  { name: "results-glmm", setup: async (s) => {
+    await fixture(s, "glmm.json", { live: true });
+    const card = s.page.locator(".pane-results .glmm-results").first();
+    await card.waitFor({ timeout: 240000 });
+    await card.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await settle(s, 800);
+  } },
+  // P-129: the random intercept, predicted proportions and the fit
+  { name: "results-glmm-random", setup: async (s) => {
+    await fixture(s, "glmm.json", { live: true });
+    const block = s.page.locator(".glmm-results section[aria-label='Random intercept']").first();
+    await block.waitFor({ timeout: 240000 });
+    await block.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await settle(s, 800);
+  } },
+  // P-129: the outcome type picker, total counted and the likelihood
+  { name: "controls-glmm", setup: async (s) => {
+    await fixture(s, "glmm.json", { live: true });
+    const controls = s.page.locator(".pane-controls").first();
+    const vars = await reveal(s, controls.getByRole("heading", { name: "Variables" }));
+    await vars.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await settle(s, 800);
+  } },
   // P-83: the Interaction block of a two-way RM ANOVA (2 x 2, drug within)
   { name: "results-rm-interaction", setup: async (s) => {
     await fixture(s, "contrasts.json", { live: true });

@@ -5,7 +5,10 @@
 // results panel and graph as the grouped table's nested two-way ANOVA
 // (common/mixedPanels). With a nested second level or covariates (P-87)
 // the sheet fits the general linear mixed model instead (engine handler
-// lmm, engine/opendose/lmm.py; results in common/lmmPanels.tsx). Pure (no
+// lmm, engine/opendose/lmm.py; results in common/lmmPanels.tsx). A count
+// or proportion outcome (P-129) fits the generalized linear mixed model
+// (engine handler glmm, engine/opendose/glmm.py; results in
+// common/glmmPanels.tsx). Pure (no
 // React, no engine import): unit-tested in __tests__/mixedGrouping.test.ts.
 import { parseCell, withExclusionsBlanked } from "../../project/table.ts";
 import type { DataTableModel } from "../../project/types.ts";
@@ -37,12 +40,30 @@ export interface MixedGroupingOptions extends MixedUnitOptions {
   slopes?: string[];
   /** Random intercept and slopes correlated ((x | g)) or not ((x || g)). */
   slopeStructure?: "correlated" | "independent";
+  /** P-129: a count or proportion outcome (engine glmm); absent =
+   *  continuous. */
+  outcomeType?: OutcomeType;
+  /** Binomial: the number counted per row; absent or "" = the outcome is
+   *  0 or 1. */
+  totals?: string;
+  /** Poisson: the time, area or volume counted over (log offset). */
+  exposure?: string;
+  /** 1 = Laplace (lme4's default), else adaptive Gauss-Hermite nodes. */
+  nAgq?: number;
+}
+
+export type OutcomeType = "continuous" | "binomial" | "poisson";
+export const AGQ_CHOICES = [1, 9, 25] as const;
+
+/** A binomial or Poisson outcome: the generalized model (engine glmm). */
+export function isGlmm(o: MixedGroupingOptions): boolean {
+  return o.outcomeType === "binomial" || o.outcomeType === "poisson";
 }
 
 /** The general model (engine lmm) is fitted once a nested level or a
  *  covariate is chosen; otherwise the grouping-column ANOVA, unchanged. */
 export function isGeneralModel(o: MixedGroupingOptions): boolean {
-  return !!o.subgroup || (o.covariates?.length ?? 0) > 0;
+  return !isGlmm(o) && (!!o.subgroup || (o.covariates?.length ?? 0) > 0);
 }
 
 const GROUPING_RE = /^(mouse|mice|animal|animal[ _]?id|rat|litter|cage|subject|subject[ _]?id|id|donor|culture|dish|patient|experiment|batch|plate)$/i;
@@ -97,6 +118,12 @@ export function normalizeMixedGrouping(raw: unknown, table: DataTableModel): Mix
     ...(covariates.length ? { covariates } : {}),
     ...(slopes.length ? { slopes } : {}),
     ...(o.slopeStructure === "independent" ? { slopeStructure: "independent" as const } : {}),
+    // P-129 roles, likewise stored only once chosen
+    ...(o.outcomeType === "binomial" || o.outcomeType === "poisson" ? { outcomeType: o.outcomeType } : {}),
+    ...(typeof o.totals === "string" && o.totals ? { totals: o.totals } : {}),
+    ...(typeof o.exposure === "string" && o.exposure ? { exposure: o.exposure } : {}),
+    ...(typeof o.nAgq === "number" && o.nAgq > 1 && (AGQ_CHOICES as readonly number[]).includes(o.nAgq)
+      ? { nAgq: o.nAgq } : {}),
   };
 }
 
@@ -104,6 +131,7 @@ export type Built = { payload: Record<string, unknown>; error?: undefined }
   | { payload?: undefined; error: string };
 
 export function mixedGroupingPayload(table: DataTableModel, o: MixedGroupingOptions): Built {
+  if (isGlmm(o)) return glmmPayload(table, o);
   if (isGeneralModel(o)) return lmmPayload(table, o);
   const names = table.datasets.map((_, i) => variableName(table, i));
   const has = (n: string) => !!n && (names.includes(n) || n === ROW_TITLES);
@@ -212,6 +240,68 @@ export function lmmPayload(table: DataTableModel, o: MixedGroupingOptions): Buil
         comparisons: o.comparisons === "none" || !factors.length ? null : o.comparisons,
         comparison_scope: factors.length === 1 && o.scope !== "a_means" ? "a_means" : o.scope,
         control_index: o.controlIndex,
+      },
+    },
+  };
+}
+
+/** P-129: positives out of counted (or 0/1) or counts ~ factors +
+ *  covariates + (1 | grouping), engine handler glmm. One random intercept
+ *  only: a nested level or random slopes are refused with what to do. */
+export function glmmPayload(table: DataTableModel, o: MixedGroupingOptions): Built {
+  const names = table.datasets.map((_, i) => variableName(table, i));
+  const has = (n: string) => !!n && (names.includes(n) || n === ROW_TITLES);
+  const binomial = o.outcomeType === "binomial";
+  const covariates = (o.covariates ?? []).filter((c) => names.includes(c));
+  const totals = binomial ? o.totals ?? "" : "";
+  const exposure = binomial ? "" : o.exposure ?? "";
+  if (!has(o.outcome)) {
+    return { error: binomial ? "Choose the outcome (the number positive, or 0 or 1 per row)"
+      : "Choose the outcome (the count)" };
+  }
+  if (!has(o.grouping)) {
+    return { error: "Choose the grouping column (the experiment, animal or litter each row comes from)" };
+  }
+  if (o.subgroup || (o.slopes?.length ?? 0) > 0) {
+    return { error: "A binomial or Poisson model here takes one random intercept: set the nested level to None "
+      + "and clear the random slopes" };
+  }
+  if (totals && !names.includes(totals)) {
+    return { error: "Choose the total counted again: that variable is no longer in the table" };
+  }
+  if (exposure && !names.includes(exposure)) {
+    return { error: "Choose the exposure again: that variable is no longer in the table" };
+  }
+  const factors = [o.factor1, o.factor2].filter((n, i, a) => n && a.indexOf(n) === i);
+  if (factors.some((n) => !has(n))) return { error: "Choose the factor again: that variable is no longer in the table" };
+  if (!factors.length && !covariates.length) return { error: "Choose a factor (the groups you compare) or a covariate" };
+  const used = [o.outcome, o.grouping, ...factors, ...covariates, ...(totals ? [totals] : []),
+    ...(exposure ? [exposure] : [])];
+  if (new Set(used).size !== used.length) {
+    return { error: "The outcome, total counted, exposure, factors, covariates and grouping column must be "
+      + "different variables" };
+  }
+  if ([o.outcome, totals, exposure, ...factors, ...covariates].includes(ROW_TITLES)) {
+    return { error: "Row titles can only be the grouping column" };
+  }
+  const gname = groupingName(names, o);
+  const column = columnReader(table, names);
+  const variables = [
+    { name: o.outcome, values: column(o.outcome, true) },
+    ...(totals ? [{ name: totals, values: column(totals, true) }] : []),
+    ...(exposure ? [{ name: exposure, values: column(exposure, true) }] : []),
+    ...factors.map((n) => ({ name: n, values: column(n, false) })),
+    ...covariates.map((n) => ({ name: n, values: column(n, true) })),
+    { name: gname, values: column(o.grouping, false) },
+  ];
+  return {
+    payload: {
+      analysis: "glmm",
+      data: { variables },
+      options: {
+        family: binomial ? "binomial" : "poisson", outcome: o.outcome, group: gname, factors, covariates,
+        ...(totals ? { totals } : {}), ...(exposure ? { exposure } : {}),
+        n_agq: o.nAgq ?? 1, ci_level: o.ciLevel,
       },
     },
   };

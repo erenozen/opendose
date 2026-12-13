@@ -1241,3 +1241,18 @@ const longData = (name, names, rows, categorical) => data(name, {
     c.first.columns.Mouse.slice(0, 5).map((m, i) => [m, (11 + i * 0.7).toFixed(1)]), ["Mouse"]);
   write("merge-mice.json", project("Mouse study", [scores, meta, week2], { selected: scores.id }));
 }
+
+// glmm.json (P-129): lme4's cbpp (incidence out of size by period, herd
+// as a random intercept) under the grouping-column mixed model with a
+// binomial outcome, fitted by Laplace (engine/tests/reference/glmm_cbpp.py)
+{
+  n = 0;
+  const rows = readFileSync(join(here, "../../../engine/tests/fixtures/lme4_cbpp.csv"), "utf8").trim().split("\n")
+    .slice(1).map((l) => l.split(",").map((c) => c.replace(/^"|"$/g, "")).slice(1));
+  const t = longData("CBPP herds", ["herd", "incidence", "size", "period"], rows, ["herd", "period"]);
+  const r = results(t, "mv_mixed_grouping", { outcome: "incidence", factor1: "period", factor2: "",
+    grouping: "herd", outcomeType: "binomial", totals: "size", unit: "other", unitCustom: "herds",
+    comparisons: "none", scope: "a_means", controlIndex: 0, ciLevel: 0.95, negativeVariance: "allow",
+    mixedDdf: "kenward_roger" }, "Mixed model of CBPP herds");
+  write("glmm.json", project("Counts mixed model", [t, r], { selected: r.id }));
+}

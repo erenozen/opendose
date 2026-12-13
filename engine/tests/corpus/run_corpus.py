@@ -6145,6 +6145,70 @@ equal pandas' cell for cell; the results sheet names M14; a repeated ID
 typed into the metadata stops the merge naming the ID and rows; the
 merged table follows an edit to the metadata; a second week appends
 under the same columns (25 rows) with a column naming each table.
+
+## Feature validation: mixed models for counts and proportions (2026-11-24)
+
+### P-129 Mixed models for counts and proportions (GLMM)
+
+Engine: `engine/opendose/glmm.py` (handler `glmm`), binomial (logit;
+positives out of counted, or 0 / 1 per row) or Poisson (log; optional
+exposure as offset) with one random intercept, maximum likelihood by the
+Laplace approximation (lme4's default, nAGQ = 1) or adaptive
+Gauss-Hermite quadrature (nAGQ up to 25), the deviance minimised over
+(beta, theta >= 0) jointly as glmer's second stage, SEs from the
+Hessian of the deviance as lme4's vcov. R is not installed, so glmer
+and GLMMadaptive were not run; statsmodels' BinomialBayesMixedGLM is a
+variational Bayes fit (posterior means), not glmer's maximum likelihood,
+and is not used as an oracle. References:
+
+1. The fit lme4 prints in its GLMM vignette (Ly, Christensen, Bates,
+   Maechler & Bolker, "Fitting generalized linear mixed-effects models
+   using lme4", section 2, p. 9, model m1 on `cbpp`): AIC 194.053, BIC
+   204.180, logLik -92.027, -2 log L 184.053, df.resid 51; herd SD 0.642;
+   (Intercept) -1.398, period2 -0.992, period3 -1.128, period4 -1.580. The
+   engine gives -1.3985, -0.9923, -1.1287, -1.5803, herd SD 0.6423
+   (variance 0.4125), logLik -92.0263, AIC 194.0526, BIC 204.1793: every
+   value within 0.001 of the print, the tolerance `test_glmm.py` uses (one
+   unit in the printed last place; lme4's printed logLik sits 0.0007 below
+   the Laplace maximum found here and by the reference). The vignette
+   prints no SEs for this model, so none are pinned from it.
+2. An independent implementation in
+   `engine/tests/reference/glmm_cbpp.py`, sharing no code with the engine:
+   each herd's integral by `scipy.integrate.quad` (the exact likelihood)
+   and a Laplace approximation from a Brent-plus-Newton conditional mode,
+   each maximised by Nelder-Mead, SEs from a Richardson-extrapolated
+   Hessian. Laplace: SEs 0.2325, 0.3066, 0.3266, 0.4274, Wald χ² of period
+   24.95 on 3 df (P = 1.58e-5); the engine matches to 5e-5 on estimates
+   and 5e-4 relative on SEs. nAGQ = 25 against the exact likelihood:
+   -1.3992, -0.9914, -1.1278, -1.5795, herd SD 0.6475, -2 log L 183.967
+   (engine within 1e-4).
+3. statsmodels GLM for the model without the random intercept: its
+   log-likelihood is the one the boundary test uses (-99.0292 for cbpp;
+   likelihood ratio 14.01, halved χ²(1) P = 9.1e-5, Self & Liang 1987).
+
+Poisson: a seeded made-up design (8 animals x 2 treatments x 3 fields,
+area counted over as exposure) against the same independent Laplace
+and exact fits (rate ratio Drug vs. Vehicle exp(-1.5952)). Edge cases in
+`engine/tests/test_glmm.py`: one group, no positives, all positive,
+positives above counted, non-integer counts, a level with no positives
+(separation, refused naming the level), fewer than 3 rows, nAGQ out of
+range, a 0 / 1 outcome without totals, all counts 0, an exposure of 0,
+no factor or covariate, blank cells (left out and counted). Boundary:
+herds with identical counts give a herd variance of 0, the warning, and
+statsmodels GLM's estimates and SEs. Non-convergence (an optimum moved
+on purpose) is reported in words. Invariances: m trials as m rows of 0 /
+1 give the same estimates (log-likelihood shifted by the binomial
+coefficients), row order and group labels change nothing, an exposure in
+other units shifts only the intercept, a covariate in other units scales
+its slope and keeps z. Web: the outcome type picker in "Mixed model with
+a grouping column" (`sheets/multivariable/mixedGrouping.ts`, results
+`sheets/common/glmmPanels.tsx`); unit tests (`mixedGrouping.test.ts`,
+`glmmModel.test.ts`, `keyFacts.test.ts`, `report/__tests__/kinds.test.ts`);
+e2e (`e2e-results.mjs`) on cbpp: the fixed effects within 0.001 of the
+vignette and the reference SEs, herd SD 0.6423, AIC 194.1, BIC 204.2,
+nAGQ = 25 against the exact fit, and a boundary fit stated next to the
+result; ui-stage scenes `results-glmm`, `results-glmm-random`,
+`controls-glmm`.
 """
 
 
