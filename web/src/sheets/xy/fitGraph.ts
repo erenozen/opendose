@@ -19,7 +19,7 @@
 // why instead (fitLegend.ts).
 import { fitAmbiguous } from "../../guide/checks.ts";
 import { axisMap } from "../../graph/axes.ts";
-import { datasetFmt, type GraphFormat } from "../../graph/format.ts";
+import { datasetFmt, type AxisFormat, type GraphFormat } from "../../graph/format.ts";
 import type { Layout } from "../../graph/apply.ts";
 import { seriesStyle, type SchemeId } from "../../lib/palette.ts";
 import { formatSig } from "../../types.ts";
@@ -140,6 +140,9 @@ export function dropLabelText(p: Extract<DropPoint, { drawn: true }>, unit: stri
 
 type Gap = { from: number; to: number } | null | undefined;
 
+/** The Y axis as Format axes sets it: its fixed ends and its break. */
+export type YAxis = Pick<AxisFormat, "min" | "max" | "gap"> | null | undefined;
+
 /** The part of a discontinuous Y axis (Format axes: a break from `from`
  *  to `to`, data units) that shows a response: "y" up to the break,
  *  "y3" from its end (graph/apply.ts splitAxis), null inside it. Without
@@ -150,6 +153,28 @@ export function gapSegment(y: number, gap: Gap): "y" | "y3" | null {
   return y >= gap.to ? "y3" : null;
 }
 
+const fixed = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Where a response sits on the Y axis: the segment that shows it
+ *  (gapSegment), "outside" below a minimum or above a maximum set in
+ *  Format axes, or "break" inside the break. A break is drawn only
+ *  inside the axis range (graph/apply.ts splitAxis), so with both ends
+ *  set, a break reaching either end is not drawn and not consulted. */
+export function responsePlace(y: number, axis: YAxis): "y" | "y3" | "break" | "outside" {
+  const lo = axis?.min, hi = axis?.max;
+  if ((fixed(lo) && y < lo) || (fixed(hi) && y > hi)) return "outside";
+  const gap = axis?.gap;
+  const drawn = gap && !(fixed(lo) && gap.from <= lo) && !(fixed(hi) && gap.to >= hi);
+  return gapSegment(y, drawn ? gap : null) ?? "break";
+}
+
+/** "0 to 40", "at least 0", "at most 40": the fixed part of the range. */
+function rangeWords(axis: YAxis): string {
+  const lo = axis?.min, hi = axis?.max;
+  if (fixed(lo) && fixed(hi)) return `${formatSig(lo)} to ${formatSig(hi)}`;
+  return fixed(lo) ? `from ${formatSig(lo)}` : `up to ${formatSig(hi!)}`;
+}
+
 /** The drop lines (and labels) as Plotly shapes and annotations, added to
  *  a formatted layout. Each line has one end on the curve (axis units)
  *  and one on the plot's edge (axis domain 0), so it reaches the axis at
@@ -157,9 +182,10 @@ export function gapSegment(y: number, gap: Gap): "y" | "y3" | null {
  *  the lines go on the segment that holds the response: above the break,
  *  the vertical line runs to that segment's foot and on down the lower
  *  segment (`drop:<ds>:v2`), broken at the break like the axis; a
- *  response inside the break gets no lines (the legend says so, see
- *  dropLegend). Nothing is drawn for hidden data sets or for a point an
- *  axis scale cannot show (log of a value at or below 0). */
+ *  response inside the break, or outside a range set in Format axes,
+ *  gets no lines (the legend says so, see dropLegend). Nothing is drawn
+ *  for hidden data sets or for a point an axis scale cannot show (log of
+ *  a value at or below 0). */
 export function addDropLines(layout: Layout, points: DropPoint[], format: GraphFormat,
   opts: { dark: boolean; scheme: SchemeId; label: boolean; unit: string; ink: string }): Layout {
   const drawn = points.filter((p): p is Extract<DropPoint, { drawn: true }> => p.drawn);
@@ -173,6 +199,7 @@ export function addDropLines(layout: Layout, points: DropPoint[], format: GraphF
     if (f.show === false) continue;
     const x = mx.to(p.x), y = my.to(p.y);
     if (x === null || y === null || !num(x) || !num(y)) continue;
+    if (responsePlace(p.y, format.y) === "outside") continue;
     const seg = gapSegment(p.y, gap);
     if (!seg) continue;
     const color = f.color ?? seriesStyle(p.ds, opts.dark, opts.scheme).color;
@@ -197,16 +224,21 @@ export function addDropLines(layout: Layout, points: DropPoint[], format: GraphF
 }
 
 /** What the legend says about the drop lines: what they mark, and the
- *  data sets left without them and why ("" when they are off). `yGap`
- *  is the graph's Y axis break (Format axes), if any: a response inside
- *  it has no lines. */
+ *  data sets left without them and why ("" when they are off). `yAxis`
+ *  is the graph's Y axis (Format axes): a response inside its break, or
+ *  outside the range it fixes, has no lines. */
 export function dropLegend(result: unknown, settings: Pick<XYGraphSettings, "dropLines">,
-  yGap?: Gap): string {
+  yAxis?: YAxis): string {
   if (!settings.dropLines) return "";
-  const pts = dropPoints(result).map((p): DropPoint => (p.drawn && !gapSegment(p.y, yGap)
-    ? { ds: p.ds, name: p.name, label: p.label, kind: p.kind, drawn: false,
-      reason: `the response at the ${p.label} (${formatSig(p.y)}) falls in the break of the Y axis` }
-    : p));
+  const pts = dropPoints(result).map((p): DropPoint => {
+    if (!p.drawn) return p;
+    const place = responsePlace(p.y, yAxis);
+    if (place !== "break" && place !== "outside") return p;
+    const at = `the response at the ${p.label} (${formatSig(p.y)})`;
+    return { ds: p.ds, name: p.name, label: p.label, kind: p.kind, drawn: false,
+      reason: place === "break" ? `${at} falls in the break of the Y axis`
+        : `${at} lies outside the Y axis range (${rangeWords(yAxis)})` };
+  });
   const parts: string[] = [];
   const drawn = pts.filter((p) => p.drawn);
   if (drawn.length) {

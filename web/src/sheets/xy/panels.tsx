@@ -214,11 +214,11 @@ export function XYPlot({ graph, table, result, options, titles, scheme, format, 
   [xs.dropLines, xs.dropLabel, shown, unit]);
   // "In the figure": the legend sentence drawn into the figure (exports
   // carry it); "Under the graph" opens the legend card instead.
-  const yGap = format?.y?.gap ?? null;
+  const yAxis = format?.y;
   const xZero = !!format?.x?.zeroBreak;
   const caption = useMemo(() => (xs.caption === "figure"
-    ? fitCaption(table, shown, options, xs, yGap, xZero) || undefined : undefined),
-  [xs, table, shown, options, yGap, xZero]);
+    ? fitCaption(table, shown, options, xs, yAxis, xZero) || undefined : undefined),
+  [xs, table, shown, options, yAxis, xZero]);
   // A clicked point: the result's data set i is the table's data set of
   // the same index when every one was analysed, else the one of its name.
   // Data sets of other tables (P-133) come after the table's own and

@@ -2224,6 +2224,15 @@ const scenes = [
     await into(s, ".plot-card", "center");
     await settle(s, 1200);
   } },
+  // the IC50 response above a fixed Y axis whose break is not drawn: the
+  // legend says "outside the Y axis range", not "in the break" (P-23)
+  { name: "graphs-fit-axis-outside", setup: async (s) => {
+    await fixture(s, "fit-axis-outside.json", { live: true });
+    await s.page.waitForFunction(() => document.querySelector(".plot-card .figure-legend-text")?.textContent
+      ?.includes("outside the Y axis range"), null, { timeout: 120000 });
+    await into(s, ".plot-card", "center");
+    await settle(s, 1200);
+  } },
   // the vehicle left of an X axis break, each Top held at its own wells (P-104)
   { name: "graphs-zero-break", setup: async (s) => {
     await fixture(s, "zero-break.json", { live: true });

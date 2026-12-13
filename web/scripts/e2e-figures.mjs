@@ -861,7 +861,9 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
 // lines on a broken axis, while the legend still said they marked the
 // IC50. Reference as above (fit_graph.py): LogIC50 -6.98304 at response
 // 50.4181. A break from 15 to 35 puts it on the upper segment (yaxis3);
-// a break from 40 to 60 swallows it.
+// a break from 40 to 60 swallows it. The same break on an axis fixed at
+// 0 to 45 is not drawn (it reaches past the top) and leaves 50.4181 above
+// the axis: outside the range, not in the break (the legend said so before).
 {
   const SPLIT = join(tmp, "fit-split.json");
   writeFileSync(SPLIT, JSON.stringify({
@@ -872,6 +874,8 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
         { xy: { dropLines: true, caption: "below" }, format: { y: { gap: { from: 15, to: 35 } } } }),
       ...fitFamily("in", "Break across the IC50", {},
         { xy: { dropLines: true, caption: "below" }, format: { y: { gap: { from: 40, to: 60 } } } }),
+      ...fitFamily("out", "IC50 above the broken axis", {},
+        { xy: { dropLines: true, caption: "below" }, format: { y: { min: 0, max: 45, gap: { from: 40, to: 60 } } } }),
     ],
   }));
   const splitShapes = () => page.evaluate(() => {
@@ -907,6 +911,17 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
     !!across.y3 && across.shapes.length === 0 && (await fitLegendText()).includes(
       "No IC50 lines for Drug A: the response at the IC50 (50.42) falls in the break of the Y axis."),
     `${JSON.stringify(across.shapes)} / ${await fitLegendText()}`);
+  await page.getByRole("treeitem", { name: "IC50 above the broken axis", exact: true }).first()
+    .locator(":scope > .nav-row").click();
+  await page.waitForFunction(() => document.querySelector(".plot-card .figure-legend-text")?.textContent
+    ?.includes("outside the Y axis range"), null, { timeout: 120000 }).catch(() => {});
+  const above = await splitShapes();
+  const aboveText = await fitLegendText();
+  expect("a response above a fixed Y axis whose break is not drawn: no lines, and the legend says outside the range, not in the break",
+    !above.y3 && above.y?.[1] === 45 && above.shapes.length === 0 && aboveText.includes(
+      "No IC50 lines for Drug A: the response at the IC50 (50.42) lies outside the Y axis range (0 to 45).")
+      && !aboveText.includes("break of the Y axis"),
+    `${JSON.stringify(above)} / ${aboveText}`);
 }
 
 // --- P-104: the zero dose left of an X axis break, and each curve's Top
