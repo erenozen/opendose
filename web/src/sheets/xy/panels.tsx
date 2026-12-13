@@ -12,7 +12,7 @@ import {
   SUBCOLUMN_FORMAT_HAS_N, SUBCOLUMN_FORMAT_LABELS,
 } from "../../project/types";
 import { xTickFormatter, xTicks as xTicksOf } from "../../project/xformat";
-import type { AnalysisResult, OptionsState } from "../../types";
+import type { AnalysisResult, ErrorBarKind, OptionsState } from "../../types";
 import LongTableButton from "../common/LongTableButton";
 import type { AsideProps, ControlsProps, PlotProps, ResultsProps } from "../types";
 import { ANALYSIS_NONLIN, GRAPH_XY } from "../../project/builtin";
@@ -241,8 +241,15 @@ export function XYPlot({ graph, table, result, options, titles, scheme, format, 
     <PlotPanel result={shown} scheme={scheme} xTitle={titles.x} yTitle={titles.y}
       xTickFormat={xTickFormat} xTicks={xTicks} format={format} onFormatChange={onFormatChange}
       rowTitles={table.rowTitles} drop={drop} caption={caption} onPointClick={pick}
-      xUnit={table.xUnit || ""} />
+      xUnit={table.xUnit || ""} errorBars={errorBarsOf(options)} />
   );
+}
+
+/** The error bars the analysis draws ("sd" when it does not say, as
+ *  the engine does). */
+function errorBarsOf(options: unknown): ErrorBarKind {
+  const e = (options as { errorBars?: unknown } | null)?.errorBars;
+  return e === "sem" || e === "ci95" || e === "range" || e === "none" ? e : "sd";
 }
 
 /** SRB / MTT plate import: replaces the table and sets the fit up the way

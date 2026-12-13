@@ -5,7 +5,7 @@ import { PlotStatus } from "../graph/PlotStatus";
 import { usePlotLoad } from "../graph/usePlotLoad";
 import { graphPStyle } from "../graph/significance";
 import { densify } from "../graph/dense";
-import type { AnalysisResult } from "../types";
+import type { AnalysisResult, ErrorBarKind } from "../types";
 import { niceTicks } from "../project/xformat";
 import {
   CHROME_DARK, CHROME_LIGHT, DEFAULT_SCHEME, isDarkMode, onThemeChange,
@@ -20,6 +20,7 @@ import { addDropLines, type DropPoint } from "../sheets/xy/fitGraph";
 import { unknownMarkers } from "../sheets/xy/interpolation";
 import { splitCurve } from "../sheets/xy/curveRange";
 import { addZeroSegment, zeroPoints } from "../sheets/xy/zeroBreak";
+import { pointFacts } from "../sheets/xy/pointHover";
 
 /** An extra fitted curve drawn with a data set (`altCurves` on a data
  *  set of the result): dotted, in the data set's colour or in ink. */
@@ -54,6 +55,9 @@ interface Props {
   onPointClick?: (dataset: number, row: number) => void;
   /** Unit of the X values as entered, for the zero-dose segment's tick. */
   xUnit?: string;
+  /** What the error bars show: each point's hover then says its error
+   *  bar and n (sheets/xy/pointHover.ts). Absent: no such line. */
+  errorBars?: ErrorBarKind;
 }
 
 /** Plotly's click event, as far as it is read here. */
@@ -64,7 +68,7 @@ interface PlotClick {
 
 export default function PlotPanel({
   result, xTitle, yTitle, scheme = DEFAULT_SCHEME, xTickFormat, xTicks, format = EMPTY_FORMAT,
-  onFormatChange, rowTitles, drop, caption, onPointClick, xUnit,
+  onFormatChange, rowTitles, drop, caption, onPointClick, xUnit, errorBars,
 }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const pickRef = useRef(onPointClick);
@@ -117,6 +121,7 @@ export default function PlotPanel({
       const rows: number[] = [];
       const plus: number[] = [];
       const minus: number[] = [];
+      const facts: string[] = [];
       ds.points.x.forEach((xv, r) => {
         const b = bars[r];
         if (xv === null || b?.mean == null) return;
@@ -125,6 +130,7 @@ export default function PlotPanel({
         rows.push(r);
         plus.push(b.hi != null ? b.hi - b.mean : 0);
         minus.push(b.lo != null ? b.mean - b.lo : 0);
+        if (errorBars) facts.push(pointFacts(b, errorBars));
       });
       const hasBars = plus.some((v) => v > 0) || minus.some((v) => v > 0);
 
@@ -234,8 +240,10 @@ export default function PlotPanel({
               color, thickness: 1.5, width: 4, visible: true,
             }
           : undefined,
+        // the error bar and n behind each mean (screen only)
+        ...(errorBars ? { hovertext: facts } : {}),
         hovertemplate:
-          `${ds.name}<br>log[C] = %{x:.3g}<br>response = %{y:.4g}`
+          `${ds.name}<br>log[C] = %{x:.3g}<br>response = %{y:.4g}${errorBars ? "<br>%{hovertext}" : ""}`
           + `${pickable ? "<br>Click to leave out of this analysis" : ""}<extra></extra>`,
       }, { ds: i, role: "points", rows }) as Plotly.Data);
     });
@@ -335,7 +343,7 @@ export default function PlotPanel({
       }
     });
   }, [result, dark, xTitle, yTitle, scheme, xTickFormat, xTicks, format, rev, rowTitles, onFormatChange,
-    attach, draw, attempt, drop, caption, pickable, xUnit]);
+    attach, draw, attempt, drop, caption, pickable, xUnit, errorBars]);
 
   return (
     <div className="plot" ref={el}>

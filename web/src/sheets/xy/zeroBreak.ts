@@ -108,6 +108,7 @@ export function addZeroSegment(traces: R[], layout: Layout, pts: ZeroPoint[], fm
         arrayminus: list.map((p) => p.minus) } : undefined;
     }
     delete t.error_x;
+    delete t.hovertext;
     t.hovertemplate = `${t.name ?? ""}<br>X = %{customdata} (no logarithm: not on the curve)`
       + "<br>response = %{y:.4g}<extra></extra>";
     t.customdata = list.map((p) => formatSig(p.x));

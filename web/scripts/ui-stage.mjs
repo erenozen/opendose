@@ -2233,6 +2233,23 @@ const scenes = [
     await into(s, ".plot-card", "center");
     await settle(s, 1200);
   } },
+  // an XY point's hover names its error bar and n (SD, n = 3), as a column
+  // bar's does (P-57 follow-up)
+  { name: "graphs-xy-point-hover", setup: async (s) => {
+    await fixture(s, "fit-graph.json", { live: true });
+    await s.page.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+      .some((t) => t.meta?.odTag?.role === "fit"), null, { timeout: 120000 });
+    await into(s, ".plot-card", "center");
+    await settle(s, 800);
+    const at = await s.page.evaluate(() => {
+      const gd = document.querySelector(".plot-card .plot");
+      const t = gd.data.find((d) => d.meta?.odTag?.role === "points");
+      const fl = gd._fullLayout, b = gd.getBoundingClientRect();
+      return { x: b.left + fl.xaxis._offset + fl.xaxis.l2p(t.x[4]), y: b.top + fl.yaxis._offset + fl.yaxis.l2p(t.y[4]) };
+    });
+    await s.page.mouse.move(at.x, at.y);
+    await s.page.locator(".plot-card .hoverlayer .hovertext").first().waitFor({ timeout: 10000 });
+  } },
   // the vehicle left of an X axis break, each Top held at its own wells (P-104)
   { name: "graphs-zero-break", setup: async (s) => {
     await fixture(s, "zero-break.json", { live: true });

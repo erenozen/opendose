@@ -925,6 +925,48 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
     `${JSON.stringify(above)} / ${aboveText}`);
 }
 
+// --- an XY point's hover names its error bar and n, as a column bar's does
+// (P-57 follow-up). Reference: the replicates at 1e-7 M (51.2, 48.7, 50.9),
+// mean 50.2667, SD 1.36504 (Python statistics.stdev); error bars SD. Screen
+// only: the SVG export carries none of it.
+{
+  const HOVER = join(tmp, "fit-hover.json");
+  writeFileSync(HOVER, JSON.stringify({
+    version: 2, title: "Hover on error bars",
+    prefs: { defaultTableType: "xy", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    sheets: [...fitFamily("hov", "Hover on error bars", {})],
+  }));
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', HOVER);
+  await page.getByRole("treeitem", { name: "Graph of Hover on error bars", exact: true }).first()
+    .locator(":scope > .nav-row").click();
+  await page.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+    .some((t) => t.meta?.odTag?.role === "fit"), null, { timeout: 120000 }).catch(() => {});
+  const vals = FIT_Y[4].map(Number);
+  const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const sd = Math.sqrt(vals.reduce((a, b) => a + (b - m) ** 2, 0) / (vals.length - 1));
+  expect("hover reference: SD of 51.2, 48.7, 50.9 is 1.36504 (Python statistics.stdev)", Math.abs(sd - 1.36504) < 5e-6);
+  const at = await page.evaluate(() => {
+    const gd = document.querySelector(".plot-card .plot");
+    const k = gd.data.findIndex((t) => t.meta?.odTag?.role === "points");
+    const fl = gd._fullLayout, b = gd.getBoundingClientRect();
+    const t = gd.data[k];
+    return { x: b.left + fl.xaxis._offset + fl.xaxis.l2p(t.x[4]), y: b.top + fl.yaxis._offset + fl.yaxis.l2p(t.y[4]),
+      text: t.hovertext?.[4] ?? null };
+  });
+  await page.mouse.move(at.x, at.y);
+  const label = await page.locator(".plot-card .hoverlayer .hovertext").first().textContent({ timeout: 5000 }).catch(() => "");
+  await page.mouse.move(0, 0);
+  expect("an XY point with an error bar says its SD and n on hover (SD 1.365, n = 3)",
+    at.text === "SD 1.365, n = 3" && /response = 50\.27/.test(label) && label.includes("SD 1.365, n = 3"),
+    `${at.text} / ${label}`);
+  const panel = page.locator(".plot-card .export-panel");
+  await panel.getByLabel("Export format").selectOption("svg");
+  const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }),
+    panel.getByRole("button", { name: "Download" }).click()]);
+  const svg = readFileSync(await d.path(), "utf8");
+  expect("the hover text stays on screen: the SVG export carries none of it", !svg.includes("SD 1.365"));
+}
+
 // --- P-104: the zero dose left of an X axis break, and each curve's Top
 // held at its own zero-dose wells. Reference: engine/tests/reference/
 // zero_dose_plateau.py (scipy least_squares on the 4PL with Top fixed per
