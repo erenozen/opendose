@@ -7,7 +7,7 @@
 .plot { flex: 1 1 420px; min-height: 220px; padding: var(--space-8); }
 /* PlotPicker's title editor (graph/graph.css) is placed in the card. */
 .plot-card { position: relative; container: plot-card / inline-size; }
-/* A narrow card (a phone) and a touch screen,
+/* A narrow card (a phone; graph/narrow.ts NARROW_PLOT) and a touch screen,
    where a tap leaves the mode bar showing, give Plotly's mode bar a band
    of its own above the figure, so it never covers a legend, a bracket or
    a mark, whatever the graph kind. The figure keeps its width and layout,

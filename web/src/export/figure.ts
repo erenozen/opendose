@@ -35,6 +35,9 @@ export interface Figure {
 type PlotDiv = HTMLElement & {
   data?: Plotly.Data[];
   layout?: Partial<Plotly.Layout>;
+  /** Layout values a phone-width card replaced on screen, as the figure
+   *  has them (graph/narrow.ts, set by graph/FormattedPlot.tsx). */
+  _odScreenOnly?: Partial<Plotly.Layout>;
   _fullLayout?: Record<string, unknown>;
   _fullData?: Record<string, unknown>[];
 };
@@ -119,7 +122,8 @@ export function wantsPaper(look: ExportLook): boolean {
 /** The graph's figure restyled for export. */
 export function exportFigure(gd: PlotDiv, look: ExportLook): Figure {
   let data = (gd.data ?? []) as Plotly.Data[];
-  let layout = { ...(gd.layout ?? {}) } as Partial<Plotly.Layout>;
+  // a file is the figure, not its phone-screen arrangement
+  let layout = { ...(gd.layout ?? {}), ...(gd._odScreenOnly ?? {}) } as Partial<Plotly.Layout>;
   const map = wantsPaper(look) ? paperMap(look.scheme) : chromeMap(false);
   data = remapColours(data, map);
   layout = remapColours(layout, map);

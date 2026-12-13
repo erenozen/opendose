@@ -96,7 +96,7 @@ export function CtPlot({ graph, table, result, titles, scheme, format, onFormatC
   }), [dark, scheme, fig.names, fig.groups, cmp]);
   return (
     <FormattedPlot traces={fig.traces} layout={fig.layout} format={format}
-      onFormatChange={onFormatChange} ctx={ctx} filename="contingency" scrollZoom={false} />
+      onFormatChange={onFormatChange} ctx={ctx} filename="contingency" scrollZoom={false} narrowLegend />
   );
 }
 

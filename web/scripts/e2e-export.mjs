@@ -1434,7 +1434,8 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
 }
 
 // --- Graphs at phone width (390 px). On screen, the mode bar gets a band
-// of its own above the figure, for every graph kind; the files are the
+// of its own above the figure, for every graph kind, and a contingency
+// graph's legend goes above the plot (graph/narrow.ts); the files are the
 // figure as the graph describes it: each export at 390 px is the export at
 // 1500 px byte for byte (ruling 10; SVG uids and PDF stamps masked).
 {
@@ -1485,7 +1486,8 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
     await ctx.close();
     return { screen, files };
   };
-  for (const [name, file, kind] of [["the residual QQ graph", QQ, "qq"]]) {
+  for (const [name, file, kind] of [["the residual QQ graph", QQ, "qq"],
+    ["the contingency graph with brackets", join(STAGE, "contingency-brackets.json"), "ct"]]) {
     const phone = await shoot(390, file);
     const wide = await shoot(1500, file);
     expect(`at 390 px the mode bar of ${name} sits above the figure, clear of its legend`,
