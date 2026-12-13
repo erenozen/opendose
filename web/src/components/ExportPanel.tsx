@@ -100,10 +100,11 @@ export default function ExportPanel({
     setDpi(String(next.dpi));
   };
   // Stored settings changed from outside the strip (a graph reopened from
-  // its recipe restores the size and journal it was exported with).
+  // its recipe restores the size and journal it was exported with): show
+  // them. A change the strip made itself leaves what was typed alone.
   const stored = `${s.width}|${s.height}|${s.dpi}|${s.unit}`;
   useEffect(() => {
-    resync(s);
+    if (s.width !== eff.width || s.height !== eff.height || s.dpi !== eff.dpi) resync(s);
     setJournal(readJournalChoice());
   }, [stored]); // eslint-disable-line react-hooks/exhaustive-deps
 
