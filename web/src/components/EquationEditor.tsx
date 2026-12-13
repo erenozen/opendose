@@ -245,12 +245,12 @@ export default function EquationEditor({ initial, onApply, onClose }: {
             </label>
           </div>
 
-          <div className="eq-field" onBlur={() => setLeftItems(true)}>
+          <div className="eq-field eq-params-field" onBlur={() => setLeftItems(true)}>
             <span className="eq-section-title" id={`${id}-params`}>Parameters</span>
             {params.length === 0 ? (
               <p className="hint-block">Parameters appear here as you write the equation.</p>
             ) : (
-              <table className="eq-table" aria-labelledby={`${id}-params`}>
+              <table className="eq-table eq-params" aria-labelledby={`${id}-params`}>
                 <thead>
                   <tr><th scope="col">Parameter</th><th scope="col">Initial value</th>
                     <th scope="col">Default constraint</th></tr>
@@ -263,7 +263,7 @@ export default function EquationEditor({ initial, onApply, onClose }: {
                     return (
                       <tr key={p} className={bad ? "eq-row-bad" : ""}>
                         <th scope="row">{p}</th>
-                        <td>
+                        <td data-label="Initial value">
                           <div className="eq-cells">
                             <input className="eq-num" inputMode="decimal" value={r.value}
                               aria-label={r.kind === "value" ? `${p} initial value` : `${p} multiplier`}
@@ -285,7 +285,7 @@ export default function EquationEditor({ initial, onApply, onClose }: {
                             </select>
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Default constraint">
                           <div className="eq-cells">
                             <select aria-label={`${p} default constraint`} value={c.kind}
                               onChange={(e) => setConstraint(p, { kind: e.target.value as ConstraintKind })}>
