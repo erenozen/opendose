@@ -75,8 +75,9 @@ export function resolveSteps(st: Staging, steps: RecipeConfig["steps"]): AggStep
 }
 
 export function runPipeline(base: Staging, cfg: RecipeConfig,
-  extra: { wellColumn?: number; yTitle?: string } = {}): PipelineOutput {
-  const roled = applyPlateMap(withRoles(base, cfg.roles), extra.wellColumn ?? -1, cfg.plateMap);
+  extra: { wellColumn?: number; wells?: Staged["wells"]; yTitle?: string } = {}): PipelineOutput {
+  const roled = applyPlateMap(withRoles(base, cfg.roles), extra.wells?.column ?? extra.wellColumn ?? -1,
+    cfg.plateMap, extra.wells ?? {});
   const records = applyPattern(roled, cfg.pattern);
   const steps = cfg.aggregate ? resolveSteps(records, cfg.steps) : [];
   const aggregated = aggregate(records, steps);

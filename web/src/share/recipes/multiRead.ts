@@ -25,7 +25,9 @@
 // or an XY table (X = the time or wavelength in each read's label); a
 // plate map (the plate assay's editor) groups wells into conditions with
 // the wells as replicates.
-import { shortConc, type PlateMap, type WellInfo } from "../../sheets/assays/plate/model.ts";
+import { parseWell, shortConc, type PlateMap, type WellInfo } from "../../sheets/assays/plate/model.ts";
+import { wellId } from "./incucyte.ts";
+import { concGroup } from "./kineticTable.ts";
 import { findPlateGrid, ROW_LABELS, type PlateGrid } from "./plate.ts";
 import type { Recipe, RecipeParams, Staged } from "./presets.ts";
 import { makeStaging, type Staging } from "./staging.ts";
@@ -113,21 +115,63 @@ export function wellGroup(w: WellInfo | undefined): string {
   }
 }
 
+/** How a recipe's well column meets a plate map (Staged.wells). */
+export interface PlateMapUse {
+  /** Data-set names: the compound and its concentration (wellGroup), or
+   *  the concentration alone (concGroup, for the kinetic rates module). */
+  names?: "compound" | "conc";
+  /** The wells are the replicates: with a map, the well column becomes
+   *  the subject (other subject columns are kept as metadata) and the
+   *  records are put in plate and well order (A1, A2 … B1 …), so a well
+   *  list and a grid of the same plate give the same table. */
+  asSubject?: boolean;
+  /** Column naming each record's plate (well lists of several plates),
+   *  or -1. With more than one plate the subject is plate and well. */
+  plate?: number;
+}
+
 /** Records grouped by a plate map: each well's group column becomes what
- *  the map says the well holds; wells the map leaves empty are dropped.
- *  An empty map changes nothing. */
-export function applyPlateMap(st: Staging, wellCol: number, map: PlateMap | null | undefined): Staging {
+ *  the map says the well holds (a "Plate map group" column is added when
+ *  there is no group column); wells the map leaves empty are dropped.
+ *  Well names are read as A1 or A01. An empty map changes nothing. */
+export function applyPlateMap(st: Staging, wellCol: number, map: PlateMap | null | undefined,
+  use: PlateMapUse = {}): Staging {
   if (!map || !Object.keys(map).length || wellCol < 0) return st;
-  const g = st.columns.findIndex((c) => c.role === "group");
-  if (g < 0) return st;
-  const rows = st.rows.flatMap((r) => {
-    const label = wellGroup(map[(r[wellCol] ?? "").toUpperCase()]);
+  const name = use.names === "conc" ? concGroup : wellGroup;
+  let columns = st.columns.map((c) => ({ ...c }));
+  let g = columns.findIndex((c) => c.role === "group");
+  const added = g < 0;
+  if (added) {
+    columns.push({ name: "Plate map group", role: "group", numeric: false });
+    g = columns.length - 1;
+  }
+  const plateCol = use.plate ?? -1;
+  const plates = plateCol >= 0 ? [...new Set(st.rows.map((r) => r[plateCol] ?? ""))] : [];
+  const perPlate = !!use.asSubject && plates.length > 1;
+  const keyOf = (r: string[]) => wellId(r[wellCol] ?? "") ?? (r[wellCol] ?? "").toUpperCase();
+  let rows = st.rows.flatMap((r) => {
+    const label = name(map[keyOf(r)]);
     if (!label) return [];
-    const out = [...r];
+    const out = added ? [...r, ""] : [...r];
     out[g] = label;
+    if (perPlate) out.push(`${r[plateCol]} ${keyOf(r)}`);
     return [out];
   });
-  return { columns: st.columns.map((c, i) => (i === g ? { ...c, numeric: false } : c)), rows };
+  columns = columns.map((c, i) => (i === g ? { ...c, numeric: false } : c));
+  if (use.asSubject) {
+    columns = columns.map((c, i) => (i !== g && c.role === "subject" ? { ...c, role: "meta" as const } : c));
+    if (perPlate) columns.push({ name: "Plate and well", role: "subject", numeric: false });
+    else columns[wellCol] = { ...columns[wellCol], role: "subject" };
+    const pos = (r: string[]) => {
+      const w = parseWell(keyOf(r));
+      return w ? w[0] * 100 + w[1] : 1e6;
+    };
+    const plateIx = new Map(plates.map((p, i) => [p, i]));
+    rows = rows.map((r, i) => ({ r, i })).sort((a, b) =>
+      ((plateIx.get(a.r[plateCol]) ?? 0) - (plateIx.get(b.r[plateCol]) ?? 0))
+      || (pos(a.r) - pos(b.r)) || (a.i - b.i)).map((x) => x.r);
+  }
+  return { columns, rows };
 }
 
 const numText = (v: number) => String(Number(v.toPrecision(12)));

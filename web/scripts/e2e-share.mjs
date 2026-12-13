@@ -733,6 +733,104 @@ await priv.getByRole("button", { name: "Close" }).last().click();
     await val("C2, row 2") === "6" && await val("X, row 2") === "2", await val("C2, row 2"));
 }
 
+// --- P-113 kinetic plate-reader tables. The plan's acceptance test: a
+// Gen5 kinetic export of 96 wells × 60 reads (constructed from the Gen5
+// layout, e2e-fixtures/plate-exports/make_fixtures.py) becomes an XY table
+// grouped by the plate map, and the kinetic module's rates equal the
+// reference rates numpy computes from the same numbers (reference.json;
+// the unit suite shows the imported table equals the data typed by hand).
+{
+  const PX = join(here, "..", "e2e-fixtures", "plate-exports");
+  const ref = JSON.parse(readFileSync(join(PX, "reference.json"), "utf8"));
+  const sig = (v) => (Math.abs(v) < 1e-3 ? v.toExponential(3) : String(Number(v.toPrecision(4))));
+  await page.getByRole("button", { name: "Import…" }).click();
+  await page.getByRole("tab", { name: "Recipes" }).click();
+  const d = page.getByRole("dialog", { name: "Import with a recipe" });
+  await d.waitFor({ timeout: 10000 });
+  await d.getByLabel("Export file to import").setInputFiles(join(PX, "gen5-kinetic-96x60.txt"));
+  await d.locator(".recipe-option.checked", { hasText: "Recognise the file" }).waitFor();
+  expect("P-113: the Gen5 kinetic export is recognised as a kinetic table",
+    await d.locator(".recipe-option", { hasText: "Plate reader, kinetic table" }).locator(".recipe-detected").count() === 1);
+  const said = await d.innerText();
+  expect("P-113: 96 wells × 60 reads; temperature and the 24 OVRFLW readings named in the report",
+    said.includes("96 wells × 60 reads (0 to 29.5 min); Read 1:405.")
+    && said.includes("Temperature (T° Read 1:405) is not imported.")
+    && said.includes("24 readings marked “OVRFLW” (overflow) in 8 wells (A2, B2, C2, D2, E2, F2 …) read as missing."),
+    said.slice(0, 600));
+  await d.getByLabel("With a plate map, name samples by").selectOption("conc");
+  await d.getByRole("tab", { name: "Columns" }).click();
+  await d.getByRole("checkbox", { name: /Group the wells with a plate map/ }).check();
+  // column 1 blank; columns 2–12 the substrate, 1600 µM halving, rows A–H replicates
+  await d.getByRole("button", { name: "Select column 1", exact: true }).click();
+  await d.getByRole("button", { name: "Blank (medium)", exact: true }).click();
+  await d.getByRole("button", { name: "Select column 2", exact: true }).click();
+  await d.getByRole("button", { name: "Select column 12", exact: true }).click({ modifiers: ["Shift"] });
+  await d.getByLabel("Compound name").fill("pNPP");
+  await d.getByLabel("Top concentration").fill("1600");
+  await d.getByLabel("Dilution factor").fill("2");
+  await d.getByRole("button", { name: "Assign series to selection" }).click();
+  await d.getByRole("tab", { name: "Table" }).click();
+  expect("P-113: an XY table", await d.getByRole("radio", { name: /^XY/ }).isChecked());
+  const counts = await d.getByRole("list", { name: "Values per dataset" }).innerText();
+  expect("P-113: the plate map's 12 data sets, 8 wells × 60 reads each (OVRFLW reads empty)",
+    counts.includes("Blank n = 480") && counts.includes("1600 n = 456") && counts.includes("1.5625 n = 480"), counts);
+  await d.getByLabel("Table name").fill("Gen5 kinetic plate");
+  await d.getByRole("button", { name: "Create table" }).click();
+  await page.getByRole("treeitem", { name: "Gen5 kinetic plate", exact: true }).first().waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "Analyze", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Assay: Kinetic plate reads/ }).click();
+  const ok = await page.waitForFunction(() => /Initial rate by sample/.test(
+    document.querySelector('.pane-results[data-live="true"]')?.textContent ?? ""), null, { timeout: 120000 })
+    .then(() => true, () => false);
+  const rows = ok ? await page.locator(".pane-results h4", { hasText: "Initial rate by sample" })
+    .locator("xpath=following::table[1]").locator("tbody tr").allInnerTexts() : [];
+  const flat = rows.map((r) => r.replace(/\s+/g, " ").trim());
+  expect("P-113: the blank (Blank, 8 wells) is the no-enzyme drift", flat[0] === "Blank (blank) 8", flat[0]);
+  const want = ref.samples.map((s) => `${s.substrate} 8 ${sig(s.velocity_mean)} ${sig(s.velocity_sd)}`);
+  expect("P-113: every sample's mean rate and SD equal numpy's steepest 5-read slopes minus the blank",
+    JSON.stringify(flat.slice(1)) === JSON.stringify(want), `${flat.slice(1).join(" | ")} vs ${want.join(" | ")}`);
+}
+
+// --- P-114 well lists through the recipes: a BMG MARS table view (Well
+// Row, Well Col, Content) is a long table whose wells a plate map groups;
+// grouped by the same map it gives the table the grid of the same plate
+// gives (the unit suite compares every value; here the counts and A3).
+{
+  const PX = join(here, "..", "e2e-fixtures", "plate-exports");
+  const ref = JSON.parse(readFileSync(join(PX, "reference.json"), "utf8")).endpoint;
+  const viaMap = async (file, name) => {
+    await page.getByRole("button", { name: "Import…" }).click();
+    await page.getByRole("tab", { name: "Recipes" }).click();
+    const d = page.getByRole("dialog", { name: "Import with a recipe" });
+    await d.waitFor({ timeout: 10000 });
+    await d.getByLabel("Export file to import").setInputFiles(join(PX, file));
+    await d.locator(".recipe-option.checked", { hasText: "Recognise the file" }).waitFor();
+    const detected = await d.locator(".recipe-option", { has: page.locator(".recipe-detected") }).innerText();
+    const said = await d.innerText();
+    await d.getByRole("tab", { name: "Columns" }).click();
+    await d.getByRole("checkbox", { name: /Group the wells with a plate map/ }).check();
+    await d.getByLabel("Plate layout template").selectOption({ label: "Concentrations across columns, compounds in rows" });
+    await d.getByRole("button", { name: "Apply template" }).click();
+    await d.getByRole("tab", { name: "Table" }).click();
+    const counts = await d.getByRole("list", { name: "Values per dataset" }).innerText();
+    await d.getByLabel("Table name").fill(name);
+    await d.getByRole("button", { name: "Create table" }).click();
+    await page.getByRole("treeitem", { name, exact: true }).first().waitFor({ timeout: 10000 });
+    const a3 = await page.getByLabel("Drug A 10, row 1", { exact: true }).first().inputValue();
+    return { detected, said, counts, a3 };
+  };
+  const mars = await viaMap("mars-table-view.csv", "MARS plate");
+  const grid = await viaMap("plate-grid.txt", "Grid plate");
+  expect("P-114: the MARS table view is read as a long table with its wells recognised",
+    mars.detected.includes("Long (tidy) table") && mars.said.includes("Wells read from “Well Row” and “Well Col”: 96 wells"),
+    mars.detected);
+  expect("P-114: grouped by the same plate map, the well list and the grid give the same data sets and counts",
+    mars.counts === grid.counts && mars.counts.includes("Blank n = 8") && mars.counts.includes("Drug A 10 n = 3"),
+    `${mars.counts} vs ${grid.counts}`);
+  expect("P-114: A3 (Drug A at 10) is the same reading from both", mars.a3 === String(ref.A3) && grid.a3 === mars.a3,
+    `${mars.a3} ${grid.a3}`);
+}
+
 // --- P-76 import provenance. The plan's acceptance test: a plate-reader
 // file imported through a recipe, one cell edited; History shows the file
 // name, its SHA-256 (node's, of the same bytes), the recipe and "1 cell

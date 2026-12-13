@@ -47,7 +47,7 @@ export interface PlainSpec {
 export type SavedSpec = RecipeSpec | PlainSpec;
 
 const RECIPE_IDS: RecipeId[] = ["flowjo", "cellprofiler", "qupath", "plate", "qpcr", "tidy",
-  "incucyte", "labchart", "multiread", "images"];
+  "incucyte", "labchart", "multiread", "images", "kinetic"];
 
 // ------------------------------------------------------------ from / to a dialog
 

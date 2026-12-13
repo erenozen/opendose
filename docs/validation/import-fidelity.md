@@ -165,3 +165,181 @@ SHA-256 History shows for `web/e2e-fixtures/plate-reader.csv`
 (743dcd3c…a6ffea) equals `sha256sum` of the file; scipy `f_oneway` on
 `web/e2e-fixtures/blind-4groups.json` gives F = 7.809057, P = 0.00121029
 (3 and 20 df), the ANOVA before blinding and while blind.
+
+## Kinetic plate-reader tables (P-113), 2026-11-24
+
+- Recipe "Plate reader, kinetic table" (`share/recipes/kineticTable.ts`):
+  one row per read time, one column per well, to an XY table (X = the
+  read time in minutes, seconds or hours), one data set per well, or the
+  plate map's conditions with the wells as replicate subcolumns; with
+  "Concentration only" the samples are named by their concentration, which
+  the kinetic rates module reads as the substrate.
+- Layouts read, each from a published source (the fixtures are
+  constructed from them, not captured; `web/e2e-fixtures/plate-exports/
+  make_fixtures.py` writes them):
+  - Gen5 (BioTek / Agilent) well data table: "Kinetic read", A1, A2 …,
+    times "0:00:30 s" (Gen5 / Gen5 Secure User's Guide PN 5321001 rev D,
+    "Report Examples, Well Data Table", p.342). Gen5's text file export of
+    a kinetic read: "Time", "T° <read>" (temperature), A1 … H12, times
+    h:mm:ss with hours past 24, tab separated (File Export, p.358 to 361);
+    the header cells as in the public Gen5 sample exports of Benchling's
+    allotropy test data (agilent_gen5/testdata at commit 5bcc4c9, not
+    vendor-published), three of which were read during development:
+    96 wells × 13 reads, 24 wells × 311 reads, and a file of 3 kinetic
+    tables of 96 wells × 577 reads (the second and third offered under
+    "Kinetic table").
+  - SoftMax Pro "Kinetic Data Exported in Column Format": "Time",
+    "Temperature", A1 …, times h:mm:ss (SoftMax Pro 7.2 User Guide
+    5305581 A, appendix C).
+- Not read, for want of published cell text: Tecan Spark, i-control and
+  Magellan kinetic lists (the SparkControl IFU 30245640 v2.4 p.54 to 55,
+  i-control IFU 30018668 p.88 to 90 and Magellan IFU 30143531 p.66 to 67
+  name the orientation options, not the row and column headers; Magellan's
+  printed "Table (well data in rows)" has no well names), and BMG MARS
+  kinetic table views (PHERAstar MARS manual 0470F0027A p.34 shows column
+  headers such as "1 - 12 / 18 min 33 s" without saying how they read).
+  Gen5's own "Max V" / "Mean V" results matrix is not read: it sits below
+  the table, and no Gen5-computed value was available to compare with.
+- Reported, never dropped silently: temperature columns ("Temperature
+  (T° Read 1:405) is not imported."); text in a reading cell, counted per
+  mark with its wells and read as missing (Gen5's OVRFLW, MISSED, ?????,
+  Tecan's OVER: Gen5 User's Guide p.317 to 318, Tecan Knowledge Portal
+  401817-019); times that do not read as a time ("5:30" is minutes or
+  hours, so it is refused); wells named twice; columns that are not wells;
+  further kinetic tables in the file.
+- Unit (`share/__tests__/kineticTable.test.ts`): the Gen5 fixture (96 wells
+  × 60 reads, four decimals, 24 OVRFLW readings in column 2) reads as 96
+  data sets of 60 reads with the OVRFLW cells empty; grouped by the plate map (column 1
+  blank, columns 2 to 12 substrate 1600 µM halving to 1.5625 µM, rows A to
+  H replicates) it equals the same file split by hand into an XY table, and
+  the kinetic module's engine payloads of the two are identical; the
+  report-layout and SoftMax Pro fixtures; time formats; edge cases.
+- e2e-share (the acceptance test): the Gen5 fixture through the recipe,
+  the plate map drawn in the dialog, an XY table of 12 data sets (n = 480
+  per data set, 456 for 1600 µM, whose late reads overflowed); the kinetic
+  rates module's mean rate and SD per sample equal `reference.json`, which
+  numpy computes from the same numbers independently of the engine (per
+  well the steepest least-squares slope over 5 consecutive reads, the mean
+  no-enzyme slope over every read subtracted; a near tie of opposite
+  slopes is refused, so the reference never rests on rounding): every
+  sample's mean and SD at display precision, e.g. 1600 µM 0.1465, 100 µM
+  0.05756 and 1.5625 µM 0.002764 A405 per minute (8 wells each). The
+  engine's own kinetic_rates on the same numbers agrees with numpy to
+  1e-12 for all 11 samples.
+
+## Well-list plate exports (P-114), 2026-11-24
+
+- A well list is one row per well: the well in one column (Well, Well ID,
+  Well Position, Position; written A1 or A01) or in a row and a column
+  column (BMG MARS Well Row, Well Col), the reading beside it, optionally a
+  plate column (Plate, Plate ID, Barcode …) and a repeat column. The tidy
+  recipe recognises it (`share/recipes/wellList.ts`), takes the reading
+  column (Signal, Result, Value, Raw Data …, else the first numeric column)
+  and offers the plate map on the Columns step: the map sets the groups,
+  the wells become the replicates, and with several plates the subject is
+  plate and well, so the same well on two plates is never paired. The
+  plate wizard reads the same list back into plate grids, plate by plate
+  (and repeat by repeat), so a well list gives the plate table a grid
+  export gives.
+- Layouts read: BMG MARS table view (PHERAstar Software Manual part III,
+  MARS Data Analysis, 0470F0027A, section 3.5 "Table View", p.33 to 34:
+  Well Row, Well Col, Content, Group, one column per data node; CSV export
+  section 3.20.3) and any sheet with a Well column (LIMS lists, Gen5's
+  statistics table with its Well column, Gen5 User's Guide p.321). Not
+  read, for want of a published layout: EnVision well lists (no public
+  export specification; EnVision's plate-format CSV is a grid, which the
+  plate rule already reads) and Magellan's "Table (well data in rows)",
+  which carries no well names (Magellan IFU 30143531 p.66 to 67).
+- Reported, never dropped silently: wells listed twice on one plate (the
+  first reading kept), text readings (read as missing, counted per mark),
+  each repeat read as its own plate, the column the readings came from.
+- Unit (`share/__tests__/wellList.test.ts`): one endpoint plate written as
+  a labelled grid, a MARS table view and a two-plate LIMS list
+  (`make_fixtures.py`). Grouped by one plate map, the MARS list and the
+  grid give tables with identical values; the LIMS list gives plate 1's
+  values then plate 2's in every group; the wizard reads identical plates
+  from the grid and the MARS list and sends identical QC payloads.
+- e2e-assays (the acceptance test): the plate wizard's QC row for the grid
+  and for the MARS list is identical, Z′ 0.804 as numpy computes it
+  (0.80384); the two-plate list gives plate 1 the same row and plate 2
+  Z′ 0.824 (numpy 0.82378). e2e-share: through the recipes with one
+  template, the MARS list and the grid give the same data sets and counts
+  and the same A3 reading (0.1256).
+
+## Plate layouts by paste, file and project (P-115), 2026-11-24
+
+- The plate map editor (plate wizard and the recipe dialog's plate map)
+  takes a layout three ways besides drawing it (`sheets/assays/plate/
+  layoutText.ts`, `LayoutFiles.tsx`): "Paste a layout…" reads a grid of
+  labels (8 × 12 or 16 × 24, row letters and column numbers optional:
+  Blank, Vehicle or DMSO, Positive or Kill, or a compound and its
+  concentration such as "Drug A 10" or "DrugA_0.1uM") or a well list
+  (Well, then Role, Compound or Condition, Concentration, Replicate);
+  "Open a layout file…" reads the same, OpenDose's own layout CSV, or a
+  Tecan D300e report; "Export layout" writes the map as a CSV well list
+  (Well, Role, Compound, Concentration (unit), Replicate), which reads back
+  to the identical map.
+- Tecan D300e: the report's "Tabular" sheet saved as CSV (D300e
+  Dispensing Software User Guide, appendix A "Reports", p.86 to 88: Plate
+  ID, Plate, Dispensed Well as A01, …, Well Contents, Single Fluid
+  Concentration, Units). The dispensed well is where the fluid is; the
+  first plate is read; wells with several fluids ("2 Fluids") are left out
+  and named, since a plate map holds one compound per well; controls are
+  marked by hand (the report names fluids, not roles). Not read: Echo
+  transfer lists (the vendor's report header is not public, and a transfer
+  gives volumes, not concentrations, without the source concentrations).
+- Said, never guessed: labels in two units are refused ("Convert them to
+  one unit first"); a unit that differs from the map's is named; a grid
+  that is not 8 × 12 or 16 × 24 is read from A1 and said; a 384-well layout
+  is refused on a 96-well plate; wells listed twice keep the first.
+  "Compound 1" reads as compound "Compound" at 1: the editor's note and the
+  read summary show it, and the well list keeps such names apart.
+- In the project: the editor's template list adds the plate maps the open
+  project already holds (each plate QC sheet's map, each plate's own map,
+  the plate map saved with an import recipe), so a layout travels with the
+  project file and its share links. A separate layout library inside the
+  project file was not added: it would be a data-model change this
+  feature was not approved for; layouts saved by name stay in the browser.
+- Unit (`plate/__tests__/layoutText.test.ts`): the example plate's layout
+  pasted as a labelled and as a bare label grid gives the map cell for
+  cell; export and re-import give the identical map and the identical file
+  (replicates, control scopes and a compound name with a comma and quotes
+  included); lists, labels, the D300e report (fixture with the guide's
+  first rows, 9.99000999 µM in A01) and the refusals.
+- e2e-assays (the acceptance test): a 96-well label grid pasted in the
+  plate wizard; every well's map entry matches its label; "Export layout"
+  downloads plate-layout-96-wells.csv; the map cleared and the file
+  opened: the identical map. The plate QC sheet's own map is listed as a
+  layout "in this project".
+
+## One plate map per plate (P-116), 2026-11-24
+
+- The plate wizard's map step, for a table of several plates, offers "A
+  different map for each plate": plate tabs, each plate's map starting as
+  a copy of plate 1's, "Copy plate 1's map here", and turning it off puts
+  plate 1's map back on every plate (with Undo). QC, the dose-response
+  tables (pooled, combined or one per plate) and the methods text use each
+  plate's own map; the methods name the plates that have one.
+- Data model (approved for P-116): the plate QC options gain `plateMaps`,
+  maps of their own for plates 2, 3 … keyed by plate number; plate 1's map
+  stays in `wells`, which every plate without its own map uses. A file
+  saved before has no `plateMaps` and opens unchanged: one map for every
+  plate, as before. The project schema leaves analysis options open, so it
+  is unchanged (`project-schema.mjs --check`); `docs/project-file-format.md`
+  names the field.
+- Unit (`plate/__tests__/perPlate.test.ts`): a project saved by the
+  serializer of the commit before the change
+  (`e2e-fixtures/plate-exports/plate-qc-before-p116.opendose.json`, written
+  by `make_pre_p116_project.mts`) loads with the same options and sends the
+  same map for both plates; identical maps on every plate give payloads
+  identical to the one-map run (today's pooled result); two plates with
+  swapped compound positions send, plate by plate, exactly the payload of
+  that plate run alone; ill-formed per-plate maps are dropped or emptied;
+  a missing control is named by plate; save and load keep the maps.
+- e2e-assays (the acceptance test): `two-plates-swapped.txt` (plate 2 with
+  Drug A in rows E to H) read in the wizard, plate 1's layout pasted,
+  per-plate maps turned on, plate 2's layout pasted on its tab; Z′ 0.804
+  and 0.824 per plate as numpy computes them; on each plate's linked
+  table, each drug's mean % of vehicle control at 10 µM equals numpy's
+  from the wells that plate's map names (plate 1: Drug A 7.1257, Drug B
+  12.7080; plate 2: Drug A 5.2713, Drug B 12.3900).

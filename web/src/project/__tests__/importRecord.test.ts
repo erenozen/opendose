@@ -45,7 +45,7 @@ function addFamily(p: Project, table: DataTableModel, name: string) {
 function plateImport(text: string) {
   const staged = recipeById("plate").stage(parseSource(text));
   const cfg = initialConfig(staged);
-  const out = runPipeline(staged.staging, cfg, { wellColumn: staged.wells?.column, yTitle: staged.yTitle });
+  const out = runPipeline(staged.staging, cfg, { wells: staged.wells, yTitle: staged.yTitle });
   return { table: out.result!.table, spec: specFromConfig(staged, cfg) };
 }
 

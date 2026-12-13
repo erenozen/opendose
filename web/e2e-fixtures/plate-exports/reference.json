@@ -1,0 +1,100 @@
+{
+ "blank_rate": 0.0005813920533481536,
+ "samples": [
+  {
+   "substrate": 1600.0,
+   "n_wells": 8,
+   "velocity_mean": 0.1465061079466518,
+   "velocity_sd": 0.000786452250843688
+  },
+  {
+   "substrate": 800.0,
+   "n_wells": 8,
+   "velocity_mean": 0.13385860794665183,
+   "velocity_sd": 0.0007970660485268909
+  },
+  {
+   "substrate": 400.0,
+   "n_wells": 8,
+   "velocity_mean": 0.11446610794665185,
+   "velocity_sd": 0.0008755692026170399
+  },
+  {
+   "substrate": 200.0,
+   "n_wells": 8,
+   "velocity_mean": 0.08481110794665184,
+   "velocity_sd": 0.001248264509514824
+  },
+  {
+   "substrate": 100.0,
+   "n_wells": 8,
+   "velocity_mean": 0.057563607946651836,
+   "velocity_sd": 0.00090305829585597
+  },
+  {
+   "substrate": 50.0,
+   "n_wells": 8,
+   "velocity_mean": 0.03443110794665184,
+   "velocity_sd": 0.0007738539913963126
+  },
+  {
+   "substrate": 25.0,
+   "n_wells": 8,
+   "velocity_mean": 0.018476107946651846,
+   "velocity_sd": 0.0010509553476990062
+  },
+  {
+   "substrate": 12.5,
+   "n_wells": 8,
+   "velocity_mean": 0.00936110794665184,
+   "velocity_sd": 0.000982267784262516
+  },
+  {
+   "substrate": 6.25,
+   "n_wells": 8,
+   "velocity_mean": 0.00535360794665184,
+   "velocity_sd": 0.001188792905189363
+  },
+  {
+   "substrate": 3.125,
+   "n_wells": 8,
+   "velocity_mean": 0.003308955959988882,
+   "velocity_sd": 0.0011835532189604081
+  },
+  {
+   "substrate": 1.5625,
+   "n_wells": 8,
+   "velocity_mean": 0.00276395595998888,
+   "velocity_sd": 0.0006760004005072381
+  }
+ ],
+ "overflow_cells": 24,
+ "overflow_wells": [
+  "A2",
+  "B2",
+  "C2",
+  "D2",
+  "E2",
+  "F2",
+  "G2",
+  "H2"
+ ],
+ "endpoint": {
+  "z_prime_plate1": 0.8038441300057622,
+  "z_prime_plate2": 0.8237815226742835,
+  "A3": 0.1256,
+  "H11": 1.1957
+ },
+ "swapped": {
+  "z_prime_plate1": 0.8038441300057622,
+  "z_prime_plate2": 0.8237815226742835,
+  "plate1": {
+   "Drug A": 7.125682349883024,
+   "Drug B": 12.707954250064983
+  },
+  "plate2": {
+   "Drug A": 5.271338063260801,
+   "Drug B": 12.38995800014237
+  }
+ }
+}
