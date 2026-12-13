@@ -315,8 +315,8 @@ const plate: Recipe = {
 const qpcr: Recipe = {
   id: "qpcr",
   label: "qPCR Cq / Ct export",
-  description: "Rows of Well, Sample, Target and Cq (Bio-Rad CFX, QuantStudio, LightCycler …). "
-    + "Technical replicate wells are averaged per sample and target.",
+  description: "Rows of Well, Sample, Target and Cq (Bio-Rad CFX, QuantStudio, LightCycler …), "
+    + "or an RDML 1.1 to 1.3 file. Technical replicate wells are averaged per sample and target.",
   detect: (m) => (findCqHeader(m)?.complete ? 0.95 : 0),
   stage: (m) => {
     const h = findCqHeader(m);

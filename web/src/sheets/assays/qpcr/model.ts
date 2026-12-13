@@ -15,6 +15,7 @@ import {
 } from "../kit/columns.ts";
 import { aliasPatterns, resolveCqHeaders, type CqRole } from "./headers.ts";
 import { referenceCandidates, referenceCheckPayload } from "./refs.ts";
+import type { RdmlCqRows } from "../../../share/recipes/rdml.ts";
 
 export type QRole = "sample" | "group" | "target" | "cq" | "well" | "pair" | "quantity";
 
@@ -331,4 +332,16 @@ export function tableFromStaging(headers: string[], rows: string[][], groupFromN
     { name: "Well", varType: "categorical", values: rows.map((r) => get(r, "well")) },
     { name: "Pair", varType: "categorical", values: rows.map((r) => get(r, "pair")) },
   ]);
+}
+
+/** An RDML run (share/recipes/rdml.ts rdmlCqRows) in the module's
+ *  layout: the columns a Cq text export gives, read the same way, and a
+ *  Quantity column when the run holds a standard series. */
+export function tableFromRdml(t: RdmlCqRows, groupFromName: boolean): DataTableModel {
+  const base = tableFromStaging(t.headers.slice(0, 5), t.rows.map((r) => r.slice(0, 5)), groupFromName);
+  if (!t.quantities) return base;
+  return {
+    ...base,
+    datasets: [...base.datasets, { name: "Quantity", varType: "continuous", rows: t.rows.map((r) => [r[5]]) }],
+  };
 }

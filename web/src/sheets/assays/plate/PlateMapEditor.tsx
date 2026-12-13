@@ -14,6 +14,8 @@ import {
 } from "./model";
 import { allTemplates, deleteTemplate, projectTemplates, saveTemplate } from "./templates";
 import LayoutFiles from "./LayoutFiles";
+import { alignedKinds, alignmentNote } from "./alignment";
+import { SRC } from "../../../guide/sources";
 import "./plate.css";
 import { announce, Button, notify } from "../../../components/ui";
 import { useProject } from "../../../app/context";
@@ -62,6 +64,7 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
 
   const compounds = useMemo(() => compoundsOf(wells), [wells]);
   const counts = useMemo(() => roleCounts(wells), [wells]);
+  const aligned = useMemo(() => alignmentNote(alignedKinds(wells, format)), [wells, format]);
   const concRange = useMemo(() => {
     const out = new Map<string, [number, number]>();
     for (const w of Object.values(wells)) {
@@ -322,6 +325,13 @@ export default function PlateMapEditor({ format, wells, unit, values, onChange }
           </span>
         ))}
       </div>
+
+      {aligned && (
+        <p className="field-note plate-alignment">
+          {aligned}{" "}Sources: <a href={SRC.malo2006.url} target="_blank" rel="noreferrer">Malo et al. 2006</a>;
+          {" "}<a href={SRC.lundholt2003.url} target="_blank" rel="noreferrer">Lundholt et al. 2003</a>.
+        </p>
+      )}
 
       <div className="wizard-row plate-save">
         <label className="field">

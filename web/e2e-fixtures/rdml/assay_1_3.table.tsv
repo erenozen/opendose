@@ -1,0 +1,27 @@
+Well	Sample	Group	Target	Cq	Quantity
+A1 (Plate 1)	Ctrl 1	Control	GAPDH	18.12	
+A2 (Plate 1)	Ctrl 1	Control	GAPDH	18.20	
+A3 (Plate 1)	Ctrl 1	Control	IL6	27.31	
+A4 (Plate 1)	Ctrl 1	Control	IL6	27.44	
+A5 (Plate 1)	Ctrl 2	Control	GAPDH	17.95	
+A6 (Plate 1)	Ctrl 2	Control	GAPDH	18.01	
+A7 (Plate 1)	Ctrl 2	Control	IL6	27.02	
+A8 (Plate 1)	Ctrl 2	Control	IL6	Undetermined	
+B1 (Plate 1)	LPS 1	LPS	GAPDH	18.33	
+B2 (Plate 1)	LPS 1	LPS	GAPDH	18.29	
+B3 (Plate 1)	LPS 1	LPS	IL6	23.80	
+B5 (Plate 1)	Std 1		GAPDH	15.10	1
+B5 (Plate 1)	Std 1		IL6	19.92	100000
+B6 (Plate 1)	Std 2		GAPDH	18.45	0.1
+B6 (Plate 1)	Std 2		IL6	23.30	10000
+B7 (Plate 1)	Std 3		GAPDH	21.80	0.01
+B7 (Plate 1)	Std 3		IL6	26.71	1000
+C1 (Plate 1)	Water	NTC	GAPDH	Undetermined	
+C2 (Plate 1)	Water	NTC	IL6	38.40	
+C3 (Plate 1)	RT minus	No RT	GAPDH	36.90	
+C5 (Plate 1)	KO 1		GAPDH	18.40	
+A1 (Plate 2)	LPS 2	LPS	GAPDH	18.05	
+A2 (Plate 2)	LPS 2	LPS	GAPDH	18.11	
+B1 (Plate 2)	LPS 2	LPS	IL6	23.95	
+B2 (Plate 2)	LPS 2	LPS	IL6	24.02	
+P24 (Plate 2)	KO 1		GAPDH	18.52	

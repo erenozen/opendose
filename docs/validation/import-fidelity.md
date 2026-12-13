@@ -362,3 +362,73 @@ from vehicle (column 2) and kill (column 12): 0.804 (plate 1), 0.824
 Tecan Spark and BMG MARS kinetic layouts, EnVision and Magellan well lists
 and Echo transfer files are not read yet (no public sample files to build
 fixtures from); they are listed as follow-ups.
+
+## RDML qPCR runs (P-117), 2026-12-13
+
+- What is read: RDML 1.1, 1.2 and 1.3 (rdml.org; Lefever et al. 2009,
+  Nucleic Acids Res 37:2065; `RDML_v1_3_REC.xsd`), as a .rdml or .rdm zip
+  holding `rdml_data.xml`, or the bare XML. One row per data element (a
+  well and a target): Well (react id and pcrFormat, rows first, A1 …;
+  the position number for rotors), Sample, Group, Target, Cq, and a
+  Quantity column when the run holds a standard series. Reader:
+  `web/src/share/recipes/rdml.ts` (fflate and DOMParser, in the browser).
+- Rules: Cq −1 ("not available" in the schema) reads as Undetermined; a
+  data element without a Cq stays blank; a data element with `<excl>`
+  (any text but "false") is left out, counted, and its reasons quoted;
+  sample types per target (1.3): unkn and std read, ntc and nrt read with
+  the group NTC / No RT (the qPCR module checks them as controls), nac,
+  ntp, pos and opt wells left out and counted by type, a std sample
+  without a quantity left out; a std quantity for the target (else for all
+  targets) fills Quantity, a dilution (unit dil, 10 = 1:10) as its
+  inverse; the group comes from a sample annotation named Group,
+  Condition, Treatment or Biological set, else from the sample name as for
+  a text export. Several runs: the run is named after the well, and the
+  note says the Cq values are used as stored (no inter-run calibration).
+- Refused, with the version or the element named and a next step:
+  versions other than 1.1 to 1.3 (RDML-Tools converts them to 1.3), XML
+  that is not well formed or not RDML, an archive without
+  `rdml_data.xml`, a run without pcrFormat, a react id that is not a
+  position number, a react naming an undeclared sample, data naming an
+  undeclared target, an unknown sample type, a file with curves but no Cq,
+  a digital PCR file (partitions only).
+- Fixtures (`web/e2e-fixtures/rdml/`): `example_1_1.rdml`,
+  `example_1_2.rdml`, `example_1_3.rdml`, the RDML consortium's example run
+  (rdml.org files/rdml/, MIT licence; one 96-well run, 5 targets, 90
+  reactions, 9 marked excluded) in the three versions; `assay_1_3.rdml`,
+  built by `reference.py` and valid against `RDML_v1_3_REC.xsd`
+  (rdmlpython's schema validation): two plates (96 and 384 wells), a
+  multiplex well, standards with per-target quantities in copies and as a
+  dilution, NTC, minus-RT, positive-control and no-target-present samples,
+  a per-target sample type, a group annotation, Cq −1, a reaction without a
+  Cq and an exclusion with a reason.
+- Independent parser: rdmlpython 1.7.2 (RDML consortium). `reference.py`
+  writes each run's text export (`Run.export_table("amp")`: Well, Sample,
+  Sample Type, Target, Target Type, Dye, Cq) with the exclusion and the
+  quantity read by rdmlpython (`<name>.export.tsv`), and the qPCR rows the
+  rules above make from them (`<name>.table.tsv`).
+- Unit (`share/__tests__/rdml.test.ts`): every reaction of the four
+  fixtures equals rdmlpython's export (well, sample, sample type, target,
+  Cq, exclusion, quantity); the qPCR rows equal `<name>.table.tsv`; the
+  acceptance test: for each version of the rdml.org example, the qPCR
+  table made from the RDML file equals the table the wizard makes from the
+  same run's text export (rdmlpython's, the excluded reactions taken out)
+  pasted into it (81 rows; 8 NTC wells checked as controls); the two-plate
+  fixture's controls, groups and standard curves (GAPDH quantities 1, 0.1,
+  0.01; IL6 100000, 10000, 1000 copies); every refusal above.
+- e2e-assays: `example_1_3.rdml` opened in the qPCR wizard reads "RDML
+  1.3, 1 run: 81 reactions read. 9 reactions marked excluded in the file
+  are left out."; the table's row 1 is gDNA, Exon 1, 23.2, A1 and row 81
+  SJ-NB-6, SJ-NB (the group from the sample name), GPR15, 25, H10, as in
+  `example_1_3.table.tsv`. e2e-share: the
+  same file chosen in the Import dialog opens the recipe dialog with the
+  qPCR recipe detected; the grouped table's gDNA / Exon 1 cell is 22.975,
+  the mean of A1, A2, B1 and B2 (23.2, 23.1, 22.9, 22.7).
+
+Independent check of P-117 (2026-12-13, by the lead): Python's standard
+library only (zipfile, ElementTree; not rdmlpython or the agent's
+reference script) on `web/e2e-fixtures/rdml/example_1_3.rdml`: RDML
+version 1.3, 81 data elements with a Cq read, 9 marked excluded; sample
+gDNA, target Exon 1: Cq 23.2, 23.1, 22.9, 22.7, mean 22.975, as the wizard
+and the recipe table show. Follow-ups: Apply to new data and Run on many
+files do not read RDML yet (they stop with a message); a lone .rdml
+dropped on the page is not routed to the recipe dialog.

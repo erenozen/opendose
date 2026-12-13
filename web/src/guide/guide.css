@@ -222,3 +222,13 @@ h3 .learn-more { margin-left: var(--space-8); text-transform: none; letter-spaci
 .dose-plan-ci { color: var(--ink); font-size: var(--text-body); }
 .dose-plan-sim h4 { margin-top: var(--space-8); }
 .dose-plan .plan-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-8); }
+
+/* Plan an experiment: the randomised plate layout (PlatePlan.tsx, P-125). */
+.plate-plan { display: flex; flex-direction: column; gap: var(--space-8); }
+.plate-plan-plates { display: flex; flex-direction: column; gap: var(--space-12); }
+.plate-plan-plate { overflow-x: auto; }
+.plate-plan-grid { width: auto; font-variant-numeric: tabular-nums; }
+.plate-plan-grid caption { text-align: left; font-size: var(--text-label); font-weight: var(--weight-semibold); color: var(--ink); padding-bottom: var(--space-4); }
+.plate-plan-grid th, .plate-plan-grid td { text-align: center; padding: var(--space-2) var(--space-4); }
+.plate-plan-grid td { color: var(--ink); min-width: 1.5em; }
+.plate-plan-grid th[scope="row"] { color: var(--muted); font-size: var(--text-caption); }

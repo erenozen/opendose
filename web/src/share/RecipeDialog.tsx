@@ -28,6 +28,7 @@ import {
   type RecipeParams, type Staged,
 } from "./recipes/presets";
 import { readTableFiles } from "./recipes/readFiles";
+import { isRdmlFile, RDML_ACCEPT, rdmlCqRows, rdmlMatrix, readRdml } from "./recipes/rdml";
 import { configFromSpec, specFromConfig } from "./recipes/saved";
 import { recipeMatrix, runRecipe, sameValues } from "./recipes/reimport";
 import { sha256Hex } from "../lib/sha256";
@@ -85,6 +86,8 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
   const [sheets, setSheets] = useState<(XlsxSheet & { format: WorkbookFormat })[] | null>(null);
   const [sheetIx, setSheetIx] = useState(0);
   const [multi, setMulti] = useState<MultiSource | null>(null);
+  // An RDML run, read into the rows of a Cq export (recipes/rdml.ts).
+  const [rdml, setRdml] = useState<{ matrix: string[][]; notes: string[] } | null>(null);
   // The files read, with their SHA-256, for the new table's import
   // record (P-76); a paste is hashed when the table is made.
   const [fileInfo, setFileInfo] = useState<ImportSource[]>([]);
@@ -106,10 +109,11 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
   const matrix = useMemo<string[][]>(() => {
     if (given) return [];
     if (srcKind === "file" && multi) return multi.stack.matrix;
+    if (srcKind === "file" && rdml) return rdml.matrix;
     if (srcKind === "file" && sheet) return sheetCells(sheet, keepFiltered, skipHidden).map((r) => r.map((c) => c.trim()));
     const text = srcKind === "paste" ? pasted : fileText;
     return text.trim() ? parseSource(text) : [];
-  }, [given, srcKind, multi, sheet, keepFiltered, skipHidden, pasted, fileText]);
+  }, [given, srcKind, multi, rdml, sheet, keepFiltered, skipHidden, pasted, fileText]);
 
   const isMulti = srcKind === "file" && !!multi;
   const detected = useMemo(() => (matrix.length
@@ -155,6 +159,7 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
     setSheetIx(0);
     setFileText("");
     setMulti(null);
+    setRdml(null);
     setFileInfo([]);
     if (!f) return;
     const refused = unreadableSheet(f.name);
@@ -173,6 +178,13 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
       } catch (e) {
         setError(`Could not read the workbook: ${e instanceof Error ? e.message : String(e)}`);
       } finally { setBusy(false); }
+    } else if (isRdmlFile(f.name, bytes)) {
+      try {
+        const read = readRdml(bytes);
+        setRdml({ matrix: rdmlMatrix(read), notes: rdmlCqRows(read).notes });
+      } catch (e) {
+        setError(`Could not read “${f.name}”: ${String(e instanceof Error ? e.message : e).replace(/\.$/, "")}.`);
+      }
     } else {
       setFileText(textOf(bytes));
     }
@@ -184,6 +196,7 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
     setError("");
     setSheets(null);
     setFileText("");
+    setRdml(null);
     setBusy(true);
     try {
       setFileInfo(await Promise.all(list.map(async (f) => {
@@ -316,7 +329,7 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
           <fieldset className="field-radios">
             <legend>Read from</legend>
             <label><input type="radio" name="rcp-src" checked={srcKind === "file"}
-              onChange={() => setSrcKind("file")} /> A file (CSV, TSV, text, .xlsx, .xls or .ods), several files or a .zip</label>
+              onChange={() => setSrcKind("file")} /> A file (CSV, TSV, text, .xlsx, .xls, .ods or .rdml), several files or a .zip</label>
             <label><input type="radio" name="rcp-src" checked={srcKind === "paste"}
               onChange={() => setSrcKind("paste")} /> Pasted text</label>
           </fieldset>
@@ -326,7 +339,7 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
                 <span>File (or several)</span>
                 <FileButton size="sm" multiple inputLabel="Export file to import" busy={busy}
                   busyLabel="Reading…"
-                  accept={`.csv,.tsv,.txt,.tab,.dat,${WORKBOOK_ACCEPT},.zip,text/csv,text/plain,application/zip`}
+                  accept={`.csv,.tsv,.txt,.tab,.dat,${WORKBOOK_ACCEPT},${RDML_ACCEPT},.xml,.zip,text/csv,text/plain,application/zip`}
                   onFiles={(files) => { void pickFiles(files); }}>
                   {matrix.length ? "Choose other files…" : "Choose files…"}
                 </FileButton>
@@ -350,6 +363,7 @@ export default function RecipeDialog({ initialText, initialFiles, savedId, stage
           <WorkbookReport sheets={sheet ? [sheet] : []} keepFiltered={keepFiltered} skipHidden={skipHidden}
             onKeepFiltered={setKeepFiltered} onSkipHidden={setSkipHidden} />
           <div className="status-slot" role="status" aria-label="Files stacked">
+          {srcKind === "file" && rdml && <p className="field-note">{rdml.notes.join(" ")}</p>}
           {isMulti && multi && (
             <p className="field-note">
               {multi.stack.files} files stacked into one table of {multi.stack.matrix.length - 1} rows,

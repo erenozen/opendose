@@ -1,0 +1,91 @@
+Experiment	Run	Well	Sample	Sample Type	Target	Target Type	Dye	Cq	Excluded	Quantity
+Experiment_1	Run_1	A1	gDNA	unkn	Exon 1	toi	SYBRGreen I	23.2		
+Experiment_1	Run_1	A2	gDNA	unkn	Exon 1	toi	SYBRGreen I	23.1		
+Experiment_1	Run_1	A3	gDNA	unkn	Exon 2	toi	SYBRGreen I	22.7		
+Experiment_1	Run_1	A4	gDNA	unkn	Exon 2	toi	SYBRGreen I	22.9		
+Experiment_1	Run_1	A5	gDNA	unkn	Exon 3	toi	SYBRGreen I	22.9		
+Experiment_1	Run_1	A6	gDNA	unkn	Exon 3	toi	SYBRGreen I	22.3		
+Experiment_1	Run_1	A7	gDNA	unkn	ZNF80	ref	SYBRGreen I	21.8		
+Experiment_1	Run_1	A8	gDNA	unkn	ZNF80	ref	SYBRGreen I	21.9		
+Experiment_1	Run_1	A9	gDNA	unkn	GPR15	ref	SYBRGreen I	21.9		
+Experiment_1	Run_1	A10	gDNA	unkn	GPR15	ref	SYBRGreen I	21.6		
+Experiment_1	Run_1	A11	NTC	ntc	Exon 1	toi	SYBRGreen I	40		
+Experiment_1	Run_1	A12	NTC	ntc	Exon 1	toi	SYBRGreen I	40		
+Experiment_1	Run_1	B1	gDNA	unkn	Exon 1	toi	SYBRGreen I	22.9		
+Experiment_1	Run_1	B2	gDNA	unkn	Exon 1	toi	SYBRGreen I	22.7		
+Experiment_1	Run_1	B3	gDNA	unkn	Exon 2	toi	SYBRGreen I	22.5		
+Experiment_1	Run_1	B4	gDNA	unkn	Exon 2	toi	SYBRGreen I	22.4		
+Experiment_1	Run_1	B5	gDNA	unkn	Exon 3	toi	SYBRGreen I	22.9		
+Experiment_1	Run_1	B6	gDNA	unkn	Exon 3	toi	SYBRGreen I	21.9	TRUE	
+Experiment_1	Run_1	B7	gDNA	unkn	ZNF80	ref	SYBRGreen I	21.3		
+Experiment_1	Run_1	B8	gDNA	unkn	ZNF80	ref	SYBRGreen I	21.6		
+Experiment_1	Run_1	B9	gDNA	unkn	GPR15	ref	SYBRGreen I	21.9		
+Experiment_1	Run_1	B10	gDNA	unkn	GPR15	ref	SYBRGreen I	21.8		
+Experiment_1	Run_1	B11	NTC	ntc	Exon 2	toi	SYBRGreen I	40		
+Experiment_1	Run_1	B12	NTC	ntc	Exon 2	toi	SYBRGreen I	40		
+Experiment_1	Run_1	C1	1	unkn	Exon 1	toi	SYBRGreen I	23.4		
+Experiment_1	Run_1	C2	1	unkn	Exon 1	toi	SYBRGreen I	23.2		
+Experiment_1	Run_1	C3	1	unkn	Exon 2	toi	SYBRGreen I	23.2		
+Experiment_1	Run_1	C4	1	unkn	Exon 2	toi	SYBRGreen I	23.1		
+Experiment_1	Run_1	C5	1	unkn	Exon 3	toi	SYBRGreen I	24.2		
+Experiment_1	Run_1	C6	1	unkn	Exon 3	toi	SYBRGreen I	24.3		
+Experiment_1	Run_1	C7	1	unkn	ZNF80	ref	SYBRGreen I	22.5		
+Experiment_1	Run_1	C8	1	unkn	ZNF80	ref	SYBRGreen I	22.1		
+Experiment_1	Run_1	C9	1	unkn	GPR15	ref	SYBRGreen I	22.3		
+Experiment_1	Run_1	C10	1	unkn	GPR15	ref	SYBRGreen I	22.1		
+Experiment_1	Run_1	C11	NTC	ntc	Exon 3	toi	SYBRGreen I	40		
+Experiment_1	Run_1	C12	NTC	ntc	Exon 3	toi	SYBRGreen I	40		
+Experiment_1	Run_1	D1	1	unkn	Exon 1	toi	SYBRGreen I	24.2	TRUE	
+Experiment_1	Run_1	D2	1	unkn	Exon 1	toi	SYBRGreen I	23.6		
+Experiment_1	Run_1	D3	1	unkn	Exon 2	toi	SYBRGreen I	22.8		
+Experiment_1	Run_1	D4	1	unkn	Exon 2	toi	SYBRGreen I	23.1		
+Experiment_1	Run_1	D5	1	unkn	Exon 3	toi	SYBRGreen I	23.7		
+Experiment_1	Run_1	D6	1	unkn	Exon 3	toi	SYBRGreen I	24		
+Experiment_1	Run_1	D7	1	unkn	ZNF80	ref	SYBRGreen I	22.1		
+Experiment_1	Run_1	D8	1	unkn	ZNF80	ref	SYBRGreen I	21.4	TRUE	
+Experiment_1	Run_1	D9	1	unkn	GPR15	ref	SYBRGreen I	22.1		
+Experiment_1	Run_1	D10	1	unkn	GPR15	ref	SYBRGreen I	22.2		
+Experiment_1	Run_1	D11	NTC	ntc	ZNF80	ref	SYBRGreen I	36.4	TRUE	
+Experiment_1	Run_1	D12	NTC	ntc	ZNF80	ref	SYBRGreen I	34.3	TRUE	
+Experiment_1	Run_1	E1	2	unkn	Exon 1	toi	SYBRGreen I	25		
+Experiment_1	Run_1	E2	2	unkn	Exon 1	toi	SYBRGreen I	25.3		
+Experiment_1	Run_1	E3	2	unkn	Exon 2	toi	SYBRGreen I	24		
+Experiment_1	Run_1	E4	2	unkn	Exon 2	toi	SYBRGreen I	23.9		
+Experiment_1	Run_1	E5	2	unkn	Exon 3	toi	SYBRGreen I	23.8		
+Experiment_1	Run_1	E6	2	unkn	Exon 3	toi	SYBRGreen I	24.2		
+Experiment_1	Run_1	E7	2	unkn	ZNF80	ref	SYBRGreen I	22.1		
+Experiment_1	Run_1	E8	2	unkn	ZNF80	ref	SYBRGreen I	21.9		
+Experiment_1	Run_1	E9	2	unkn	GPR15	ref	SYBRGreen I	21.4	TRUE	
+Experiment_1	Run_1	E10	2	unkn	GPR15	ref	SYBRGreen I	22.3		
+Experiment_1	Run_1	E11	NTC	ntc	GPR15	ref	SYBRGreen I	40		
+Experiment_1	Run_1	E12	NTC	ntc	GPR15	ref	SYBRGreen I	40		
+Experiment_1	Run_1	F1	2	unkn	Exon 1	toi	SYBRGreen I	24.5	TRUE	
+Experiment_1	Run_1	F2	2	unkn	Exon 1	toi	SYBRGreen I	25.5		
+Experiment_1	Run_1	F3	2	unkn	Exon 2	toi	SYBRGreen I	24.2		
+Experiment_1	Run_1	F4	2	unkn	Exon 2	toi	SYBRGreen I	24.3		
+Experiment_1	Run_1	F5	2	unkn	Exon 3	toi	SYBRGreen I	24.4		
+Experiment_1	Run_1	F6	2	unkn	Exon 3	toi	SYBRGreen I	24.1		
+Experiment_1	Run_1	F7	2	unkn	ZNF80	ref	SYBRGreen I	22.3		
+Experiment_1	Run_1	F8	2	unkn	ZNF80	ref	SYBRGreen I	22.1		
+Experiment_1	Run_1	F9	2	unkn	GPR15	ref	SYBRGreen I	22.3		
+Experiment_1	Run_1	F10	2	unkn	GPR15	ref	SYBRGreen I	22.7		
+Experiment_1	Run_1	G1	SJ-NB-6	unkn	Exon 1	toi	SYBRGreen I	27.8		
+Experiment_1	Run_1	G2	SJ-NB-6	unkn	Exon 1	toi	SYBRGreen I	28.2		
+Experiment_1	Run_1	G3	SJ-NB-6	unkn	Exon 2	toi	SYBRGreen I	27.6		
+Experiment_1	Run_1	G4	SJ-NB-6	unkn	Exon 2	toi	SYBRGreen I	28	TRUE	
+Experiment_1	Run_1	G5	SJ-NB-6	unkn	Exon 3	toi	SYBRGreen I	27.8		
+Experiment_1	Run_1	G6	SJ-NB-6	unkn	Exon 3	toi	SYBRGreen I	27.9		
+Experiment_1	Run_1	G7	SJ-NB-6	unkn	ZNF80	ref	SYBRGreen I	25.6		
+Experiment_1	Run_1	G8	SJ-NB-6	unkn	ZNF80	ref	SYBRGreen I	25.9		
+Experiment_1	Run_1	G9	SJ-NB-6	unkn	GPR15	ref	SYBRGreen I	25.8		
+Experiment_1	Run_1	G10	SJ-NB-6	unkn	GPR15	ref	SYBRGreen I	25.5		
+Experiment_1	Run_1	H1	SJ-NB-6	unkn	Exon 1	toi	SYBRGreen I	28.3		
+Experiment_1	Run_1	H2	SJ-NB-6	unkn	Exon 1	toi	SYBRGreen I	28.1		
+Experiment_1	Run_1	H3	SJ-NB-6	unkn	Exon 2	toi	SYBRGreen I	27.5		
+Experiment_1	Run_1	H4	SJ-NB-6	unkn	Exon 2	toi	SYBRGreen I	27.4		
+Experiment_1	Run_1	H5	SJ-NB-6	unkn	Exon 3	toi	SYBRGreen I	28		
+Experiment_1	Run_1	H6	SJ-NB-6	unkn	Exon 3	toi	SYBRGreen I	27.9		
+Experiment_1	Run_1	H7	SJ-NB-6	unkn	ZNF80	ref	SYBRGreen I	25.1	TRUE	
+Experiment_1	Run_1	H8	SJ-NB-6	unkn	ZNF80	ref	SYBRGreen I	25.8		
+Experiment_1	Run_1	H9	SJ-NB-6	unkn	GPR15	ref	SYBRGreen I	25.2		
+Experiment_1	Run_1	H10	SJ-NB-6	unkn	GPR15	ref	SYBRGreen I	25		

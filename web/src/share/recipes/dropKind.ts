@@ -4,6 +4,9 @@
 /** Files read as tables. */
 export const TABLE_FILE = /\.(csv|tsv|txt|tab|dat)$/i;
 export const ZIP_FILE = /\.zip$/i;
+/** RDML qPCR runs (recipes/rdml.ts reads them). */
+export const RDML_FILE = /\.(rdml|rdm)$/i;
+export const RDML_ACCEPT = ".rdml,.rdm";
 
 /** Whether these files are tables to stack (several table files, or a
  *  zip): what a drop on the page and the Import dialog hand to the recipe

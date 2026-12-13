@@ -148,6 +148,23 @@ export const SRC = {
   // between-block variation and raise power.
   festing2014: { label: "Festing 2014, Randomized block experimental designs can increase the power and reproducibility of laboratory animal experiments, ILAR J 55:472",
     url: "https://doi.org/10.1093/ilar/ilu045" },
+  // P-125, checked on Crossref 2026-12-13. Row, column and edge
+  // (positional) effects on plates: controls and samples should not be
+  // confined to plate regions.
+  malo2006: { label: "Malo et al. 2006, Statistical practice in high-throughput screening data analysis, Nat Biotechnol 24:167",
+    url: "https://doi.org/10.1038/nbt1186" },
+  // Evaporation and temperature gradients make outer wells read differently.
+  lundholt2003: { label: "Lundholt et al. 2003, A simple technique for reducing edge effect in cell-based assays, J Biomol Screen 8:566",
+    url: "https://doi.org/10.1177/1087057103256465" },
+  // Restricted randomisation: redraw layouts that put a treatment in a
+  // systematic pattern.
+  bailey1987: { label: "Bailey 1987, Restricted randomization: a practical example, J Am Stat Assoc 82:712",
+    url: "https://doi.org/10.1080/01621459.1987.10478487" },
+  // A biological group processed entirely in one batch (day, plate, run)
+  // is confounded with it: the batch effect cannot be separated from the
+  // group effect, and no analysis repairs it.
+  leek2010: { label: "Leek et al. 2010, Tackling the widespread and critical impact of batch effects in high-throughput data, Nat Rev Genet 11:733",
+    url: "https://doi.org/10.1038/nrg2825" },
   // Pseudoreplication: wells, cells or repeated reads counted as n.
   lazic2010: { label: "Lazic 2010, The problem of pseudoreplication in neuroscientific studies, BMC Neurosci 11:5",
     url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2817684/" },

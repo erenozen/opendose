@@ -7,6 +7,7 @@ import { readWorkbook } from "../../../lib/engine";
 import { textOf, unreadableSheet, workbookFormat } from "../../../lib/fileText";
 import type { DataTableModel } from "../../../project/types";
 import { parseSource } from "../../../share/recipes/presets";
+import { isRdmlFile, RDML_ACCEPT, rdmlCqRows, readRdml } from "../../../share/recipes/rdml";
 import CopyableMethods from "../../common/CopyableMethods";
 import { useWorkbookRows } from "../../common/useWorkbookRows";
 import WorkbookReport from "../../common/WorkbookReport";
@@ -25,7 +26,7 @@ import Wizard from "../kit/Wizard";
 import { findCqHeader, guessCqMapping, isUndeterminedCq, resolveCqHeaders, type CqRole } from "./headers";
 import {
   calibratorOf, dcqSettings, dcqTable, QPCR_ROLES, readQpcr, referenceGenes, runQpcr,
-  tableFromStaging, TEST_LABELS, type PostTest, type QpcrOptions, type QpcrResult, type QTest,
+  tableFromRdml, tableFromStaging, TEST_LABELS, type PostTest, type QpcrOptions, type QpcrResult, type QTest,
 } from "./model";
 import { Button, FileButton } from "../../../components/ui";
 
@@ -333,21 +334,30 @@ function CqImport({ onTable }: { onTable: (t: DataTableModel) => void }) {
     setMsg(`${rows.length} rows read; the headers do not say which column holds the ${list}: `
       + "check the columns below, then use them.");
   };
+  // An RDML run names its sample, target and Cq fields: no mapping step.
+  const takeRdml = (bytes: Uint8Array) => {
+    const rows = rdmlCqRows(readRdml(bytes));
+    usedMap.current = null;
+    setSrc(null); setMap(null);
+    onTable(tableFromRdml(rows, fromName));
+    setMsg(rows.notes.join(" "));
+  };
   // the first sheet of a workbook
   const workbook = useWorkbookRows((sheets, again) => take(sheets[0] ?? [], again));
   const ready = map && MAP_ROLES.every((r) => !r.required || map[r.key] >= 0);
   return (
     <>
       <p className="hint-block">
-        Paste or open an instrument export (Bio-Rad CFX, QuantStudio, LightCycler …) or type
-        the records into the table: one row per well with sample, group, target and Cq.
+        Paste or open an instrument export (Bio-Rad CFX, QuantStudio, LightCycler …) or an RDML
+        file, or type the records into the table: one row per well with sample, group, target and Cq.
         Common column names (Sample Name, Well Name, Target Name, Gene, Detector, CT, Cq Mean …)
         are recognised; otherwise you choose the columns. Undetermined wells are kept as missing.
       </p>
       <div className="wizard-row">
         <div className="field">
-          <span>Cq export (.csv, .txt, .xlsx, .xls or .ods)</span>
-          <FileButton size="sm" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,text/csv,text/plain" inputLabel="Cq export file"
+          <span>Cq export (.csv, .txt, .xlsx, .xls, .ods or .rdml)</span>
+          <FileButton size="sm" accept={`.csv,.tsv,.txt,.xlsx,.xls,.ods,${RDML_ACCEPT},.xml,text/csv,text/plain`}
+            inputLabel="Cq export file"
             onFile={async (f) => {
               const refused = unreadableSheet(f.name);
               workbook.clear();
@@ -356,9 +366,10 @@ function CqImport({ onTable }: { onTable: (t: DataTableModel) => void }) {
                 const bytes = new Uint8Array(await f.arrayBuffer());
                 const fmt = workbookFormat(f.name);
                 if (fmt) workbook.read((await readWorkbook(bytes, fmt)).slice(0, 1), fmt);
+                else if (isRdmlFile(f.name, bytes)) takeRdml(bytes);
                 else take(parseSource(textOf(bytes)));
               } catch (err) {
-                setMsg(`Could not read the file: ${err instanceof Error ? err.message : String(err)}`);
+                setMsg(`Could not read “${f.name}”: ${String(err instanceof Error ? err.message : err).replace(/\.$/, "")}.`);
               }
             }}>
             Choose the Cq export file…</FileButton>

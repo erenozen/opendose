@@ -1,0 +1,82 @@
+Well	Sample	Group	Target	Cq	Quantity
+A1	gDNA		Exon 1	23.2	
+A2	gDNA		Exon 1	23.1	
+A3	gDNA		Exon 2	22.7	
+A4	gDNA		Exon 2	22.9	
+A5	gDNA		Exon 3	22.9	
+A6	gDNA		Exon 3	22.3	
+A7	gDNA		ZNF80	21.8	
+A8	gDNA		ZNF80	21.9	
+A9	gDNA		GPR15	21.9	
+A10	gDNA		GPR15	21.6	
+A11	NTC	NTC	Exon 1	40	
+A12	NTC	NTC	Exon 1	40	
+B1	gDNA		Exon 1	22.9	
+B2	gDNA		Exon 1	22.7	
+B3	gDNA		Exon 2	22.5	
+B4	gDNA		Exon 2	22.4	
+B5	gDNA		Exon 3	22.9	
+B7	gDNA		ZNF80	21.3	
+B8	gDNA		ZNF80	21.6	
+B9	gDNA		GPR15	21.9	
+B10	gDNA		GPR15	21.8	
+B11	NTC	NTC	Exon 2	40	
+B12	NTC	NTC	Exon 2	40	
+C1	1		Exon 1	23.4	
+C2	1		Exon 1	23.2	
+C3	1		Exon 2	23.2	
+C4	1		Exon 2	23.1	
+C5	1		Exon 3	24.2	
+C6	1		Exon 3	24.3	
+C7	1		ZNF80	22.5	
+C8	1		ZNF80	22.1	
+C9	1		GPR15	22.3	
+C10	1		GPR15	22.1	
+C11	NTC	NTC	Exon 3	40	
+C12	NTC	NTC	Exon 3	40	
+D2	1		Exon 1	23.6	
+D3	1		Exon 2	22.8	
+D4	1		Exon 2	23.1	
+D5	1		Exon 3	23.7	
+D6	1		Exon 3	24	
+D7	1		ZNF80	22.1	
+D9	1		GPR15	22.1	
+D10	1		GPR15	22.2	
+E1	2		Exon 1	25	
+E2	2		Exon 1	25.3	
+E3	2		Exon 2	24	
+E4	2		Exon 2	23.9	
+E5	2		Exon 3	23.8	
+E6	2		Exon 3	24.2	
+E7	2		ZNF80	22.1	
+E8	2		ZNF80	21.9	
+E10	2		GPR15	22.3	
+E11	NTC	NTC	GPR15	40	
+E12	NTC	NTC	GPR15	40	
+F2	2		Exon 1	25.5	
+F3	2		Exon 2	24.2	
+F4	2		Exon 2	24.3	
+F5	2		Exon 3	24.4	
+F6	2		Exon 3	24.1	
+F7	2		ZNF80	22.3	
+F8	2		ZNF80	22.1	
+F9	2		GPR15	22.3	
+F10	2		GPR15	22.7	
+G1	SJ-NB-6		Exon 1	27.8	
+G2	SJ-NB-6		Exon 1	28.2	
+G3	SJ-NB-6		Exon 2	27.6	
+G5	SJ-NB-6		Exon 3	27.8	
+G6	SJ-NB-6		Exon 3	27.9	
+G7	SJ-NB-6		ZNF80	25.6	
+G8	SJ-NB-6		ZNF80	25.9	
+G9	SJ-NB-6		GPR15	25.8	
+G10	SJ-NB-6		GPR15	25.5	
+H1	SJ-NB-6		Exon 1	28.3	
+H2	SJ-NB-6		Exon 1	28.1	
+H3	SJ-NB-6		Exon 2	27.5	
+H4	SJ-NB-6		Exon 2	27.4	
+H5	SJ-NB-6		Exon 3	28	
+H6	SJ-NB-6		Exon 3	27.9	
+H8	SJ-NB-6		ZNF80	25.8	
+H9	SJ-NB-6		GPR15	25.2	
+H10	SJ-NB-6		GPR15	25	

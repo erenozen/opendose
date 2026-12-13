@@ -638,6 +638,30 @@ await priv.getByRole("button", { name: "Close" }).last().click();
     && await val("Pressure (mmHg), row 3") === "99", `${await val("X, row 3")} ${await val("Pressure (mmHg), row 3")}`);
   expect("LabChart: X title Time (ms)", await page.getByLabel("X column title").inputValue() === "Time (ms)");
 
+  // (b2) P-117: an RDML run chosen in the Import dialog goes to the qPCR
+  // recipe. The rdml.org example (RDML 1.3): 90 reactions, 9 marked
+  // excluded; rdmlpython's export of the run gives gDNA / Exon 1 Cq 23.2,
+  // 23.1, 22.9 and 22.7 (A1, A2, B1, B2), so the grouped table's mean is
+  // 22.975 (e2e-fixtures/rdml/example_1_3.export.tsv).
+  {
+    await page.getByRole("button", { name: "Import…" }).click();
+    const imp = page.getByRole("dialog", { name: "Import data" });
+    await imp.waitFor({ timeout: 10000 });
+    await imp.locator('input[aria-label="File to import"]').setInputFiles(join(here, "..", "e2e-fixtures", "rdml", "example_1_3.rdml"));
+    d = page.getByRole("dialog", { name: "Import with a recipe" });
+    await d.waitFor({ timeout: 10000 });
+    await d.locator(".recipe-option.checked", { hasText: "Recognise the file" }).waitFor();
+    expect("P-117 RDML file recognised by the qPCR recipe",
+      await d.locator(".recipe-option", { hasText: "qPCR Cq / Ct export" }).locator(".recipe-detected").count() === 1);
+    expect("P-117 RDML notes: 81 reactions read, 9 excluded left out",
+      (await d.innerText()).includes("RDML 1.3, 1 run: 81 reactions read. 9 reactions marked excluded in the file are left out."));
+    await d.getByRole("button", { name: "Create table" }).click();
+    await page.getByRole("treeitem", { name: "qPCR Cq", exact: true }).first().waitFor({ timeout: 10000 });
+    expect("P-117 RDML recipe: gDNA, Exon 1 is the mean of A1, A2, B1 and B2 (22.975)",
+      await val("Row 1 title") === "Exon 1" && await val("gDNA, row 1") === "22.975",
+      `${await val("Row 1 title")} ${await val("gDNA, row 1").catch(() => "?")}`);
+  }
+
   // (c) multi-read plate run → grouped table, one row per read
   const block = (label, f) => [label, "\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12",
     ..."ABCDEFGH".split("").map((row, r) => [row, ...Array.from({ length: 12 }, (_, c) => f(r, c).toFixed(3))].join("\t")),
