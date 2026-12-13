@@ -18,7 +18,7 @@ import { emptyTable } from "../../project/table.ts";
 import type { Project } from "../../project/types.ts";
 import {
   fileRecipe, parseRecipe, pdfRecipe, pngRecipe, pngWithRecipe, recipeSheets, recipeText,
-  RECIPE_KEYWORD, svgRecipe, svgWithRecipe,
+  RECIPE_KEYWORD, svgRecipe, svgWithRecipe, themeToRestore,
 } from "../recipe.ts";
 import { DEFAULT_EXPORT } from "../settings.ts";
 
@@ -168,9 +168,10 @@ test("the recipe holds the graph's chain of tables and analyses, nothing else", 
 test("the recipe's project validates against the schema, with ajv and with the app's validator", () => {
   const ex = { ...DEFAULT_EXPORT, format: "png" as const, width: 336, dpi: 600 };
   const text = recipeText(family(), "g1", { export: ex, journal: { journal: "nature", column: "single" },
-    savedWith: { app: "0.4.0", engine: "abc" } });
+    theme: "dark", savedWith: { app: "0.4.0", engine: "abc" } });
   const payload = parseRecipe(text);
   assert.deepEqual(payload.journal, { journal: "nature", column: "single" });
+  assert.equal(payload.theme, "dark");
   const proj = payload.project as Record<string, any>;
   assert.equal(proj.opendose_project, 2);
   assert.equal(proj.selected, "g1");
@@ -179,8 +180,8 @@ test("the recipe's project validates against the schema, with ajv and with the a
   assert.deepEqual(errorsOf(proj), []);
   assert.equal(validate(proj), true);
   // the same text twice: a recipe is a function of the graph, nothing else
-  assert.equal(recipeText(family(), "g1", { export: ex, journal: null, savedWith: { app: "0.4.0" } }),
-    recipeText(family(), "g1", { export: ex, journal: null, savedWith: { app: "0.4.0" } }));
+  assert.equal(recipeText(family(), "g1", { export: ex, journal: null, theme: "light", savedWith: { app: "0.4.0" } }),
+    recipeText(family(), "g1", { export: ex, journal: null, theme: "light", savedWith: { app: "0.4.0" } }));
   // what the schema refuses, both validators refuse
   for (const edit of [(j: any) => { j.extra = 1; }, (j: any) => { j.sheets[0].kind = "notebook"; },
     (j: any) => { delete j.sheets; }]) {
@@ -197,4 +198,19 @@ test("parseRecipe: damaged, foreign and newer recipes say why", () => {
   assert.throws(() => parseRecipe('{"opendose_project":2}'), /not an OpenDose recipe/);
   assert.throws(() => parseRecipe('{"opendose_recipe":2,"project":{}}'), /newer version of OpenDose/);
   assert.equal(parseRecipe('{"opendose_recipe":1,"journal":{"journal":1},"project":{}}').journal, null);
+  // a recipe from before the theme was recorded, or with a theme it does not know
+  assert.equal(parseRecipe('{"opendose_recipe":1,"journal":null,"project":{}}').theme, null);
+  assert.equal(parseRecipe('{"opendose_recipe":1,"theme":"sepia","project":{}}').theme, null);
+});
+
+test("reopening: the theme the colours came from is restored, and only then", () => {
+  // print colours off: the file has the theme's colours, so its theme comes back
+  assert.equal(themeToRestore("dark", "light", false), "dark");
+  assert.equal(themeToRestore("light", "dark", false), "light");
+  // print colours on: a dark theme exports in light colours, as the light theme does
+  assert.equal(themeToRestore("dark", "light", true), null);
+  assert.equal(themeToRestore("light", "dark", true), null);
+  // the same theme, or a recipe that does not say
+  assert.equal(themeToRestore("dark", "dark", false), null);
+  assert.equal(themeToRestore(null, "light", false), null);
 });

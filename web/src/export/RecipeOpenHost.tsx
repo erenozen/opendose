@@ -3,7 +3,9 @@
 // as "Add from project…" adds them (project/merge.ts, the same dialog when
 // a setting differs), the graph is selected, and the export settings and
 // journal preset it was exported with are restored, so Download writes the
-// same file again. An image without a recipe gets a plain message.
+// same file again; so is the theme, when the file's colours came from it
+// (recipe.ts themeToRestore). An image without a recipe gets a plain
+// message.
 import { useEffect, useRef, useState } from "react";
 import { useProject } from "../app/context";
 import { ConflictsDialog } from "../components/AddFromProject";
@@ -13,7 +15,9 @@ import { newId } from "../project/ids";
 import { mergeProjects, type MergeResult } from "../project/merge";
 import { makeProject } from "../project/ops";
 import type { Project, ResultsSheet } from "../project/types";
+import { isDarkMode } from "../lib/palette";
 import { findJournal, writeJournalChoice } from "./journals";
+import { themeToRestore } from "./recipe";
 import { onOpenRecipeFile, readRecipeFile } from "./recipeOpen";
 import { useExportSettings } from "./useExportSettings";
 
@@ -24,7 +28,7 @@ const into = (p: Project) => (isExampleProject(p) ? makeProject(p.prefs, [], p.t
 interface Ask { file: string; plan: MergeResult; answer: (add: boolean) => void }
 
 export default function RecipeOpenHost() {
-  const { store, apply, select, results, undo } = useProject();
+  const { store, apply, select, results, undo, prefs, setPrefs } = useProject();
   const [, setExport] = useExportSettings();
   const [ask, setAsk] = useState<Ask | null>(null);
   const busy = useRef(Promise.resolve());
@@ -61,11 +65,17 @@ export default function RecipeOpenHost() {
     results.prime(r.project.sheets.filter((s): s is ResultsSheet => s.kind === "results" && added.has(s.id)));
     if (opened.export) setExport(opened.export);
     writeJournalChoice(findJournal(opened.journal) ? opened.journal : null);
+    const theme = themeToRestore(opened.theme, isDarkMode() ? "dark" : "light",
+      (opened.export ?? store.project.prefs.export)?.paper !== false);
+    if (theme) setPrefs({ ...prefs, theme });
+    // Undo takes the graph out and, if it came with one, the theme back
+    const undoAll = () => { undo(); if (theme) setPrefs(prefs); };
     const graphId = r.idMap.get(opened.graphId)!;
     select(graphId);
     const name = r.project.sheets.find((s) => s.id === graphId)?.name ?? "";
-    notify(`Opened the graph “${name}” from “${file.name}”, with its export settings.`, {
-      tone: "success", action: { label: "Undo", onAction: undo },
+    const also = theme ? ` and the ${theme} theme it was exported in` : "";
+    notify(`Opened the graph “${name}” from “${file.name}”, with its export settings${also}.`, {
+      tone: "success", action: { label: "Undo", onAction: undoAll },
     });
   };
   const openRef = useRef(openOne);

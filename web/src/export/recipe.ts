@@ -5,8 +5,9 @@
 // byte for byte, with one text chunk (PNG), one <metadata> element (SVG)
 // or one embedded file (PDF) added. Pure; the PDF writer is in pdf.ts.
 //
-// The payload is JSON: {"opendose_recipe": 1, "journal": ..., "project":
-// <an OpenDose project file holding only this graph's sheets>}. The
+// The payload is JSON: {"opendose_recipe": 1, "journal": ..., "theme":
+// "light" | "dark", "project": <an OpenDose project file holding only
+// this graph's sheets>}. The
 // project is checked against the published project-file schema before it
 // is opened (projectSchemaValidate.js) and then read like any project file.
 import { serializeProject } from "../project/persist.ts";
@@ -27,8 +28,23 @@ export interface RecipePayload {
   /** The journal preset picked when the file was exported (it sets the
    *  file's text), or null. */
   journal: JournalPick | null;
+  /** The app's theme when the file was exported (its colours follow it
+   *  unless print colours are on), or null in recipes from before. */
+  theme: RecipeTheme | null;
   /** A project file (persist.serializeProject) with the graph's sheets. */
   project: unknown;
+}
+
+export type RecipeTheme = "light" | "dark";
+
+/** The theme to switch to so a graph reopened from its recipe exports
+ *  the same file, or null when the theme it is in does: an export takes
+ *  the theme's colours unless print colours are on, which make a dark
+ *  theme export in light colours (export/figure.ts wantsPaper). */
+export function themeToRestore(recorded: RecipeTheme | null, current: RecipeTheme,
+  paper: boolean): RecipeTheme | null {
+  if (!recorded || recorded === current) return null;
+  return paper ? null : recorded;
 }
 
 /** The sheets a graph needs to be drawn again: the graph, the table it
@@ -75,6 +91,7 @@ export function recipeSheets(p: Project, graphId: string): Sheet[] {
 export function recipeText(p: Project, graphId: string, opts: {
   export: NonNullable<Project["prefs"]["export"]>;
   journal: JournalPick | null;
+  theme: RecipeTheme;
   savedWith: unknown;
 }): string {
   const mini: Project = {
@@ -89,7 +106,7 @@ export function recipeText(p: Project, graphId: string, opts: {
   // Keys sorted: a graph reopened from its recipe (its sheets read back
   // through persist.ts, which orders keys its own way) writes the same text.
   return JSON.stringify(sortKeys({ opendose_recipe: RECIPE_VERSION, journal: opts.journal,
-    project: JSON.parse(project) }));
+    theme: opts.theme, project: JSON.parse(project) }));
 }
 
 function sortKeys(v: unknown): unknown {
@@ -113,7 +130,8 @@ export function parseRecipe(text: string): RecipePayload {
   const j = r.journal as Record<string, unknown> | null | undefined;
   const journal = j && typeof j === "object" && typeof j.journal === "string" && typeof j.column === "string"
     ? { journal: j.journal, column: j.column } : null;
-  return { opendose_recipe: RECIPE_VERSION, journal, project: r.project };
+  const theme = r.theme === "light" || r.theme === "dark" ? r.theme : null;
+  return { opendose_recipe: RECIPE_VERSION, journal, theme, project: r.project };
 }
 
 // ---- PNG: one iTXt chunk (PNG spec 11.3.4.5), uncompressed UTF-8, before IEND

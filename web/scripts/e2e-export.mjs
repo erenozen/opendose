@@ -1700,6 +1700,72 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
     /^Could not reopen a graph from “damaged\.png”: its recipe does not match the OpenDose project format \(\/sheets\/0/.test(refused), refused);
   await rp.close();
 
+  // The dark theme with "Print colours in dark theme" off: the file has
+  // dark colours. The recipe records the theme, so the graph reopened in a
+  // light-theme browser switches to the dark theme and re-exports the same
+  // bytes (before, it reopened light and wrote another file).
+  const themed = async (theme) => {
+    const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
+    await ctx.addInitScript((t) => localStorage.setItem("opendose-theme", t), theme);
+    const tp = await ctx.newPage();
+    tp.on("pageerror", (e) => errors.push(`pageerror (recipe ${theme} page): ${e.message}`));
+    await tp.goto(url, { waitUntil: "domcontentloaded" });
+    await tp.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+    await tp.waitForSelector(".plot-card .plot.js-plotly-plot", { timeout: 30000 });
+    const panel = tp.locator(".plot-card .export-panel");
+    const png = async () => {
+      await panel.getByLabel("Export format").selectOption("png");
+      const [d] = await Promise.all([tp.waitForEvent("download", { timeout: 90000 }),
+        panel.getByRole("button", { name: "Download" }).click()]);
+      return { name: d.suggestedFilename(), buf: readFileSync(await d.path()) };
+    };
+    const opts = async (fn) => {
+      await panel.getByRole("button", { name: "Options" }).click();
+      await fn(tp.getByRole("dialog", { name: "Export options" }));
+      await tp.keyboard.press("Escape");
+    };
+    return { ctx, tp, panel, png, opts };
+  };
+  const dark = await themed("dark");
+  await dark.opts(async (pop) => {
+    await pop.getByLabel("Print colours in dark theme").uncheck();
+    await pop.getByLabel("Embed the figure recipe").check();
+  });
+  const darkPng = await dark.png();
+  const darkRecipe = JSON.parse(pngText(darkPng.buf));
+  expect("P-112 dark theme: the recipe records the theme and print colours off",
+    darkRecipe.theme === "dark" && darkRecipe.project.prefs.export.paper === false,
+    `${darkRecipe.theme} ${darkRecipe.project.prefs.export.paper}`);
+  await dark.ctx.close();
+  const light = await themed("light");
+  const lightPng = await light.png();
+  const rc = chunksOf(darkPng.buf).find((x) => x.type === "iTXt" && x.data.toString("latin1", 0, 16) === "opendose-recipe\0");
+  const darkPlain = rc ? Buffer.concat([darkPng.buf.subarray(0, rc.start), darkPng.buf.subarray(rc.end)]) : darkPng.buf;
+  expect("P-112 dark theme: without its recipe the dark file is not the light theme's file (its colours follow the theme)",
+    !!rc && !darkPlain.equals(lightPng.buf), `${darkPlain.length} vs ${lightPng.buf.length} bytes`);
+  const traces2 = await light.tp.evaluate(() => document.querySelector(".plot-card .plot.js-plotly-plot").data.length);
+  await light.tp.evaluate(({ name, b64 }) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], name, { type: "image/png" }));
+    document.body.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, { name: darkPng.name, b64: darkPng.buf.toString("base64") });
+  const t2 = light.tp.locator(".toast .toast-message", { hasText: /Opened the graph/ }).last();
+  await t2.waitFor({ timeout: 60000 }).catch(() => {});
+  const said = await t2.innerText().catch(() => "");
+  expect("P-112 dark theme: reopened in a light-theme browser, the dark theme it was exported in comes back, said in the toast",
+    said.endsWith("with its export settings and the dark theme it was exported in.")
+      && await light.tp.evaluate(() => document.documentElement.dataset.theme) === "dark", said);
+  await light.tp.waitForFunction((n) => document.querySelector(".plot-card .plot.js-plotly-plot")?.data?.length === n,
+    traces2, { timeout: 120000 });
+  await light.tp.waitForTimeout(1500);
+  // the recipe box is unticked at every page load (this is a new page)
+  await light.opts(async (pop) => { await pop.getByLabel("Embed the figure recipe").check(); });
+  const again2 = await light.png();
+  expect("P-112 dark theme acceptance: the reopened graph re-exports the identical PNG, recipe included",
+    again2.buf.equals(darkPng.buf), `${again2.buf.length} vs ${darkPng.buf.length} bytes`);
+  await light.ctx.close();
 }
 
 // --- P-128: the .eln file and Copy for ELN. File › Download ELN file
