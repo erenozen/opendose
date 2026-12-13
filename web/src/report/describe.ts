@@ -255,6 +255,16 @@ export function describeResult(result: unknown): TestInfo {
       info.statisticWithDf = true;
       info.nUnit = "values";
       return withMc(info, r.multiple_comparisons);
+    case "nway_anova": {
+      // factorial ANOVA of a long table (P-130, sheets/multivariable/nway.ts)
+      const k = Array.isArray(r.factor_names) ? r.factor_names.length : 0;
+      info.test = `${k}-way factorial ANOVA (${String(r.design ?? "")}; sum-to-zero coding, Type III sums of squares)`;
+      info.sided = "two-sided";
+      info.exactP = true;
+      info.statisticWithDf = true;
+      info.nUnit = "values";
+      return withMc(info, Array.isArray(r.comparisons) ? r.comparisons[0] : null);
+    }
     case "multiple_row_tests": {
       const t = String(r.test ?? "");
       info.test = `multiple ${t === "welch" ? "Welch t tests" : t === "paired" ? "paired t tests"

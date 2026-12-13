@@ -392,6 +392,18 @@ function factorialSentences(r: R, f: Fmt, prefs: Pick<ReportPrefs, "smd" | "vari
   return [head, post].filter(Boolean) as string[];
 }
 
+/** A factorial ANOVA of a long table (P-130) in the sources shape of the
+ *  two- and three-way results: {term: {F, df, p, df_error}} with each
+ *  term's partial η²; its comparisons are per factor, written on the sheet. */
+function nwayAsSources(r: R): R {
+  const terms: R[] = Array.isArray(r.anova) ? r.anova : [];
+  const dfe = r.residual?.df;
+  return { ...r, multiple_comparisons: null,
+    sources: Object.fromEntries(terms.map((t) => [String(t.term), { F: t.F, df: t.df, p: t.p, df_error: dfe }])),
+    effect_size: Object.fromEntries(terms.filter((t) => num(t.partial_eta_squared))
+      .map((t) => [String(t.term), { partial_eta_squared: t.partial_eta_squared }])) };
+}
+
 // ------------------------------------------------------- other analyses
 
 function multiTSentences(r: R, f: Fmt, prefs: Pick<ReportPrefs, "smd" | "variance">): string[] {
@@ -701,6 +713,8 @@ export function resultSentences(result: unknown, ctx: SentenceContext = {}): str
       case "rm_two_way_mixed": return factorialSentences(r, f, prefs, "two-way repeated-measures ANOVA, mixed design");
       case "rm_two_way_both": return factorialSentences(r, f, prefs, "two-way repeated-measures ANOVA");
       case "three_way_anova": return factorialSentences(r, f, prefs, "three-way ANOVA");
+      case "nway_anova": return factorialSentences(nwayAsSources(r), f, prefs,
+        `${(r.factor_names ?? []).length}-way factorial ANOVA (Type III sums of squares)`);
       case "multiple_row_tests": return multiTSentences(r, f, prefs);
       case "correlation": return [correlationSentence(r, f)];
       case "contingency": return [contingencySentence(r, f, eff)].filter(Boolean);

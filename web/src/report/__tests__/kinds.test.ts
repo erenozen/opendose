@@ -257,6 +257,52 @@ test("GLMM (P-129): Wald χ² per term, then each odds ratio; the meaning says w
   assert.match(mean(nc).sentence, /^The model did not converge \(.*\), so its estimates should not be reported/);
 });
 
+test("factorial ANOVA (P-130): one F per term with partial η², Tukey on a factor, contrasts; the highest interaction first", () => {
+  // engine/tests/reference/nway_anova.py: statsmodels ols + anova_lm(typ = 3), sum-to-zero coding, 2 × 2 × 2 × 3
+  const r = FX.nway_anova.result;
+  const all = rows("nway_anova");
+  assert.ok(STATS_KINDS.includes("nway_anova"));
+  assert.equal(all.length, 15 + 3 + 2);
+  const by = (c: string) => all.find((x) => x.comparison === c)!;
+  assert.deepEqual(pick(by("Genotype"), ["statistic", "value", "df", "p", "adjustment", "effect", "effectValue", "n"]), {
+    statistic: "F", value: "115.4", df: "1, 48", p: "< 0.0001", adjustment: "not adjusted (one test per term)",
+    effect: "Partial η²", effectValue: "0.7062", n: "total 72" });
+  assert.deepEqual(pick(by("Genotype × Diet"), ["value", "df", "pExact"]), { value: "4.982", df: "1, 48", pExact: "0.03032" });
+  assert.deepEqual(pick(by("Sex × Genotype × Diet × Dose"), ["value", "df", "pExact"]), { value: "0.2758", df: "2, 48", pExact: "0.7602" });
+  assert.match(all[0].test, /^4-way factorial ANOVA \(2 × 2 × 2 × 3; sum-to-zero coding, Type III sums of squares\)/);
+  const tk = by("Dose: 0 vs. 1");
+  assert.deepEqual(pick(tk, ["statistic", "estimate", "estimateValue", "pExact", "adjustment"]), {
+    statistic: "q", estimate: "Difference", estimateValue: "-0.6321", pExact: "0.1535", adjustment: "Tukey" });
+  const [planned, posthoc] = all.slice(-2);
+  assert.match(planned.test, /custom contrast \(planned\)/);
+  assert.deepEqual(pick(planned, ["value", "estimateValue", "df"]), { value: "5.425", estimateValue: "3.635", df: "48" });
+  assert.match(posthoc.adjustment, /^Scheffe/);
+  const m = mean(r);
+  assert.equal(m.sentence, "The effect of Diet depended on Genotype (Genotype × Diet interaction P = 0.0303), so describe the "
+    + "effect of Diet at each level of Genotype rather than averaged over it. With 15 tests in one table, about one term "
+    + "in 20 with no real effect reaches P < 0.05 by chance.");
+  assert.match(m.test!, /^4-way factorial ANOVA: splits the variation into 4 factors and every interaction among them \(15 terms/);
+  cites(m, SRC.gpThreeWay, SRC.greenland2016);
+  const none = clone(r);
+  none.anova.forEach((t: any) => { if (t.term.includes(" × ")) t.p = 0.5; });
+  assert.match(mean(none).sentence, /^The data do not show that any factor's effect depends on another \(smallest interaction .*, P = 0\.5000\); averaged over the others, the main effects are Sex P < 0\.0001, Genotype P < 0\.0001, Diet P < 0\.0001 and Dose P < 0\.0001\.$/);
+  const flat = clone(r);
+  flat.anova.forEach((t: any) => { t.F = null; t.p = null; });
+  assert.equal(meaningOf({ analysisId: "x", result: flat, style: "graphpad" }), null);
+  assert.equal(rows("nway_anova", flat).filter((x) => x.statistic === "F").length, 0);
+  // script export: the oracle's own calls
+  const table = { type: "multivariable", x: [], xTitle: "", rowTitles: [], datasets: [], subcolumnFormat: "replicates" } as any;
+  const entry = [{ sheet: "nway", analysisId: "mv_nway_anova", result: r, options: {}, table, dataName: "t", csv: "data/t.long.csv" }];
+  const meta = { title: "t", app: "OpenDose", date: "2026-12-13T00:00:00.000Z" };
+  assert.deepEqual(scriptCoverage(entry).run, ["nway"]);
+  const py = analysisPy(entry, meta);
+  assert.match(py, /smf\.ols\("Q\(\\"Weight\\"\) ~ C\(Q\(\\"Sex\\"\), Sum\) \* C\(Q\(\\"Genotype\\"\), Sum\) \* C\(Q\(\\"Diet\\"\), Sum\) \* C\(Q\(\\"Dose\\"\), Sum\)", data=m\)/);
+  assert.match(py, /anova_lm\(fit, typ=3\)/);
+  const rs = analysisR(entry, meta);
+  assert.match(rs, /fit <- lm\(`Weight` ~ `Sex` \* `Genotype` \* `Diet` \* `Dose`, data = d, contrasts = list\(`Sex` = contr\.sum, `Genotype` = contr\.sum, `Diet` = contr\.sum, `Dose` = contr\.sum\)\)/);
+  assert.match(rs, /print\(car::Anova\(fit, type = 3\)\)/);
+});
+
 test("script export: no pretend call for the kinds without one; each says why and names the closest R call", () => {
   const table = { type: "xy", x: [], xTitle: "", rowTitles: [], datasets: [], subcolumnFormat: "replicates" } as any;
   const entries = ["relative_potency", "compare_global_fits", "precision_study", "competing_risks", "parametric_survival",

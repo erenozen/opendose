@@ -9,8 +9,8 @@ tests' published examples (engine/tests: test_relative_potency.py S.
 alba, test_compare_global_models.py, test_precision.py,
 test_competing_risks.py tidycmprsk trial, test_parametric_survival.py
 ovarian, test_meta.py BCG, test_rm_contrasts.py, test_fit_bootstrap.py,
-test_propagation.py, test_glmm.py lme4 cbpp), loaded through those
-modules' own payload builders.
+test_propagation.py, test_glmm.py lme4 cbpp, test_nway.py 2 x 2 x 2 x 3),
+loaded through those modules' own payload builders.
 Regenerate after an engine change with
 
     PYTHONPATH=engine:engine/tests /home/eren/opendose/.venv/bin/python \\
@@ -38,6 +38,7 @@ import test_rm_contrasts as trc  # noqa: E402
 import test_fit_bootstrap as tfb  # noqa: E402
 import test_precision as tpr  # noqa: E402
 import test_glmm as tgl  # noqa: E402
+import test_nway as tnw  # noqa: E402
 
 CARS_SPEED = [4, 4, 7, 7, 8, 9, 10, 10, 10, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14, 14,
               15, 15, 15, 16, 16, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 20, 20, 20, 20, 20, 22, 23,
@@ -88,6 +89,10 @@ CASES = {
     "glmm": {"analysis": "glmm", "data": {"variables": tgl.cbpp_vars()},
              "options": {"family": "binomial", "outcome": "incidence", "totals": "size",
                          "group": "herd", "factors": ["period"]}},
+    "nway_anova": {"analysis": "nway_anova", "data": {"variables": tnw.variables(tnw.REF["balanced"]["rows"])},
+                   "options": {"outcome": "Weight", "factors": tnw.FACTORS, "levels": tnw.REF["levels"],
+                               "comparisons": "tukey", "comparison_factors": ["Dose"],
+                               "custom_contrasts": tnw.specs("balanced")}},
 }
 
 DROP = {"curve", "curves", "residuals", "residual_check", "points", "bands", "fitted", "_residuals",

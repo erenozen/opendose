@@ -3928,3 +3928,61 @@ vignette and the reference SEs, herd SD 0.6423, AIC 194.1, BIC 204.2,
 nAGQ = 25 against the exact fit, and a boundary fit stated next to the
 result; ui-stage scenes `results-glmm`, `results-glmm-random`,
 `controls-glmm`.
+
+## Feature validation: factorial ANOVA with four or more factors (2026-12-13)
+
+### P-130 ANOVA with four or more factors and user contrasts
+
+Engine: `engine/opendose/nway.py` (handler `nway_anova`), the full
+factorial model with two to six factors from a long table, fitted by
+least squares with sum-to-zero coding; each term's Type III sum of
+squares is b_T' [(X'X)^-1]_TT^-1 b_T (Searle 1987, ch. 4), tested on
+(df_T, N - cells). An empty combination of levels is refused with the
+cells named (the full-factorial Type III hypotheses are not estimable
+there). Marginal means are emmeans' equal-weight averages of the cell
+means; each factor's comparisons are one family (Tukey, Dunnett,
+Bonferroni, Šídák, Holm-Šídák, Fisher's LSD) with the pooled residual;
+contrasts over the cell means reuse P-83's custom contrasts (planned:
+own t test; post hoc: Scheffé over all cells). R is not installed, so
+car::Anova(type = 3) and emmeans::contrast were not run; the oracles
+are statsmodels 0.15 and scipy, in
+`engine/tests/reference/nway_anova.py`:
+
+1. Type III table: statsmodels `ols("y ~ C(A, Sum) * C(B, Sum) * C(C,
+   Sum) * C(D, Sum)")` with `anova_lm(typ = 3)`, the coding and sums of
+   squares car::Anova(type = 3) uses with contr.sum. Data: a seeded 2 x 2
+   x 2 x 3 design (Sex x Genotype x Diet x Dose, 3 values per cell, 72
+   rows) and the same data with nine rows removed (63 rows, cells of 1 to
+   3 values). Balanced: Genotype F(1, 48) = 115.39, P = 2.3e-14; Genotype
+   x Diet F(1, 48) = 4.982, P = 0.0303; the four-way term F(2, 48) =
+   0.2758; R² = 0.8484. Unbalanced: Genotype F(1, 39) = 85.34, Genotype x
+   Diet F(1, 39) = 5.180, P = 0.0284. All 15 terms match to 1e-9
+   relative on SS and F and 1e-7 on P.
+2. Contrasts over the cell means: the cell-means model `ols("y ~
+   C(cell) - 1")` and its `t_test` for each coefficient row, as
+   emmeans::contrast on the cell-means grid (planned contrast of the
+   balanced data: estimate 3.635, SE 0.6700, t(48) = 5.425); Scheffé's P
+   from F = t² / 23 on (23, 48) with scipy.
+3. Marginal means and Tukey: the unweighted mean of each level's cell
+   means with the SE of that averaging row (Dose 0, 1, 10: 12.745,
+   13.377, 15.061, SE 0.2369), Tukey's adjusted P from
+   `scipy.stats.studentized_range` (Dose 0 vs. 1: difference -0.6321,
+   P = 0.1535).
+
+Edge cases in `engine/tests/test_nway.py`: an empty cell (refused,
+naming "Sex M / Genotype KO / Diet HFD / Dose 10"), one value per cell
+(no residual, refused), a factor with one level, a single factor, the
+same factor twice, fewer than 3 rows, more than 512 cells, blank and non-numeric cells (left out and counted),
+all values equal (zero sums of squares, F and P undefined and said so).
+Invariances: outcome scaled by 1e6 and 1e-12 (F unchanged, SS scaled by
+the square), row order, and factor and level order (the terms permute,
+F unchanged). The exported analysis.py writes the oracle's own
+`ols` + `anova_lm(typ = 3)` call; run on the unbalanced data it gives
+the engine's F values. Web: "Factorial ANOVA (two to six factors, long
+table)" on a multiple-variables table (`sheets/multivariable/nway.ts`,
+`nwayPanels.tsx`); unit tests (`nway.test.ts`,
+`report/__tests__/kinds.test.ts`); e2e (`e2e-results.mjs`) on the
+balanced data: the 15 F values and P values of the Type III table
+against the reference, the residual df, Tukey on Dose, a planned
+contrast ticked as two sets of cells, and an empty cell refused by name;
+ui-stage scenes `results-nway`, `controls-nway`.

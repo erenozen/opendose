@@ -1114,6 +1114,42 @@ function threeWayMeaning(r: R, style: PStyle): Meaning | null {
   test);
 }
 
+/** Factorial ANOVA with two to six factors (P-130): the highest-order
+ *  interaction the data show first, as for three-way ANOVA; a full
+ *  factorial with k factors tests 2^k - 1 terms, so the count of tests is
+ *  said next to a lone small P. */
+function nwayMeaning(r: R, style: PStyle): Meaning | null {
+  const terms: R[] = (Array.isArray(r.anova) ? r.anova : []).filter((t: R) => t && num(t.p));
+  if (!terms.length) return null;
+  const parts = (t: R) => String(t.term).split(" × ");
+  const k = Array.isArray(r.factor_names) ? r.factor_names.length : 0;
+  const test = `${k}-way factorial ANOVA: splits the variation into ${k} factors and every interaction among them `
+    + `(${terms.length} terms, each tested against the residual).`;
+  const sources = [SRC.gpThreeWay, S.gpInteraction];
+  const MIS = "a significant main effect as an effect that holds at every level of the other factors. "
+    + "With an interaction, the effect of one factor depends on the levels of the others.";
+  const inter = terms.filter((t) => parts(t).length > 1);
+  const sig = inter.filter((t) => t.p < ALPHA)
+    .sort((a, b) => parts(b).length - parts(a).length || a.p - b.p);
+  const many = ` With ${terms.length} tests in one table, about one term in 20 with no real effect reaches P < 0.05 by chance.`;
+  if (sig.length) {
+    const top = sig[0], fs = parts(top), last = fs[fs.length - 1], rest = fs.slice(0, -1);
+    const more = sig.length - 1;
+    return meaning(`The effect of ${last} depended on ${list(rest)} (${top.term} interaction ${P(top.p, style)})`
+      + `${more ? `; ${more} other interaction${more > 1 ? "s" : ""} also had P < 0.05` : ""}, so describe the effect `
+      + `of ${last} at each ${rest.length > 1 ? "combination" : "level"} of ${list(rest)} rather than averaged over `
+      + `${rest.length > 1 ? "them" : "it"}.${sig.length === 1 && terms.length > 7 ? many : ""}`,
+    [...sources, S.greenland2016], MIS, test);
+  }
+  const mains = terms.filter((t) => parts(t).length === 1);
+  const smallest = [...inter].sort((a, b) => a.p - b.p)[0];
+  return meaning(`The data do not show that any factor's effect depends on another (smallest interaction `
+    + `${smallest ? `${smallest.term}, ${P(smallest.p, style)}` : "P not available"}); averaged over the others, `
+    + `the main effects are ${list(mains.map((t) => `${t.term} ${P(t.p, style)}`))}.`, [...sources, S.amrhein2019],
+  "“no interaction”: the effects are proven to add up. A large interaction P only means the data do not show the effects depend on each other.",
+  test);
+}
+
 /** "mice" from the engine's "df come from 12 mice, not from 36 values". */
 function unitWord(r: R): string {
   const m = /df come from \d+ (.+?), not from/.exec(String(r.design_note ?? ""));
@@ -1316,6 +1352,7 @@ export function meaningOf(input: MeaningInput): Meaning | null {
       case "binomial_regression": return countModelMeaning(r, style);
       case "ordinal_regression": return ordinalMeaning(r, style);
       case "three_way_anova": return threeWayMeaning(r, style);
+      case "nway_anova": return nwayMeaning(r, style);
       case "mixed_nested_two_way":
       case "mixed_grouping": return mixedUnitMeaning(r, style);
       case "mixed_timecourse": return timecourseMeaning(r, style);

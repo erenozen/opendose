@@ -5645,6 +5645,30 @@ def _glmm(data, options):
 
 _HANDLERS["glmm"] = _glmm
 
+from . import nway  # noqa: E402
+
+
+def _nway_anova(data, options):
+    """Factorial ANOVA with two to six factors from a long table
+    (opendose.nway, P-130): full factorial, sum-to-zero coding, Type III
+    sums of squares. data: {"variables": [{"name", "values"}]}. options:
+    outcome, factors (2-6 names), levels, ci_level, comparisons (a
+    threeway.compare_means method), comparison_factors, custom_contrasts
+    ([{coefficients over the cell means, planned}]), alpha, q. Result:
+    {"analysis": "nway_anova", "formula", "design", "anova": [{term, df,
+    ss, ms, F, p, ...}], "residual", "marginal_means", "comparisons",
+    "custom_contrasts", "balanced", "warnings", ...}. Refuses an empty
+    cell, naming it."""
+    factors = options.get("factors") or []
+    if not options.get("outcome") or len(factors) < 2:
+        raise ValueError("nway_anova needs options.outcome and at least "
+                         "two options.factors")
+    return nway.nway_long(_mv_variables(data), options["outcome"], factors,
+                          options)
+
+
+_HANDLERS["nway_anova"] = _nway_anova
+
 from . import precision  # noqa: E402
 
 
