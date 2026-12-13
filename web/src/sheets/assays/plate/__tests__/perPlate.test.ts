@@ -11,6 +11,7 @@ import { makeDataSheet, makeProject, makeResultsSheet } from "../../../../projec
 import { parseProjectFile, serializeProject } from "../../../../project/persist.ts";
 import { DEFAULT_PREFS, projectPrefs } from "../../../../project/prefs.ts";
 import type { ResultsSheet } from "../../../../project/types.ts";
+import { pzfxSelection } from "../../../../share/pzfx.ts";
 import { parseSource } from "../../../../share/recipes/presets.ts";
 import {
   assignRole, assignSeries, DEFAULT_PLATE_OPTIONS, findPlates, mapFor, mapsProblem, normalizePlateOptions,
@@ -102,4 +103,17 @@ test("per-plate maps survive save and load; the project offers each plate's map 
   assert.deepEqual(back, options);
   const names = projectTemplates(q).map((x) => x.name);
   assert.deepEqual(names, ["Plate QC of Plates, plate 1 (in this project)", "Plate QC of Plates, plate 2 (in this project)"]);
+});
+
+test("per-plate maps leave the .pzfx export as it was: the same tables, values and notes", () => {
+  const found = findPlates([parseSource(textOf(new Uint8Array(readFileSync(new URL("two-plates-swapped.txt", FIX)))))]);
+  const t = plateTable(found.plates, 96);
+  const one = { ...DEFAULT_PLATE_OPTIONS, wells: design("Drug A", "Drug B") };
+  const project = (options: PlateOptions) => makeProject(prefs, [makeDataSheet("d1", "Plates", t),
+    makeResultsSheet("r1", "d1", "assay_plate", options, "Plate QC of Plates")]);
+  const before = pzfxSelection(project(one));
+  const withMaps = project({ ...one, plateMaps: { 2: design("Drug B", "Drug A") } });
+  assert.deepEqual(pzfxSelection(withMaps), before);
+  const back = parseProjectFile(serializeProject(withMaps, new Map()), { prefs, ids: sequentialIds() });
+  assert.deepEqual(pzfxSelection(back), before);
 });

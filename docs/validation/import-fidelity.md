@@ -335,7 +335,11 @@ SHA-256 History shows for `web/e2e-fixtures/plate-reader.csv`
   identical to the one-map run (today's pooled result); two plates with
   swapped compound positions send, plate by plate, exactly the payload of
   that plate run alone; ill-formed per-plate maps are dropped or emptied;
-  a missing control is named by plate; save and load keep the maps.
+  a missing control is named by plate; save and load keep the maps; a
+  project with per-plate maps gives the same .pzfx export selection as
+  without them, before and after save and load (the maps live in the
+  analysis options, which a .pzfx file does not carry), and the .pzfx
+  round trip of e2e-import still passes.
 - e2e-assays (the acceptance test): `two-plates-swapped.txt` (plate 2 with
   Drug A in rows E to H) read in the wizard, plate 1's layout pasted,
   per-plate maps turned on, plate 2's layout pasted on its tab; Z′ 0.804
