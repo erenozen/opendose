@@ -428,8 +428,10 @@ function recolorTrace(t: Trace, orig: string, next: string) {
 function permutePoints(t: Trace, idx: number[], tag: TraceTag) {
   const p = (a: unknown) => (Array.isArray(a) && a.length === idx.length ? idx.map((i) => a[i]) : a);
   t.x = p(t.x); t.y = p(t.y); t.text = p(t.text); t.customdata = p(t.customdata);
+  t.hovertext = p(t.hovertext);
   if (t.customdata === undefined) delete t.customdata;
   if (t.text === undefined) delete t.text;
+  if (t.hovertext === undefined) delete t.hovertext;
   for (const e of ["error_y", "error_x"]) {
     if (t[e]) { t[e].array = p(t[e].array); t[e].arrayminus = p(t[e].arrayminus); }
     if (t[e] && t[e].arrayminus === undefined) delete t[e].arrayminus;

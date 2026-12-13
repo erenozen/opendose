@@ -66,6 +66,10 @@ export interface PlotProps<O = unknown, R = unknown> {
    *  leave it out of the bound analysis (P-68). Absent when that cannot
    *  happen (no bound analysis, frozen, shared); panels may ignore it. */
   onPointPick?: (cell: { dataset: number; row: number }) => void;
+  /** The legend's sentence on the data sets drawn from other tables
+   *  (graph/dataSets.ts alsoPlotted, P-133), for a legend drawn in the
+   *  figure; absent or "" when there are none. */
+  also?: string;
 }
 
 /** A graph kind's own options (which variable on X, slice labels, error

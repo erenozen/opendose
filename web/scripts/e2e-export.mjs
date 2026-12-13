@@ -1433,6 +1433,78 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
   await bar.getByLabel("Page export format").selectOption("png");
 }
 
+// --- Graphs at phone width (390 px). On screen, the mode bar gets a band
+// of its own above the figure, for every graph kind, and a contingency
+// graph's legend goes above the plot (graph/narrow.ts); the files are the
+// figure as the graph describes it: each export at 390 px is the export at
+// 1500 px byte for byte (ruling 10; SVG uids and PDF stamps masked).
+{
+  const STAGE = join(here, "..", "e2e-fixtures", "stage");
+  const qq = JSON.parse(readFileSync(join(STAGE, "residual-graphs.json"), "utf8"));
+  qq.sheets.splice(2, 0, { id: "g900", kind: "graph", parentId: "d001", resultsId: "r002", graphType: "residual_qq",
+    name: "Residual QQ plot of Weights", settings: { titles: { x: "", y: "" }, scheme: "default" } });
+  qq.selected = "g900";
+  const QQ = join(tmp, "narrow-qq.json");
+  writeFileSync(QQ, JSON.stringify(qq));
+  const svgUids = (t) => {
+    const uids = new Set([...t.matchAll(/<defs id="defs-([0-9a-f]{6})"|class="trace [a-z]+ trace([0-9a-f]{6})"/g)]
+      .map((m) => m[1] ?? m[2]));
+    [...uids].forEach((u, i) => { t = t.split(u).join(`UID${i}`); });
+    return t;
+  };
+  const mask = (fmt, b) => (fmt === "svg" ? svgUids(b.toString("utf8"))
+    : fmt === "pdf" ? b.toString("latin1").replace(/\/CreationDate \(D:[^)]*\)/g, "").replace(/\/ID \[[^\]]*\]/g, "")
+      : b.toString("base64"));
+  const shoot = async (width, file) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 1000 }, acceptDownloads: true });
+    const np = await ctx.newPage();
+    np.on("pageerror", (e) => errors.push(`pageerror (narrow ${width}): ${e.message}`));
+    await np.goto(url, { waitUntil: "domcontentloaded" });
+    await np.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+    await np.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', file);
+    await np.waitForFunction(() => {
+      const gd = document.querySelector(".plot-card .plot.js-plotly-plot");
+      return gd && (gd.data ?? []).length > 0 && !document.querySelector(".plot-card [aria-busy=\"true\"]");
+    }, null, { timeout: 180000 });
+    await np.waitForTimeout(1200);
+    const screen = await np.evaluate(() => {
+      const gd = document.querySelector(".plot-card .plot.js-plotly-plot");
+      const bar = gd.querySelector(".modebar")?.getBoundingClientRect();
+      const svg = gd.querySelector(".main-svg")?.getBoundingClientRect();
+      const lg = gd.querySelector(".legend")?.getBoundingClientRect();
+      return { barBottom: bar?.bottom ?? null, svgTop: svg?.top ?? null, legendTop: lg?.top ?? null,
+        orientation: gd._fullLayout?.legend?.orientation ?? null };
+    });
+    const panel = np.locator(".plot-card .export-panel");
+    const files = {};
+    for (const fmt of ["png", "svg", "pdf"]) {
+      await panel.getByLabel("Export format").selectOption(fmt);
+      const [d] = await Promise.all([np.waitForEvent("download", { timeout: 90000 }),
+        panel.getByRole("button", { name: "Download" }).click()]);
+      files[fmt] = mask(fmt, readFileSync(await d.path()));
+    }
+    await ctx.close();
+    return { screen, files };
+  };
+  for (const [name, file, kind] of [["the residual QQ graph", QQ, "qq"],
+    ["the contingency graph with brackets", join(STAGE, "contingency-brackets.json"), "ct"]]) {
+    const phone = await shoot(390, file);
+    const wide = await shoot(1500, file);
+    expect(`at 390 px the mode bar of ${name} sits above the figure, clear of its legend`,
+      phone.screen.barBottom !== null && phone.screen.barBottom <= phone.screen.svgTop + 1
+        && phone.screen.barBottom <= phone.screen.legendTop, JSON.stringify(phone.screen));
+    if (kind === "ct") {
+      expect("at 390 px the contingency legend is one row above the plot; at 1500 px it stays at the right",
+        phone.screen.orientation === "h" && wide.screen.orientation !== "h",
+        `${phone.screen.orientation} / ${wide.screen.orientation}`);
+    }
+    for (const fmt of ["png", "svg", "pdf"]) {
+      expect(`ruling 10: the ${fmt.toUpperCase()} of ${name} exported at 390 px is the one exported at 1500 px`,
+        phone.files[fmt] === wide.files[fmt], `${phone.files[fmt].length} vs ${wide.files[fmt].length}`);
+    }
+  }
+}
+
 // --- P-112: the figure recipe. Off by default: with the box unticked
 // every SVG, PNG and PDF is the file it was before (ruling 10), and a
 // recipe export is that same file plus one PNG chunk, one SVG <metadata>
@@ -1627,6 +1699,73 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
   expect("P-112: a recipe that breaks the project schema is refused, with where",
     /^Could not reopen a graph from “damaged\.png”: its recipe does not match the OpenDose project format \(\/sheets\/0/.test(refused), refused);
   await rp.close();
+
+  // The dark theme with "Print colours in dark theme" off: the file has
+  // dark colours. The recipe records the theme, so the graph reopened in a
+  // light-theme browser switches to the dark theme and re-exports the same
+  // bytes (before, it reopened light and wrote another file).
+  const themed = async (theme) => {
+    const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
+    await ctx.addInitScript((t) => localStorage.setItem("opendose-theme", t), theme);
+    const tp = await ctx.newPage();
+    tp.on("pageerror", (e) => errors.push(`pageerror (recipe ${theme} page): ${e.message}`));
+    await tp.goto(url, { waitUntil: "domcontentloaded" });
+    await tp.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+    await tp.waitForSelector(".plot-card .plot.js-plotly-plot", { timeout: 30000 });
+    const panel = tp.locator(".plot-card .export-panel");
+    const png = async () => {
+      await panel.getByLabel("Export format").selectOption("png");
+      const [d] = await Promise.all([tp.waitForEvent("download", { timeout: 90000 }),
+        panel.getByRole("button", { name: "Download" }).click()]);
+      return { name: d.suggestedFilename(), buf: readFileSync(await d.path()) };
+    };
+    const opts = async (fn) => {
+      await panel.getByRole("button", { name: "Options" }).click();
+      await fn(tp.getByRole("dialog", { name: "Export options" }));
+      await tp.keyboard.press("Escape");
+    };
+    return { ctx, tp, panel, png, opts };
+  };
+  const dark = await themed("dark");
+  await dark.opts(async (pop) => {
+    await pop.getByLabel("Print colours in dark theme").uncheck();
+    await pop.getByLabel("Embed the figure recipe").check();
+  });
+  const darkPng = await dark.png();
+  const darkRecipe = JSON.parse(pngText(darkPng.buf));
+  expect("P-112 dark theme: the recipe records the theme and print colours off",
+    darkRecipe.theme === "dark" && darkRecipe.project.prefs.export.paper === false,
+    `${darkRecipe.theme} ${darkRecipe.project.prefs.export.paper}`);
+  await dark.ctx.close();
+  const light = await themed("light");
+  const lightPng = await light.png();
+  const rc = chunksOf(darkPng.buf).find((x) => x.type === "iTXt" && x.data.toString("latin1", 0, 16) === "opendose-recipe\0");
+  const darkPlain = rc ? Buffer.concat([darkPng.buf.subarray(0, rc.start), darkPng.buf.subarray(rc.end)]) : darkPng.buf;
+  expect("P-112 dark theme: without its recipe the dark file is not the light theme's file (its colours follow the theme)",
+    !!rc && !darkPlain.equals(lightPng.buf), `${darkPlain.length} vs ${lightPng.buf.length} bytes`);
+  const traces2 = await light.tp.evaluate(() => document.querySelector(".plot-card .plot.js-plotly-plot").data.length);
+  await light.tp.evaluate(({ name, b64 }) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], name, { type: "image/png" }));
+    document.body.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, { name: darkPng.name, b64: darkPng.buf.toString("base64") });
+  const t2 = light.tp.locator(".toast .toast-message", { hasText: /Opened the graph/ }).last();
+  await t2.waitFor({ timeout: 60000 }).catch(() => {});
+  const said = await t2.innerText().catch(() => "");
+  expect("P-112 dark theme: reopened in a light-theme browser, the dark theme it was exported in comes back, said in the toast",
+    said.endsWith("with its export settings and the dark theme it was exported in.")
+      && await light.tp.evaluate(() => document.documentElement.dataset.theme) === "dark", said);
+  await light.tp.waitForFunction((n) => document.querySelector(".plot-card .plot.js-plotly-plot")?.data?.length === n,
+    traces2, { timeout: 120000 });
+  await light.tp.waitForTimeout(1500);
+  // the recipe box is unticked at every page load (this is a new page)
+  await light.opts(async (pop) => { await pop.getByLabel("Embed the figure recipe").check(); });
+  const again2 = await light.png();
+  expect("P-112 dark theme acceptance: the reopened graph re-exports the identical PNG, recipe included",
+    again2.buf.equals(darkPng.buf), `${again2.buf.length} vs ${darkPng.buf.length} bytes`);
+  await light.ctx.close();
 }
 
 // --- P-128: the .eln file and Copy for ELN. File › Download ELN file

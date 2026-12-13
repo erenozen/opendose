@@ -9,19 +9,35 @@ import { saveBlob } from "../export/download";
 import { statsCsv, statsWord, statsWorkbook, panelsByResults } from "../export/statsExport";
 import { versionLabel } from "../export/cite";
 import { XLSX_MIME } from "../export/xlsx";
-import { sheetTable } from "../project/leftOut";
-import type { DataSheet, Project } from "../project/types";
+import { analysisTable, sheetTable } from "../project/leftOut";
+import { findSheet } from "../project/ops";
+import { withExclusionsBlanked } from "../project/table";
+import type { DataSheet, GraphSheet, Project } from "../project/types";
+import { graphDataSetStatus } from "../graph/useGraphDataSets";
 import { resultOf } from "../report/facts";
 import { currentReportPrefs } from "../report/pformat";
 import { statsTable, type StatsEntry, type StatsTable } from "../report/statsTable";
 import type { ScriptEntry } from "../report/scripts";
-import { analysisDef } from "../sheets/registry";
+import { analysisDef, graphDef } from "../sheets/registry";
 import { stem } from "./bundle";
 import type { StatsFormat } from "./events";
 
+/** The results sheets of other tables a graph draws (P-133), as its
+ *  legend names them. */
+function drawnFrom(p: Project, cache: ResultsCache, g: GraphSheet): string[] {
+  const data = findSheet(p, g.parentId);
+  const res = g.resultsId ? findSheet(p, g.resultsId) : undefined;
+  if (data?.kind !== "data" || res?.kind !== "results") return [];
+  const seen = analysisTable(data.table, res.leftOut);
+  const own = { table: withExclusionsBlanked(seen), result: resultOf(res, cache), name: data.name,
+    options: resolveOptions(analysisDef(data.table.type, res.analysis), res.options, seen, p.prefs) };
+  return graphDataSetStatus(p, g, graphDef(data.table.type, g.graphType), own, (r) => resultOf(r, cache))
+    .filter((d) => d.reason === null).map((d) => d.entry.resultsId);
+}
+
 /** Every results sheet in project order, with its result and panels. */
 export function projectStatsEntries(p: Project, cache: ResultsCache): StatsEntry[] {
-  const panels = panelsByResults(p);
+  const panels = panelsByResults(p, (g) => drawnFrom(p, cache, g));
   const byId = new Map(p.sheets.map((s) => [s.id, s]));
   const out: StatsEntry[] = [];
   for (const s of p.sheets) {

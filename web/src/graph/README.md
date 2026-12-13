@@ -38,6 +38,9 @@ graph/
   FigurePanel.tsx Settings → Figure style: theme, P style, CVD check
   dataSets.ts     other tables' data sets on one graph (pure, P-133);
                   useGraphDataSets.ts, DataSetsDialog.tsx
+  narrow.ts       a graph card at phone width (on screen only): a side
+                  legend above the plot (FormattedPlot narrowLegend);
+                  export/figure.ts puts the figure's own values back
 
   *Dialog.tsx     the dialogs; useFormatDialogs.tsx wires them to a card
   __tests__/      node --test unit tests (npm run test:unit)

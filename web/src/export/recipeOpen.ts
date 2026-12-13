@@ -5,7 +5,7 @@
 import { projectFromJson } from "../project/persist.ts";
 import type { IdFactory } from "../project/ids.ts";
 import type { ExportPrefs, Project, ProjectPrefs } from "../project/types.ts";
-import { fileRecipe, parseRecipe, type JournalPick } from "./recipe.ts";
+import { fileRecipe, parseRecipe, type JournalPick, type RecipeTheme } from "./recipe.ts";
 import { sanitizeExport } from "./settings.ts";
 
 const EVENT = "opendose-open-recipe";
@@ -26,6 +26,8 @@ export interface OpenedRecipe {
   graphId: string;
   export: ExportPrefs | null;
   journal: JournalPick | null;
+  /** The theme the file was exported in (null in older recipes). */
+  theme: RecipeTheme | null;
 }
 
 /** The recipe of an exported file, checked against the published project
@@ -48,7 +50,7 @@ export async function readRecipeFile(name: string, bytes: Uint8Array,
   const graph = project.sheets.find((s) => s.id === raw.selected && s.kind === "graph");
   if (!graph) throw new Error("its recipe holds no graph");
   return {
-    project, graphId: graph.id, journal: payload.journal,
+    project, graphId: graph.id, journal: payload.journal, theme: payload.theme,
     export: raw.prefs?.export ? sanitizeExport(raw.prefs.export) : null,
   };
 }

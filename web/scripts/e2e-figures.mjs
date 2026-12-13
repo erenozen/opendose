@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { parseCsv } from "./xlsx-read.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -861,7 +862,9 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
 // lines on a broken axis, while the legend still said they marked the
 // IC50. Reference as above (fit_graph.py): LogIC50 -6.98304 at response
 // 50.4181. A break from 15 to 35 puts it on the upper segment (yaxis3);
-// a break from 40 to 60 swallows it.
+// a break from 40 to 60 swallows it. The same break on an axis fixed at
+// 0 to 45 is not drawn (it reaches past the top) and leaves 50.4181 above
+// the axis: outside the range, not in the break (the legend said so before).
 {
   const SPLIT = join(tmp, "fit-split.json");
   writeFileSync(SPLIT, JSON.stringify({
@@ -872,6 +875,8 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
         { xy: { dropLines: true, caption: "below" }, format: { y: { gap: { from: 15, to: 35 } } } }),
       ...fitFamily("in", "Break across the IC50", {},
         { xy: { dropLines: true, caption: "below" }, format: { y: { gap: { from: 40, to: 60 } } } }),
+      ...fitFamily("out", "IC50 above the broken axis", {},
+        { xy: { dropLines: true, caption: "below" }, format: { y: { min: 0, max: 45, gap: { from: 40, to: 60 } } } }),
     ],
   }));
   const splitShapes = () => page.evaluate(() => {
@@ -907,6 +912,59 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
     !!across.y3 && across.shapes.length === 0 && (await fitLegendText()).includes(
       "No IC50 lines for Drug A: the response at the IC50 (50.42) falls in the break of the Y axis."),
     `${JSON.stringify(across.shapes)} / ${await fitLegendText()}`);
+  await page.getByRole("treeitem", { name: "IC50 above the broken axis", exact: true }).first()
+    .locator(":scope > .nav-row").click();
+  await page.waitForFunction(() => document.querySelector(".plot-card .figure-legend-text")?.textContent
+    ?.includes("outside the Y axis range"), null, { timeout: 120000 }).catch(() => {});
+  const above = await splitShapes();
+  const aboveText = await fitLegendText();
+  expect("a response above a fixed Y axis whose break is not drawn: no lines, and the legend says outside the range, not in the break",
+    !above.y3 && above.y?.[1] === 45 && above.shapes.length === 0 && aboveText.includes(
+      "No IC50 lines for Drug A: the response at the IC50 (50.42) lies outside the Y axis range (0 to 45).")
+      && !aboveText.includes("break of the Y axis"),
+    `${JSON.stringify(above)} / ${aboveText}`);
+}
+
+// --- an XY point's hover names its error bar and n, as a column bar's does
+// (P-57 follow-up). Reference: the replicates at 1e-7 M (51.2, 48.7, 50.9),
+// mean 50.2667, SD 1.36504 (Python statistics.stdev); error bars SD. Screen
+// only: the SVG export carries none of it.
+{
+  const HOVER = join(tmp, "fit-hover.json");
+  writeFileSync(HOVER, JSON.stringify({
+    version: 2, title: "Hover on error bars",
+    prefs: { defaultTableType: "xy", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    sheets: [...fitFamily("hov", "Hover on error bars", {})],
+  }));
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', HOVER);
+  await page.getByRole("treeitem", { name: "Graph of Hover on error bars", exact: true }).first()
+    .locator(":scope > .nav-row").click();
+  await page.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+    .some((t) => t.meta?.odTag?.role === "fit"), null, { timeout: 120000 }).catch(() => {});
+  const vals = FIT_Y[4].map(Number);
+  const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const sd = Math.sqrt(vals.reduce((a, b) => a + (b - m) ** 2, 0) / (vals.length - 1));
+  expect("hover reference: SD of 51.2, 48.7, 50.9 is 1.36504 (Python statistics.stdev)", Math.abs(sd - 1.36504) < 5e-6);
+  const at = await page.evaluate(() => {
+    const gd = document.querySelector(".plot-card .plot");
+    const k = gd.data.findIndex((t) => t.meta?.odTag?.role === "points");
+    const fl = gd._fullLayout, b = gd.getBoundingClientRect();
+    const t = gd.data[k];
+    return { x: b.left + fl.xaxis._offset + fl.xaxis.l2p(t.x[4]), y: b.top + fl.yaxis._offset + fl.yaxis.l2p(t.y[4]),
+      text: t.hovertext?.[4] ?? null };
+  });
+  await page.mouse.move(at.x, at.y);
+  const label = await page.locator(".plot-card .hoverlayer .hovertext").first().textContent({ timeout: 5000 }).catch(() => "");
+  await page.mouse.move(0, 0);
+  expect("an XY point with an error bar says its SD and n on hover (SD 1.365, n = 3)",
+    at.text === "SD 1.365, n = 3" && /response = 50\.27/.test(label) && label.includes("SD 1.365, n = 3"),
+    `${at.text} / ${label}`);
+  const panel = page.locator(".plot-card .export-panel");
+  await panel.getByLabel("Export format").selectOption("svg");
+  const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }),
+    panel.getByRole("button", { name: "Download" }).click()]);
+  const svg = readFileSync(await d.path(), "utf8");
+  expect("the hover text stays on screen: the SVG export carries none of it", !svg.includes("SD 1.365"));
 }
 
 // --- P-104: the zero dose left of an X axis break, and each curve's Top
@@ -2668,6 +2726,7 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
       { id: "d4", kind: "data", name: "Viability", table: { type: "column", x: ["", ""], xTitle: "", xFormat: "numbers",
         xUnit: "", yTitle: "", rowTitles: ["", ""], subcolumnFormat: "replicates", replicateLayout: "side_by_side",
         datasets: [{ name: "Control", rows: [["98"], ["101"]] }] } },
+      { id: "l1", kind: "layout", name: "Figure 1", graphIds: ["g1"], grid: { rows: 1, cols: 2 } },
     ] }));
   await p.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', FILE);
   const traces = () => p.evaluate(() => (document.querySelector(".plot-card .plot")?.data ?? [])
@@ -2754,6 +2813,99 @@ const fitLegendText = () => page.locator(".plot-card .figure-legend-text").textC
   expect("P-133: the graph draws its own curve alone after the delete", await fits(1));
   await p.locator(".toast-region").getByRole("button", { name: "Undo" }).click();
   expect("P-133: Undo puts the other table and its curve back", await fits(2));
+  // the legend sentence drawn in the figure names the other table as the card does
+  const ALSO = "Also plotted, each with the points and curve of its own analysis: “Assay 2” (“Fit of Assay 2”; "
+    + "n = 2 replicates per X value).";
+  await p.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }).click();
+  await pop.getByLabel("Legend sentence").selectOption("figure");
+  await p.keyboard.press("Escape");
+  const caption = () => p.evaluate(() => ((document.querySelector(".plot-card .plot")?.layout?.annotations ?? [])
+    .find((a) => a.name === "caption")?.text ?? "").replace(/<br>/g, " "));
+  await p.waitForFunction(() => (document.querySelector(".plot-card .plot")?.layout?.annotations ?? [])
+    .some((a) => a.name === "caption" && /Also plotted/.test(a.text ?? "")), null, { timeout: 30000 }).catch(() => {});
+  const live = await caption();
+  expect("P-133: the caption drawn in the figure names the other table and its analysis, as the legend card does",
+    live.endsWith(`n = 3 replicates per X value. ${ALSO}`), live);
+  // frozen: the card and the caption keep the sentence (n from the points as drawn)
+  await p.getByRole("treeitem", { name: "Graph of Assay 1", exact: true }).first().locator(":scope > .nav-row")
+    .click({ button: "right" });
+  await p.getByRole("menuitem", { name: "Freeze", exact: true }).click();
+  await p.locator(".plot-card .frozen-chip").waitFor({ timeout: 10000 });
+  await p.waitForTimeout(600);
+  const frozenCard = await p.locator(".plot-card .figure-legend-text").textContent().catch(() => "") ?? "";
+  expect("P-133: a frozen graph's legend card says what else is plotted", frozenCard.includes(ALSO), frozenCard);
+  expect("P-133: a frozen graph's caption says what else is plotted", (await caption()) === live, await caption());
+  // the statistics table gives the layout panel to the other table's analysis too
+  await p.locator("header").getByRole("button", { name: "File", exact: true }).click();
+  const [sd] = await Promise.all([p.waitForEvent("download", { timeout: 60000 }),
+    p.getByRole("menuitem", { name: "Export statistics table (.csv)" }).click()]);
+  const rows = parseCsv(readFileSync(await sd.path(), "utf8").replace(/^\uFEFF/, ""));
+  const at = (sheet) => rows.slice(1).filter((r) => r[rows[0].indexOf("Results sheet")] === sheet)
+    .map((r) => r[rows[0].indexOf("Figure panel")]);
+  expect("P-133: the statistics table names the panel for both analyses the graph draws, and not the nM table's",
+    at("Fit of Assay 1").every((v) => v === "Figure 1, panel A") && at("Fit of Assay 2").length > 0
+      && at("Fit of Assay 2").every((v) => v === "Figure 1, panel A") && at("Fit of Assay 3").every((v) => v === ""),
+    JSON.stringify({ a1: at("Fit of Assay 1"), a2: at("Fit of Assay 2"), a3: at("Fit of Assay 3") }));
+  await p.close();
+}
+
+// --- the competing-incidence graph (P-90 follow-up): tidycmprsk's trial
+// data (stage fixture survival-models.json, cause 1 = death from cancer).
+// Each group's plotted curve is the cumulative incidence the engine gives:
+// at 5, 10, 15 and 20 months it equals engine/tests/reference/
+// competing_risks.json (an independent Aalen-Johansen product-integral,
+// cmprsk's published 0.173 and 0.255 at month 20) and the results sheet's
+// own table at month 20; the PNG, SVG and PDF exports are written.
+{
+  const REF = JSON.parse(readFileSync(join(here, "../../engine/tests/reference/competing_risks.json"), "utf8"));
+  const p = await browser.newPage({ viewport: { width: 1500, height: 1100 }, acceptDownloads: true });
+  p.on("pageerror", (e) => errors.push(`pageerror (competing graph): ${e.message}`));
+  await p.goto(url, { waitUntil: "domcontentloaded" });
+  await p.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  await p.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]',
+    join(here, "..", "e2e-fixtures", "stage", "survival-models.json"));
+  const at20 = p.getByRole("group", { name: "Cumulative incidence at month 20", exact: true });
+  await at20.waitFor({ timeout: 180000 });
+  const shown = (await at20.locator("tbody tr").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim());
+  await p.getByRole("treeitem", { name: "Cumulative incidence of Trial by drug", exact: true }).first()
+    .locator(":scope > .nav-row").click();
+  await p.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+    .filter((t) => t.meta?.odTag?.role === "line").length === 2, null, { timeout: 120000 }).catch(() => {});
+  const curves = await p.evaluate(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+    .filter((t) => t.meta?.odTag?.role === "line").map((t) => ({ name: t.name, x: [...t.x], y: [...t.y] })));
+  const stepAt = (c, t) => { let y = null; c.x.forEach((x, i) => { if (x <= t) y = c.y[i]; }); return y; };
+  const groups = ["Drug A", "Drug B"];
+  const err = groups.map((g, i) => REF.trial.times.map((t, k) => Math.abs(stepAt(curves[i] ?? { x: [], y: [] }, t)
+    - 100 * REF.trial.cif[g]["1"][k])));
+  expect("competing graph: each group's curve is its cumulative incidence of death from cancer at 5, 10, 15 and 20 months "
+    + "(Aalen-Johansen reference, in percent)",
+    curves.length === 2 && curves.map((c) => c.name).join(" | ") === "Drug A | Drug B" && err.flat().every((e) => e < 1e-9),
+    `${curves.map((c) => c.name).join(" | ")}; max |Δ| ${Math.max(...err.flat())}`);
+  const sig4 = (v) => String(Number(v.toPrecision(4)));
+  expect("competing graph: at month 20 the curves read as the results sheet's table (Drug A 0.1735, Drug B 0.2549)",
+    groups.every((g, i) => shown.some((r) => r.startsWith(`${g} Death from cancer ${sig4(stepAt(curves[i], 20) / 100)} `))),
+    `${shown.join(" | ")} / ${groups.map((g, i) => stepAt(curves[i], 20)).join(", ")}`);
+  const yTitle = await p.locator(".plot-card .ytitle").first().textContent().catch(() => "");
+  const panel = p.locator(".plot-card .export-panel");
+  const file = async (fmt) => {
+    await panel.getByLabel("Export format").selectOption(fmt);
+    const [d] = await Promise.all([p.waitForEvent("download", { timeout: 90000 }),
+      panel.getByRole("button", { name: "Download" }).click()]);
+    return { name: d.suggestedFilename(), buf: readFileSync(await d.path()) };
+  };
+  const png = await file("png");
+  const svg = await file("svg");
+  const pdf = await file("pdf");
+  const svgText = svg.buf.toString("utf8");
+  expect("competing graph: the PNG export is written at the export size (800 px at 300 dpi: 2500 px wide)",
+    png.name.endsWith(".png") && png.buf.subarray(1, 4).toString() === "PNG" && png.buf.readUInt32BE(16) === 2500,
+    `${png.name} ${png.buf.readUInt32BE(16)} px`);
+  expect("competing graph: the SVG export holds both curves and the Y title",
+    svg.name.endsWith(".svg") && (svgText.match(/class="js-line"/g) ?? []).length >= 2
+      && svgText.includes(yTitle ?? "\u0000") && yTitle === "Cumulative incidence of Death from cancer (%)",
+    `${svg.name}; ${yTitle}`);
+  expect("competing graph: the PDF export is written", pdf.name.endsWith(".pdf")
+    && pdf.buf.subarray(0, 5).toString("latin1") === "%PDF-" && pdf.buf.length > 5000, `${pdf.name} ${pdf.buf.length} bytes`);
   await p.close();
 }
 

@@ -90,6 +90,7 @@ pill button (DECISIONS section 1 removed them).
 | ≤ 900px | the navigator leaves the grid |
 | ≤ 760px | phone layout: panes stack in the order import, table, plot, controls, results, methods, each closed by a seam; the title moves into the drawer |
 | ≤ 620px of banner | Banner actions wrap under the text (container query) |
+| ≤ 560px of graph card | the plot's mode bar moves to a band above the figure (also on `hover: none`), and a contingency legend goes above the plot; exports keep the figure as it is (container query; `graph/narrow.ts`) |
 
 Use a container query when a component's own width decides its layout
 (Banner); use the breakpoints above only for the shell. Scripts read them

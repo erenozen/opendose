@@ -212,10 +212,9 @@ function xyFitPlotted(g: GraphSheet, table: DataTableModel, result: unknown, opt
   errorBars: ErrorBars | null): string | undefined {
   const s = normalizeXYGraph(g.settings.xy);
   const fmt = readFormat(g.settings);
-  const yGap = fmt.y?.gap ?? null;
-  const fit = fitLegendClause(table, result, options, s, yGap, !!fmt.x?.zeroBreak);
+  const fit = fitLegendClause(table, result, options, s, fmt.y, !!fmt.x?.zeroBreak);
   if (fit) return fit;
-  const drop = dropLegend(result, s, yGap);
+  const drop = dropLegend(result, s, fmt.y);
   return drop ? `${whatIsPlotted("xy", { errorBars })} ${drop}` : undefined;
 }
 

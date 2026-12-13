@@ -8,7 +8,7 @@ import { resolveOptions, resultKey, sheetRunner } from "../app/analysis";
 import { useProject } from "../app/context";
 import { analysisTable } from "../project/leftOut";
 import { withExclusionsBlanked } from "../project/table";
-import { xyN } from "../sheets/xy/fitLegend";
+import { xyDrawnN, xyN } from "../sheets/xy/fitLegend";
 import { findSheet } from "../project/ops";
 import type {
   DataSheet, DataTableModel, GraphDataSet, GraphSheet, Project, ResultsSheet, TableType,
@@ -16,7 +16,8 @@ import type {
 import { analysisDef, tableDef } from "../sheets/registry";
 import type { GraphKindDef } from "../sheets/types";
 import {
-  composeFormat, mergeDataSets, withArticle, slicesOf, splitFormat, type DataSetSlice, type DrawnResult,
+  composeFormat, frozenSlices, mergeDataSets, withArticle, slicesOf, splitFormat, type DataSetSlice,
+  type DrawnResult,
 } from "./dataSets";
 import type { GraphFormat } from "./format";
 
@@ -29,6 +30,8 @@ export interface DataSetStatus {
   reason: string | null;
   /** n as the figure legend states it ("n = 2 replicates per X value"). */
   n: string | null;
+  /** The data sets as drawn, for a frozen graph's table that is gone. */
+  datasets?: string[];
 }
 
 export interface Source {
@@ -47,7 +50,7 @@ export function analysisNoun(type: TableType, analysis: string | null): string {
   return short.charAt(0).toLowerCase() + short.slice(1);
 }
 
-type Own = { table: DataTableModel; result: unknown; options: unknown; name: string };
+export type Own = { table: DataTableModel; result: unknown; options: unknown; name: string };
 
 /** The graph's other data sets with their tables and options as their
  *  analyses read them (null where a sheet is missing). */
@@ -108,6 +111,26 @@ export function drawDataSets(kind: GraphKindDef, own: Own, sets: GraphDataSet[],
   return { status, result };
 }
 
+/** A frozen graph's other data sets, as drawn when it was frozen: n is
+ *  counted from the stored points, since the snapshot keeps no other
+ *  table (an edit to one since does not reach the legend). */
+export function frozenDataSetStatus(project: Project, graph: GraphSheet): DataSetStatus[] {
+  return frozenSlices(project, graph).map((s) => ({
+    entry: graph.dataSets?.find((d) => d.resultsId === s.resultsId) ?? { tableId: "", resultsId: s.resultsId },
+    tableName: s.tableName, resultsName: s.resultsName, reason: null, n: xyDrawnN(s.datasets),
+    datasets: s.datasets.map((d) => d.name),
+  }));
+}
+
+/** The other tables' data sets a graph draws, frozen or not, outside
+ *  React (layout source data, the statistics table). */
+export function graphDataSetStatus(project: Project, graph: GraphSheet, kind: GraphKindDef | undefined,
+  own: Own, resultOf: (res: ResultsSheet) => unknown): DataSetStatus[] {
+  if (graph.frozen) return frozenDataSetStatus(project, graph);
+  if (!kind?.dataSetSpace || !graph.dataSets?.length) return [];
+  return drawDataSets(kind, own, graph.dataSets, dataSetSources(project, graph.dataSets), resultOf).status;
+}
+
 export function useGraphDataSets(graph: GraphSheet, kind: GraphKindDef | undefined, own: Own) {
   const { project, results } = useProject();
   const sets = !graph.frozen && kind?.dataSetSpace ? graph.dataSets : undefined;
@@ -148,5 +171,7 @@ export function useGraphDataSets(graph: GraphSheet, kind: GraphKindDef | undefin
     [dataSets, slices]);
   const names = useMemo(() => (slices.length
     ? (result as DrawnResult).datasets.map((d) => d.name) : null), [result, slices]);
-  return { result, status: drawn?.status ?? [], names, compose, split };
+  const frozen = useMemo(() => (graph.frozen ? frozenDataSetStatus(project, graph) : null),
+    [project, graph]);
+  return { result, status: frozen ?? drawn?.status ?? [], names, compose, split };
 }

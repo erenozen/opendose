@@ -20,7 +20,7 @@ import {
 } from "../export/settings";
 import { useExportSettings } from "../export/useExportSettings";
 import { DENSE_POINTS, hasWebglTraces } from "../graph/dense";
-import type { SchemeId } from "../lib/palette";
+import { isDarkMode, type SchemeId } from "../lib/palette";
 import type { ExportFormat, ExportPrefs } from "../project/types";
 import { Button, Field, notify, Num, NumberField, SwapLabel, useLabelSwap } from "./ui";
 import Popover from "./ui/Popover";
@@ -152,7 +152,8 @@ export default function ExportPanel({
     setBusy(true);
     try {
       const withRecipe = recipe && graphId && RECIPE_FORMATS.has(eff.format)
-        ? recipeText(project, graphId, { export: sanitizeExport(eff), journal, savedWith: currentSavedWith() })
+        ? recipeText(project, graphId, { export: sanitizeExport(eff), journal,
+          theme: isDarkMode() ? "dark" : "light", savedWith: currentSavedWith() })
         : undefined;
       const blob = await graphBlob(gd, eff, scheme, jx, withRecipe);
       const name = file(EXTENSIONS[eff.format]);

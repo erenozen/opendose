@@ -3,7 +3,7 @@
 // driving Plotly from their own effect: it follows the container's size,
 // applies the graph's format (applyFormat), enables annotation dragging
 // (usePlotEdits) and purges Plotly on unmount.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type Plotly from "plotly.js-dist-min";
 import { plotlyNow } from "../lib/plotly";
 import { PlotStatus } from "./PlotStatus";
@@ -12,6 +12,7 @@ import { applyFormat, type FormatContext } from "./apply";
 import { densify } from "./dense";
 import { plotConfig } from "./edits";
 import { EMPTY_FORMAT, type GraphFormat } from "./format";
+import { legendAbove, NARROW_PLOT } from "./narrow";
 import { usePlotEdits } from "./usePlotEdits";
 
 export interface FormattedPlotProps {
@@ -32,13 +33,25 @@ export interface FormattedPlotProps {
   scrollZoom?: boolean;
   /** Called after every draw and resize (e.g. to measure the plot area). */
   onDrawn?: (div: HTMLDivElement) => void;
+  /** On a phone-width graph card, a legend at the right goes above the
+   *  plot (graph/narrow.ts legendAbove); files keep it where it was. */
+  narrowLegend?: boolean;
 }
+
+/** The plot div with the layout values a narrow screen replaced, which
+ *  export/figure.ts puts back. */
+type ScreenDiv = HTMLDivElement & { _odScreenOnly?: Record<string, unknown> };
+
+/** A graph card's plot at phone width (not a layout's panel, whose page
+ *  shows what it exports). */
+const isNarrow = (div: HTMLDivElement) => !!div.closest(".plot-card") && div.clientWidth <= NARROW_PLOT;
 
 export default function FormattedPlot({
   traces, layout, format = EMPTY_FORMAT, onFormatChange, ctx, filename, label,
-  scrollZoom = true, onDrawn,
+  scrollZoom = true, onDrawn, narrowLegend = false,
 }: FormattedPlotProps) {
   const el = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
   const drawnRef = useRef(onDrawn);
   useEffect(() => { drawnRef.current = onDrawn; }, [onDrawn]);
   const { rev, attach } = usePlotEdits(format, onFormatChange);
@@ -52,6 +65,7 @@ export default function FormattedPlot({
     let raf = 0;
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
+      setNarrow(isNarrow(div));
       raf = requestAnimationFrame(() => {
         // Not while hidden (a Suspense fallback shows): Plotly refuses.
         if ((div as unknown as { _fullLayout?: unknown })._fullLayout
@@ -73,8 +87,12 @@ export default function FormattedPlot({
     const div = el.current;
     if (!div) return;
     const out = applyFormat(traces as never, layout, format, { ...ctx, editRevision: rev });
+    const moved = narrowLegend && narrow ? legendAbove(out.layout, format) : null;
     void draw(async (P) => {
-      await P.react(div, densify(out.traces).traces as Plotly.Data[], out.layout, plotConfig({
+      if (moved) (div as ScreenDiv)._odScreenOnly = moved.figure;
+      else delete (div as ScreenDiv)._odScreenOnly;
+      await P.react(div, densify(out.traces).traces as Plotly.Data[],
+        moved ? { ...out.layout, ...moved.screen } : out.layout, plotConfig({
         responsive: true, scrollZoom, displaylogo: false,
         toImageButtonOptions: { format: "svg", filename },
       }, format, !!onFormatChange));
@@ -82,7 +100,7 @@ export default function FormattedPlot({
       drawnRef.current?.(div);
     });
   }, [traces, layout, format, ctx, rev, filename, scrollZoom, onFormatChange, attach, draw,
-    attempt]);
+    attempt, narrowLegend, narrow]);
 
   return (
     // An image has no interactive children: not while it offers Try again.

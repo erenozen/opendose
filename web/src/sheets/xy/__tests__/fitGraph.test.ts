@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   addDropLines, DEFAULT_XY_GRAPH, dropLabelText, dropLegend, dropPoints, gapSegment, normalizeXYGraph,
+  responsePlace,
 } from "../fitGraph.ts";
 import type { Layout } from "../../../graph/apply.ts";
 
@@ -142,8 +143,44 @@ test("legend: what the drop lines mark, and why a curve has none", () => {
   assert.equal(dropLegend(ref.cases.extrapolated, { dropLines: true }),
     "No IC50 lines for Drug A: the IC50 lies above the highest concentration tested.");
   // a Y axis break: the response 50.4181 inside it gets the reason; outside it, the lines
-  assert.equal(dropLegend(ref.cases.relative_4pl, { dropLines: true }, { from: 40, to: 60 }),
+  assert.equal(dropLegend(ref.cases.relative_4pl, { dropLines: true }, { gap: { from: 40, to: 60 } }),
     "No IC50 lines for Drug A: the response at the IC50 (50.42) falls in the break of the Y axis.");
-  assert.equal(dropLegend(ref.cases.relative_4pl, { dropLines: true }, { from: 10, to: 20 }),
+  assert.equal(dropLegend(ref.cases.relative_4pl, { dropLines: true }, { gap: { from: 10, to: 20 } }),
     dropLegend(ref.cases.relative_4pl, { dropLines: true }));
+});
+
+test("legend: a response outside the Y axis range is not said to fall in the break", () => {
+  const legend = (y: Parameters<typeof dropLegend>[2]) => dropLegend(ref.cases.relative_4pl, { dropLines: true }, y);
+  // above the maximum, with a break below it: outside the range, not in the break
+  assert.equal(legend({ min: 0, max: 40, gap: { from: 10, to: 20 } }),
+    "No IC50 lines for Drug A: the response at the IC50 (50.42) lies outside the Y axis range (0 to 40).");
+  // the break reaches past the maximum, so it is not drawn; 50.42 is above the axis
+  assert.equal(legend({ min: 0, max: 45, gap: { from: 40, to: 60 } }),
+    "No IC50 lines for Drug A: the response at the IC50 (50.42) lies outside the Y axis range (0 to 45).");
+  // below a minimum set alone; above a maximum set alone
+  assert.equal(legend({ min: 60 }),
+    "No IC50 lines for Drug A: the response at the IC50 (50.42) lies outside the Y axis range (from 60).");
+  assert.equal(legend({ max: 30 }),
+    "No IC50 lines for Drug A: the response at the IC50 (50.42) lies outside the Y axis range (up to 30).");
+  // inside the range and inside a drawn break: the break
+  assert.equal(legend({ min: 0, max: 110, gap: { from: 40, to: 60 } }),
+    "No IC50 lines for Drug A: the response at the IC50 (50.42) falls in the break of the Y axis.");
+  // a break the range leaves undrawn (it reaches the minimum) is not consulted
+  assert.equal(legend({ min: 45, max: 110, gap: { from: 40, to: 60 } }), legend(undefined));
+  assert.equal(responsePlace(50, { min: 0, max: 40 }), "outside");
+  assert.equal(responsePlace(40, { min: 0, max: 40 }), "y");
+  assert.equal(responsePlace(30, { gap: { from: 20, to: 40 } }), "break");
+  assert.equal(responsePlace(50, { gap: { from: 20, to: 40 } }), "y3");
+});
+
+test("no lines for a response outside the Y axis range, with or without a break", () => {
+  const at = (y: number) => [{ ds: 0, name: "A", label: "IC50", kind: "relative" as const,
+    drawn: true as const, x: -7, y, value: 1e-7 }];
+  const split = { yaxis: { range: [0, 10] }, yaxis3: { range: [20, 40] } } as unknown as Layout;
+  const above = addDropLines(split, at(50.4181), { y: { min: 0, max: 40, gap: { from: 10, to: 20 } } }, OPTS);
+  assert.equal((above.shapes ?? []).length, 0);
+  const below = addDropLines({} as Layout, at(50.4181), { y: { min: 60 } }, OPTS);
+  assert.equal((below.shapes ?? []).length, 0);
+  // inside the range the lines stay as they were
+  assert.equal(addDropLines({} as Layout, at(50.4181), { y: { min: 0, max: 110 } }, OPTS).shapes.length, 2);
 });

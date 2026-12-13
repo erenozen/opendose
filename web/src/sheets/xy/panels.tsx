@@ -12,7 +12,7 @@ import {
   SUBCOLUMN_FORMAT_HAS_N, SUBCOLUMN_FORMAT_LABELS,
 } from "../../project/types";
 import { xTickFormatter, xTicks as xTicksOf } from "../../project/xformat";
-import type { AnalysisResult, OptionsState } from "../../types";
+import type { AnalysisResult, ErrorBarKind, OptionsState } from "../../types";
 import LongTableButton from "../common/LongTableButton";
 import type { AsideProps, ControlsProps, PlotProps, ResultsProps } from "../types";
 import { ANALYSIS_NONLIN, GRAPH_XY } from "../../project/builtin";
@@ -194,7 +194,7 @@ export function NonlinMethods({ table, result, options }:
 }
 
 export function XYPlot({ graph, table, result, options, titles, scheme, format, onFormatChange,
-  onPointPick }: PlotProps<OptionsState, AnalysisResult>) {
+  onPointPick, also }: PlotProps<OptionsState, AnalysisResult>) {
   // Dates / elapsed times: X ticks read as dates or h:mm:ss.
   const xTickFormat = useMemo(() => xTickFormatter(table) ?? undefined, [table]);
   const xTicks = useMemo(() => (xTickFormat
@@ -213,12 +213,15 @@ export function XYPlot({ graph, table, result, options, titles, scheme, format, 
     ? { points: dropPoints(shown), label: xs.dropLabel, unit } : undefined),
   [xs.dropLines, xs.dropLabel, shown, unit]);
   // "In the figure": the legend sentence drawn into the figure (exports
-  // carry it); "Under the graph" opens the legend card instead.
-  const yGap = format?.y?.gap ?? null;
+  // carry it), naming the other tables plotted as the card does; "Under
+  // the graph" opens the legend card instead.
+  const yAxis = format?.y;
   const xZero = !!format?.x?.zeroBreak;
-  const caption = useMemo(() => (xs.caption === "figure"
-    ? fitCaption(table, shown, options, xs, yGap, xZero) || undefined : undefined),
-  [xs, table, shown, options, yGap, xZero]);
+  const caption = useMemo(() => {
+    if (xs.caption !== "figure") return undefined;
+    const own = fitCaption(table, shown, options, xs, yAxis, xZero);
+    return own ? (also ? `${own} ${also}` : own) : undefined;
+  }, [xs, table, shown, options, yAxis, xZero, also]);
   // A clicked point: the result's data set i is the table's data set of
   // the same index when every one was analysed, else the one of its name.
   // Data sets of other tables (P-133) come after the table's own and
@@ -238,8 +241,15 @@ export function XYPlot({ graph, table, result, options, titles, scheme, format, 
     <PlotPanel result={shown} scheme={scheme} xTitle={titles.x} yTitle={titles.y}
       xTickFormat={xTickFormat} xTicks={xTicks} format={format} onFormatChange={onFormatChange}
       rowTitles={table.rowTitles} drop={drop} caption={caption} onPointClick={pick}
-      xUnit={table.xUnit || ""} />
+      xUnit={table.xUnit || ""} errorBars={errorBarsOf(options)} />
   );
+}
+
+/** The error bars the analysis draws ("sd" when it does not say, as
+ *  the engine does). */
+function errorBarsOf(options: unknown): ErrorBarKind {
+  const e = (options as { errorBars?: unknown } | null)?.errorBars;
+  return e === "sem" || e === "ci95" || e === "range" || e === "none" ? e : "sd";
 }
 
 /** SRB / MTT plate import: replaces the table and sets the fit up the way

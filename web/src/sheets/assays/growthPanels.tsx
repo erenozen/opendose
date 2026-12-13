@@ -168,6 +168,6 @@ export function GrowthPlot({ table, result, titles, scheme, format, onFormatChan
   return (
     <PlotPanel result={result} scheme={scheme} xTitle={titles.x} yTitle={titles.y}
       xTickFormat={xTickFormat} xTicks={xTicks} format={format} onFormatChange={onFormatChange}
-      rowTitles={table.rowTitles} />
+      rowTitles={table.rowTitles} errorBars="sd" />
   );
 }

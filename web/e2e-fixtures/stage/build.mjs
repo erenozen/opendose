@@ -23,6 +23,8 @@
 //   estimation-margins.json  a t test with an equivalence margin of ±1 and
 //                      the estimation plot that draws it (P-12)
 //   fit-split-axis.json  IC50 drop lines on a Y axis with a break (P-23)
+//   fit-axis-outside.json  the IC50 response above a fixed Y axis whose
+//                      break is not drawn: the legend says so (P-23)
 //   zero-break.json    two curves with vehicle wells drawn left of an X axis
 //                      break, each Top held at its own wells (P-104)
 //   time-stars.json    tumour volume by day, Sidak stars at each day on its
@@ -1331,4 +1333,24 @@ const longData = (name, names, rows, categorical) => data(name, {
     col("Control", [98, 101, 99]), col("Treated", [61, 58, 64])] }));
   write("multi-table.json", project("Two assays on one graph",
     [a, ra, g, b, rb, nm, rnm, viability], { selected: g.id }));
+}
+
+// fit-axis-outside.json: the example dose-response with IC50 drop lines on
+// a Y axis fixed at 0 to 45 with a break from 40 to 60. The break reaches
+// past the top, so it is not drawn, and the response at the IC50 (50.42)
+// lies above the axis: the legend says that, not "in the break"
+// (sheets/xy/fitGraph.ts responsePlace)
+{
+  n = 0;
+  const reps = [["98.2", "101.5", "99.1"], ["97.0", "95.8", "99.9"], ["93.4", "90.1", "92.7"],
+    ["78.9", "82.3", "80.0"], ["51.2", "48.7", "50.9"], ["22.1", "25.6", "24.0"],
+    ["8.9", "10.2", "7.5"], ["3.1", "4.4", "2.2"], ["1.0", "0.5", "2.1"]];
+  const t = data("Dose response", table("xy", { x: doses, xTitle: "[Conc.]", xUnit: "M",
+    yTitle: "Response", datasets: [{ name: "Drug A", subTitles: ["", "", ""], rows: reps }] }));
+  const r = results(t, "nonlin", { model: "log_inhibitor_vs_response_4pl", errorBars: "sd",
+    autoFit: "requested" }, "Nonlin fit of Dose response");
+  const g = graph(t, r, "xy", "Graph of Dose response");
+  g.settings.xy = { dropLines: true, caption: "below" };
+  g.settings.format = { y: { min: 0, max: 45, gap: { from: 40, to: 60 } } };
+  write("fit-axis-outside.json", project("Fit graph, IC50 above the axis", [t, r, g], { selected: g.id }));
 }

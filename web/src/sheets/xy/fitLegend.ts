@@ -13,7 +13,7 @@ import { numericData } from "../../project/table.ts";
 import type { DataTableModel } from "../../project/types.ts";
 import { formatSig } from "../../types.ts";
 import { maxOf, minOf } from "../../lib/extent.ts";
-import { dropLegend, type XYGraphSettings } from "./fitGraph.ts";
+import { dropLegend, type XYGraphSettings, type YAxis } from "./fitGraph.ts";
 import { unknownMarkers } from "./interpolation.ts";
 import { beyondData } from "./curveRange.ts";
 import { zeroBreakLegend } from "./zeroBreak.ts";
@@ -51,11 +51,12 @@ function fittedWhat(table: DataTableModel, options: R): string {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The legend's description of a curve-fit graph ("" when the result
- *  has no fitted curve). `yGap`: the graph's Y axis break, if any (the
- *  drop lines skip a response inside it, fitGraph.ts dropLegend).
+ *  has no fitted curve). `yAxis`: the graph's Y axis (the drop lines
+ *  skip a response inside its break or outside its range, fitGraph.ts
+ *  dropLegend).
  *  `xZero`: the zero dose is drawn left of an X axis break (P-104). */
 export function fitLegendClause(table: DataTableModel, result: unknown, options: unknown,
-  settings: XYGraphSettings, yGap?: { from: number; to: number } | null, xZero = false): string {
+  settings: XYGraphSettings, yAxis?: YAxis, xZero = false): string {
   const r = result as R | null;
   if (!r || r.error || !Array.isArray(r.datasets)) return "";
   const sets = (r.datasets as R[]).filter((d) => d?.fit && !d.error);
@@ -100,7 +101,7 @@ export function fitLegendClause(table: DataTableModel, result: unknown, options:
   }
   const zero = xZero ? zeroBreakLegend(result, options) : "";
   if (zero) parts.push(zero);
-  const drop = dropLegend(result, settings, yGap);
+  const drop = dropLegend(result, settings, yAxis);
   if (drop) parts.push(drop);
   return parts.join(" ");
 }
@@ -130,10 +131,26 @@ export function xyN(table: DataTableModel): string | null {
   return nStatement(groups, { nUnit: "values" }, { unit: xyReplicateUnit(groups) });
 }
 
+/** n at each X as xyN states it, counted from the points a curve-fit
+ *  result draws (each mean's n) instead of from a table: the n of a
+ *  frozen graph's data sets from other tables, whose tables it does not
+ *  keep (graph/dataSets.ts frozenSlices). */
+export function xyDrawnN(datasets: unknown[]): string | null {
+  const groups = datasets.map((d): GroupN => {
+    const r = (d ?? {}) as { name?: unknown; points?: { bars?: { mean?: unknown; n?: unknown }[] } };
+    const counts = (r.points?.bars ?? []).filter((b) => b?.mean !== null && b?.mean !== undefined)
+      .map((b) => Number(b.n)).filter((k) => Number.isFinite(k) && k > 0);
+    if (!counts.length) return { name: String(r.name ?? ""), n: 0 };
+    const lo = minOf(counts), hi = maxOf(counts);
+    return { name: String(r.name ?? ""), n: lo, ...(hi !== lo ? { nMax: hi } : {}) };
+  }).filter((g) => g.n > 0);
+  return nStatement(groups, { nUnit: "values" }, { unit: xyReplicateUnit(groups) });
+}
+
 /** The legend sentence drawn inside the figure ("In the figure"). */
 export function fitCaption(table: DataTableModel, result: unknown, options: unknown,
-  settings: XYGraphSettings, yGap?: { from: number; to: number } | null, xZero = false): string {
-  const clause = fitLegendClause(table, result, options, settings, yGap, xZero);
+  settings: XYGraphSettings, yAxis?: YAxis, xZero = false): string {
+  const clause = fitLegendClause(table, result, options, settings, yAxis, xZero);
   if (!clause) return "";
   const n = xyN(table);
   return n ? `${clause} ${n}.` : clause;

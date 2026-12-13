@@ -1045,3 +1045,52 @@ dialog's refusal reasons (other table type, X in another unit) were
 reviewed at 390 px. Follow-ups: the in-figure caption mode, a frozen
 graph's legend card and the statistics-table export still describe the
 graph's own table only.
+
+
+## Graph follow-ups (2026-12-13)
+
+Follow-ups of P-23, P-70, P-14, P-57, P-90, P-112 and P-133. Each was
+reproduced on main (57dbd87) first.
+
+- Phone width, every graph kind: on a graph card at most 560 px wide, or
+  under `(hover: none)`, Plotly's mode bar sits in a 32 px band above the
+  figure (`components/plotCard.css`, container query), so it no longer
+  covers the legend (the residual QQ graph's "Treated") or brackets.
+- Contingency graphs at that width draw their legend in one row above
+  the plot (`graph/narrow.ts`), unless Format graph places or hides it.
+  On screen only: `export/figure.ts` puts the figure's own legend back.
+- Ruling 10 for both, and for the XY hover below:
+  `web/scripts/export-hashes.mjs` (now `--project`, `--width`) on main and
+  on the branch, at 1500 and 390 px, gave the same SHA-256 everywhere:
+  example graph PNG `8cb415363572…`, SVG `1f92c44e84bc…`, PDF
+  `8c0cf0f8ae78…` (as in P-112 above); residual QQ graph PNG
+  `be056eddef63…`, SVG `cafb168333f6…`, PDF `c4ceecd9cd9a…`; the
+  contingency-brackets stage graph PNG `013a58806f9f…`, SVG
+  `1d6bf89845c4…`, PDF `43407039f868…`; the fit-graph stage graph (error
+  bars SD) PNG `965c851fa81f…`, SVG `c28c62b16492…`, PDF `9f0a0b0519ff…`.
+  e2e-export checks the QQ and contingency graphs' PNG, SVG and PDF at
+  390 px against 1500 px byte for byte (uids and PDF stamps masked).
+- Y axis break (P-23): a response outside a range fixed in Format axes
+  is said to lie outside it ("(0 to 45)"), not to fall in the break, and
+  gets no drop lines; a break reaching past a fixed end is not drawn and
+  not consulted (`sheets/xy/fitGraph.ts responsePlace`). e2e-figures: the
+  4PL reference (response 50.4181) on an axis fixed at 0 to 45 with a
+  break from 40 to 60.
+- Figure recipe (P-112): the payload records `"theme"`. A file exported in
+  the dark theme with print colours off reopens in a light-theme browser
+  with the dark theme switched on (the toast says so; Undo restores it)
+  and re-exports the identical PNG (e2e-export). With print colours on
+  nothing switches: the example PNG hashes `8cb415363572…` in the light
+  theme (print colours on or off) and in the dark theme with them on, and
+  `b3c2df9ce304…` only in the dark theme with them off.
+- Data sets of other tables (P-133): the in-figure caption, a frozen
+  graph's legend card and caption (n counted from the stored points) and
+  the statistics table's Figure panel name the other tables and their
+  analyses (e2e-figures, P-133 step). Graphs of one table are unchanged.
+- Competing-incidence graph (P-90): e2e-figures compares each group's
+  plotted curve at 5, 10, 15 and 20 months with
+  `engine/tests/reference/competing_risks.json` (within 1e-9) and with the
+  results sheet's table at month 20, and writes its PNG, SVG and PDF.
+- XY points (P-57 follow-up): the hover adds the error bar as drawn and
+  n ("SD 1.365, n = 3" for 51.2, 48.7, 50.9: Python statistics.stdev);
+  hover text is never drawn into a file (hashes above).
