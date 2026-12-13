@@ -1292,6 +1292,122 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
   await ck.getByRole("button", { name: "Close" }).click();
 }
 
+// P-110: align plot areas. A Bland-Altman plot whose Y axis is numbered
+// with four decimals (tick labels like -0.5000, its margin grows to fit
+// them) stacked over a column graph with labels 1 to 6, so their left axis
+// lines sit at different places; beside the column graph a shorter one.
+// "Align plot areas" moves and narrows the boxes: in the exported SVG the
+// stacked plot areas' left edges (the left axis lines) and right edges
+// coincide within 0.1 px, the row's tops and bottoms too, and each box
+// stays inside its old one. With "Same Y range in each row" the two graphs
+// side by side get one Y range. Measured here from the SVG itself: each
+// panel's nested <svg> (x, y, width, height, viewBox, preserveAspectRatio
+// meet) and the translate and clip rectangle of its plot group.
+{
+  const col = (vals, k) => ({ type: "column", x: Array(vals.length).fill(""), xTitle: "", xFormat: "numbers",
+    xUnit: "", yTitle: "", rowTitles: Array(vals.length).fill(""), subcolumnFormat: "replicates",
+    replicateLayout: "side_by_side", datasets: [{ name: "A", rows: vals.map((v) => [String(v)]) },
+      { name: "B", rows: vals.map((v) => [String(v * k)]) }] });
+  const graph = (id, parent, name, y) => ({ id, kind: "graph", parentId: parent, resultsId: null,
+    graphType: "scatter", name, settings: { titles: { x: "", y }, scheme: "default" } });
+  const ALIGN = join(tmp, "align.json");
+  writeFileSync(ALIGN, JSON.stringify({ version: 2, title: "Align check",
+    prefs: { defaultTableType: "column", errorBars: "sd", ciMethod: "asymptotic", scheme: "default", digits: 4 },
+    sheets: [
+      { id: "ad1", kind: "data", name: "Methods", table: { ...col([10.2, 11.5, 9.8, 12.4, 10.9], 1),
+        datasets: [{ name: "Assay 1", rows: [10.2, 11.5, 9.8, 12.4, 10.9].map((v) => [String(v)]) },
+          { name: "Assay 2", rows: [10.6, 11.1, 10.1, 12.9, 10.4].map((v) => [String(v)]) }] } },
+      { id: "ar1", kind: "results", parentId: "ad1", name: "Bland-Altman of Methods", analysis: "bland_altman",
+        options: {} },
+      { id: "ag1", kind: "graph", parentId: "ad1", resultsId: "ar1", graphType: "bland_altman_plot",
+        name: "Agreement", settings: { titles: { x: "", y: "" }, scheme: "default",
+          format: { y: { numbers: "decimal", decimals: 4 } } } },
+      { id: "ad2", kind: "data", name: "Large", table: col([1, 2, 3, 4], 1.4) },
+      graph("ag2", "ad2", "Graph large", "Count"),
+      { id: "ad3", kind: "data", name: "Side", table: col([2, 5, 7, 9], 1.2) },
+      graph("ag3", "ad3", "Graph side", "Count"),
+      { id: "al1", kind: "layout", name: "Aligned figure", graphIds: ["ag1", "ag2", "ag3"], grid: { rows: 2, cols: 2 },
+        page: { size: "a4", orientation: "portrait", width: 210, height: 297, margin: 15, background: "#ffffff" },
+        letters: { show: true, style: "upper", format: "plain", fontSize: 14, bold: true, font: "sans", position: "inside" },
+        items: [{ id: "ai1", kind: "graph", graphId: "ag1", x: 15, y: 15, w: 90, h: 70 },
+          { id: "ai2", kind: "graph", graphId: "ag2", x: 15, y: 90, w: 90, h: 70 },
+          { id: "ai3", kind: "graph", graphId: "ag3", x: 110, y: 90, w: 85, h: 60 }] },
+    ] }));
+  await page.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]', ALIGN);
+  await page.getByRole("treeitem", { name: "Aligned figure", exact: true }).first().locator(":scope > .nav-row").click();
+  await page.waitForFunction(() => document.querySelectorAll(".layout-graph .plot.js-plotly-plot").length >= 3,
+    null, { timeout: 60000 });
+  await page.waitForTimeout(800);
+  const bar = page.getByRole("group", { name: "Export page" });
+  const exportSvg = async () => {
+    await bar.getByLabel("Page export format").selectOption("svg");
+    return (await save(() => bar.getByRole("button", { name: "Export page" }).click())).buf.toString("utf8");
+  };
+  // plot areas in page px, in reading order (A, B, C)
+  const areas = (svg) => page.evaluate((text) => {
+    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+    return [...doc.documentElement.children]
+      .filter((e) => e.tagName === "svg" && e.querySelector(".cartesianlayer")).map((p) => {
+        const X = +p.getAttribute("x"), Y = +p.getAttribute("y");
+        const W = +p.getAttribute("width"), H = +p.getAttribute("height");
+        const vb = (p.getAttribute("viewBox") ?? `0 0 ${W} ${H}`).split(/[\s,]+/).map(Number);
+        const s = Math.min(W / vb[2], H / vb[3]);
+        const ox = X + (W - vb[2] * s) / 2 - vb[0] * s, oy = Y + (H - vb[3] * s) / 2 - vb[1] * s;
+        const g = p.querySelector(".cartesianlayer .overplot > g[clip-path]");
+        const m = /translate\(\s*([-\d.e]+)[ ,]+([-\d.e]+)/.exec(g.getAttribute("transform"));
+        const id = /#([^)'"]+)/.exec(g.getAttribute("clip-path"))[1];
+        const r = p.querySelector(`clipPath[id="${id}"] rect`);
+        // the left axis line where it is drawn (Plotly puts it on a half pixel)
+        const yl = /M\s*([-\d.e]+)/.exec(p.querySelector("path.ylines-above")?.getAttribute("d") ?? "");
+        return { box: { x: X, y: Y, w: W, h: H }, left: ox + +m[1] * s, top: oy + +m[2] * s,
+          yline: yl ? ox + +yl[1] * s : null,
+          right: ox + (+m[1] + +r.getAttribute("width")) * s, bottom: oy + (+m[2] + +r.getAttribute("height")) * s };
+      });
+  }, svg);
+  const before = await areas(await exportSvg());
+  expect("P-110: before aligning, the stacked graphs' left axis lines differ by more than 4 px",
+    before.length === 3 && Math.abs(before[0].left - before[1].left) > 4
+    && Math.abs(before[1].bottom - before[2].bottom) > 4,
+    JSON.stringify(before.map((a) => [+a.left.toFixed(2), +a.right.toFixed(2)])));
+  await page.getByLabel(/Same Y range in each row/).check();
+  await page.getByRole("button", { name: "Align plot areas" }).click();
+  const toast = page.locator(".toast .toast-message", { hasText: "Aligned the plot areas" }).last();
+  await toast.waitFor({ timeout: 90000 }).catch(() => {});
+  const msg = await toast.innerText().catch(() => "");
+  await page.waitForTimeout(800);
+  const after = await areas(await exportSvg());
+  const [a, b, c] = after;
+  expect("P-110 acceptance: after Align plot areas the left axis lines of the column coincide within 0.1 px",
+    after.length === 3 && Math.abs(a.left - b.left) < 0.1, `${a?.left} vs ${b?.left}; ${msg}`);
+  expect("P-110: the drawn left axis lines (path.ylines-above) coincide within 0.1 px",
+    a.yline !== null && b.yline !== null && Math.abs(a.yline - b.yline) < 0.1, `${a.yline} vs ${b.yline}`);
+  expect("P-110: and their X axes have one length (right edges within 0.1 px)",
+    Math.abs(a.right - b.right) < 0.1, `${a.right} vs ${b.right}`);
+  expect("P-110: the row's plot areas share their top and bottom within 0.1 px",
+    Math.abs(b.top - c.top) < 0.1 && Math.abs(b.bottom - c.bottom) < 0.1,
+    `${b.top}/${b.bottom} vs ${c.top}/${c.bottom}`);
+  const inside = after.every((x, i) => x.box.x >= before[i].box.x - 1e-6 && x.box.y >= before[i].box.y - 1e-6
+    && x.box.x + x.box.w <= before[i].box.x + before[i].box.w + 1e-6
+    && x.box.y + x.box.h <= before[i].box.y + before[i].box.h + 1e-6);
+  expect("P-110: every box stays inside where it was", inside,
+    JSON.stringify(after.map((x) => x.box)));
+  const yr = await page.evaluate(() => [...document.querySelectorAll(".layout-item")].map((it) =>
+    it.querySelector(".plot")?._fullLayout?.yaxis?.range?.map((v) => +v.toPrecision(10))));
+  expect("P-110: Same Y range in each row gives the two graphs side by side one Y range",
+    JSON.stringify(yr[1]) === JSON.stringify(yr[2]) && JSON.stringify(yr[0]) !== JSON.stringify(yr[1]),
+    JSON.stringify(yr));
+  expect("P-110: the toast says what was done", /^Aligned the plot areas of 3 graphs; gave 2 graphs one Y range per row\./.test(msg), msg);
+  // Undo twice: the boxes, then the ranges
+  await page.locator("header").getByRole("button", { name: "Undo" }).click();
+  await page.locator("header").getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(1200);
+  const undone = await areas(await exportSvg());
+  expect("P-110: Undo twice puts the boxes and the ranges back (the export as before)",
+    undone.every((x, i) => Math.abs(x.left - before[i].left) < 0.01 && Math.abs(x.top - before[i].top) < 0.01),
+    JSON.stringify(undone.map((x) => [+x.left.toFixed(2), +x.top.toFixed(2)])));
+  await bar.getByLabel("Page export format").selectOption("png");
+}
+
 console.log("files in", tmp);
 console.log("errors:", errors.length ? errors : "none");
 await browser.close();

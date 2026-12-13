@@ -23,6 +23,8 @@ export interface InspectorProps {
   onUnlink: (id: string) => void;
   onFill: (startId: string | null) => void;
   pickerRef: React.RefObject<HTMLSelectElement | null>;
+  /** Align plot areas (P-110, useAlignPlots.ts). */
+  align: { busy: boolean; alignable: boolean; run: (sameY: boolean) => void };
 }
 
 /** A number field that only commits valid values (NumberField shows the
@@ -83,6 +85,7 @@ export default function LayoutInspector(p: InspectorProps) {
   const { layout, project, readOnly, selected: it } = p;
   const graphs = project.sheets.filter((s): s is GraphSheet => s.kind === "graph");
   const [fillFrom, setFillFrom] = useState<string>("");
+  const [sameY, setSameY] = useState(false);
   const page = layout.page;
   const setPage = (patch: Partial<LayoutPage>, key: string | null = null) =>
     p.edit((l) => ({ ...l, page: { ...l.page, ...patch } }), key);
@@ -238,6 +241,26 @@ export default function LayoutInspector(p: InspectorProps) {
             <Button onClick={() => p.onFill(fillFrom || null)}
               disabled={!graphs.length}>Fill</Button>
           </div>
+        </section>
+
+        <section className="layout-section" aria-labelledby="li-align">
+          <h3 id="li-align">Align plot areas</h3>
+          <p className="hint-block">
+            Moves and narrows the graph boxes so graphs in a column share their
+            Y axis line and X axis length, and graphs in a row their top and
+            bottom. Each box stays inside where it was.
+          </p>
+          <label className="check-row">
+            <input type="checkbox" checked={sameY} onChange={(e) => setSameY(e.target.checked)} />
+            Same Y range in each row (sets each graph&apos;s Y minimum and maximum)
+          </label>
+          <Button className="layout-action" busy={p.align.busy} busyLabel="Aligning…"
+            disabled={!p.align.alignable} onClick={() => p.align.run(sameY)}>
+            Align plot areas
+          </Button>
+          {!p.align.alignable && (
+            <p className="hint-block">Place two graphs one above the other or side by side.</p>
+          )}
         </section>
 
         <section className="layout-section" aria-labelledby="li-page">

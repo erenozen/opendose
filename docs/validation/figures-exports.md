@@ -641,6 +641,99 @@ back in Inter; the three SVG exports set their tick labels in Arial at
 9.333 px and their axis titles in Arial at the same size on all three (11
 px), and stroke every axis line 1.333 px wide.
 
+## Click a graph element to format it, edit titles in place (P-106, 2026-11-24)
+
+On a graph sheet a click on an element opens its format section: the Y
+axis Format axes at the left Y axis, the X axis at X, a mark or a legend
+entry Format graph at that data set (its legend text focused for an
+entry), the title Format graph at the whole graph (the title focused). A
+double click on the graph title, an axis title or a legend entry puts a
+text box over it; Enter saves the text to the same field the dialogs
+write (`format.title`, `settings.titles`, `format.y2.title`,
+`format.datasets[i].legend`), Escape drops it. A dragged legend settles
+at the nearest Legend position. Nothing is drawn differently: exports
+read the same settings as before (`web/src/graph/pick.ts`,
+`PlotPicker.tsx`). Touch and keyboard keep the Settings buttons.
+
+`graph/__tests__/pick.test.ts`: hit testing on a 600 x 400 graph (title
+with 4 px slack, axis titles, legend, the axis bands, nothing inside the
+plot area or at a hidden axis), legend snapping (8 drop points),
+`pickText` / `commitPick` (the automatic text and an empty box go back
+to automatic), `plotConfig` (layouts and frozen graphs keep the same
+config object), and the edit revision set by a legend position.
+`scripts/e2e-figures.mjs` (the acceptance test) on a column graph of WT
+and KO: the Y axis click opens Format axes on "Left Y axis", the X axis
+on "X axis", the KO legend entry Format graph at data set 1 with "Legend
+text" focused (and KO stays visible), a WT point data set 0, the title
+"Whole graph" with "Graph title" focused; a double click on the title
+"Old title" and typing `Body weight at *day 7*` saves exactly that markup
+in the saved project's `format.title`, and the SVG export's title reads
+"Body weight at day 7" with "day 7" in an italic tspan; the Y title typed
+as "Mass (g)" is drawn and one Undo restores "Weight (g)"; Escape leaves
+"KO" in the legend; the legend dragged from the top right to the lower
+left settles at x = y = 0.01, anchors left and bottom, and Format graph
+shows "bottom-left".
+
+## Align plot areas in layouts (P-110, 2026-11-24)
+
+Layout inspector › Align plot areas measures each graph panel's plot area
+in the SVG the page export draws for it (the union of its subplots' clip
+rectangles, `layout/pageExport.ts plotAreaOf`), then moves and narrows the
+graph boxes (`layout/align.ts`): graphs stacked in a column get the
+rightmost plot-area left edge and the leftmost right edge, graphs side by
+side in a row the lowest top and highest bottom, repeated until the edges
+agree within 0.05 px (margins change with the box). Each new box lies
+inside the old one, so nothing new overlaps or leaves the page; no graph
+sheet changes, so a graph exported on its own is as before. "Same Y range
+in each row" first sets each row's graphs' Y minimum and maximum to the
+union of their drawn ranges (linear or log 10 axes; a log 2, ln,
+probability or broken axis is left alone and the toast says so), its own
+undo step.
+
+`layout/__tests__/align.test.ts`: columns and rows from box overlaps
+(chains join; less than half the narrower width shared is not a column);
+on margins of 72 and 40 px left, 12 and 30 px right, the aligned boxes'
+plot edges coincide to 1e-9 px and stay inside the old boxes; rows likewise;
+the result does not depend on the panels' order; a group that would leave
+less than 24 px of plot keeps its boxes; the shared range is the union for
+linear and log axes and refused for mixed scales, category and reversed
+axes or a single graph. `scripts/e2e-export.mjs` (the acceptance test): a
+Bland-Altman plot numbered with four decimals over a column graph, both 90
+mm wide, and a 60 mm high column graph beside the 70 mm one: before, the
+stacked left plot edges are 146.69 and 116.69 px in the exported page SVG;
+after Align plot areas both are 146.69 px (within 0.1 px), as are the drawn
+axis lines (`path.ylines-above`, 146.19 px), the right edges (380.69 px)
+and the row's tops and bottoms (352.16 and 519.16 px); every box is inside
+its old one; the two graphs of the row share the Y range 0.598 to 11.637;
+two Undos give back the page exported before.
+
+## Residual QQ plots and frequency histograms as graph sheets (P-70, 2026-11-24)
+
+The Residuals section of a column t test or ANOVA has "Make graph" under
+its QQ plot, and a frequency distribution under its histogram: each makes
+a graph sheet (graph kinds `residual_qq` and `frequency_histogram` of
+column tables, `sheets/column/residualGraphs.ts`) drawn from the result
+the results sheet shows, through the format layer, so it formats, exports
+and goes into layouts as any graph. Once made, the button opens it.
+
+`sheets/column/__tests__/residualGraphs.test.ts`: the QQ graph's data
+sets follow the test (the two compared groups, one "Differences" set for
+paired designs, every data set of an ANOVA), one tagged trace per group
+with the line y = x over every point; a message instead of an empty
+graph without residuals; the histogram's bars are the result's counts at
+the bin centers on the table's data sets, steps at the upper edges when
+cumulative. `scripts/e2e-figures.mjs` (the acceptance test): Control
+(23.1, 25.4, 21.8, 24.9, 22.6, 26.0, 27.3, 20.9) and Treated (28.4, 30.2,
+27.1, 31.5, 29.0, 28.8, 33.0, 26.5) under an unpaired t test: the QQ
+graph's 16 points are the standardized residuals computed in the test
+(value minus group mean over the pooled SD on 14 df: Control -1.4061 to
+1.4968, Treated -1.2757 to 1.6726, to 1e-9) against symmetric theoretical
+quantiles; its SVG export holds 16 points and both axis titles; Format
+graph lists Control and Treated. A frequency distribution with bin width
+2: the histogram's bars at 20 to 34 are the frequency table's counts
+(Control 1, 2, 2, 2, 1, 0, 0, 0; Treated 0, 0, 0, 1, 3, 2, 1, 1), equal
+to the values counted into [center − 1, center + 1) in the test; both
+graphs draw on a layout.
 
 ## Decimal comma and thousands (P-80, 2026-11-24)
 

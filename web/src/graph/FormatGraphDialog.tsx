@@ -1,7 +1,7 @@
 // Format Graph: how each data set is drawn (symbols, lines, error bars,
 // bars and boxes, position) and graph-wide choices (plotting order,
 // spacing, reference lines, title, legend, fonts, number at risk).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Modal from "../components/Modal";
 import { IconButton } from "../components/ui";
 import {
@@ -32,8 +32,17 @@ const PATTERN_LABELS: Record<string, string> = {
   "|": "Vertical", "+": "Grid", ".": "Dots",
 };
 
+/** Where Format graph opens: the element clicked on the graph (P-106). */
+export interface FormatGraphStart {
+  tab?: "datasets" | "graph";
+  /** The data set to show first. */
+  ds?: number;
+  /** The field to focus: the graph title, the legend, a data set's legend text. */
+  focus?: "title" | "legend" | "legendText";
+}
+
 export default function FormatGraphDialog({
-  format, datasets, features, scheme, hasRowTitles, onApply, onClose,
+  format, datasets, features, scheme, hasRowTitles, onApply, onClose, start,
 }: {
   format: GraphFormat;
   datasets: string[];
@@ -42,15 +51,22 @@ export default function FormatGraphDialog({
   hasRowTitles: boolean;
   onApply: (f: GraphFormat) => void;
   onClose: () => void;
+  start?: FormatGraphStart;
 }) {
   const [draft, setDraft] = useState(format);
   const [applied, setApplied] = useState(format);
-  const [tabState, setTab] = useState<"datasets" | "graph">("datasets");
+  const [tabState, setTab] = useState<"datasets" | "graph">(start?.tab ?? "datasets");
   // Heat maps, forest and volcano plots have nothing to set per data set.
   const tab = features.noDatasets ? "graph" : tabState;
-  const [sel, setSel] = useState(0);
+  const first = start?.ds !== undefined && start.ds >= 0 && start.ds < datasets.length ? start.ds : 0;
+  const [sel, setSel] = useState(first);
   const [target, setTarget] = useState<Target>("this");
-  const [selected, setSelected] = useState<Set<number>>(() => new Set([0]));
+  const [selected, setSelected] = useState<Set<number>>(() => new Set([first]));
+  const titleRef = useRef<HTMLElement>(null);
+  const legendRef = useRef<HTMLSelectElement>(null);
+  const legendTextRef = useRef<HTMLElement>(null);
+  const focusRef = start?.focus === "title" ? titleRef : start?.focus === "legend" ? legendRef
+    : start?.focus === "legendText" ? legendTextRef : undefined;
   const [unit, setUnit] = useSizeUnit();
   const dark = isDarkMode();
   const chrome = dark ? CHROME_DARK : CHROME_LIGHT;
@@ -93,6 +109,7 @@ export default function FormatGraphDialog({
 
   return (
     <Modal title="Format graph" className="modal-wide fmt-dialog" onClose={requestClose}
+      initialFocus={focusRef}
       onSubmit={() => { if (dirty) onApply(draft); onClose(); }}
       actions={<DialogActions onCancel={onClose} onApply={apply} dirty={dirty} />}>
       <SizeUnitChoice unit={unit} onChange={setUnit} />
@@ -154,6 +171,7 @@ export default function FormatGraphDialog({
             <CheckField label="Show on graph" checked={cur.show !== false}
               onChange={(v) => set({ show: v ? undefined : false })} />
             <TextField label="Legend text" marks value={cur.legend} placeholder={names[sel]}
+              inputRef={legendTextRef}
               onChange={(v) => set({ legend: v })} />
           </Section>
 
@@ -308,8 +326,9 @@ export default function FormatGraphDialog({
           )}
           <Section title="Title and legend">
             <TextField label="Graph title" marks value={draft.title} placeholder="None"
+              inputRef={titleRef}
               onChange={(v) => setG("title", v)} />
-            <SelectField label="Legend" value={legendF.show ?? "auto"}
+            <SelectField label="Legend" value={legendF.show ?? "auto"} inputRef={legendRef}
               options={[["auto", "Automatic"], ["show", "Show"], ["hide", "Hide"]]}
               onChange={(v) => setLegend({ show: v === "auto" ? undefined : v })} />
             <SelectField label="Legend position" value={legendF.position ?? "auto"}
