@@ -25,6 +25,7 @@ import {
 } from "./options";
 import { runColumnStats, runMultiT, runRowMeans, runThreeWay, runTwoWay } from "./run";
 import { runReplicateTwoWay } from "./replicateMeans";
+import { twoWayTestLabel } from "./art";
 import { rowMeansTable } from "./tables";
 import { estimationAnalysis, estimationGraph } from "../../report/estimation";
 import { forestGraph, metaAnalysis } from "../../report/metaAnalysis";
@@ -101,6 +102,8 @@ export const twoWayAnalysis = defineAnalysis<TwoWayOptions, Result>({
   description: "Rows × datasets, ordinary or repeated measures; a mixed-effects "
     + "model when repeated values are missing. Tukey, Šídák or Bonferroni comparisons.",
   sheetName: (t) => `Two-way ANOVA of ${t}`,
+  sheetNameFor: (t, o) => `${twoWayTestLabel(o)} of ${t}`,
+  tabLabel: (o) => twoWayTestLabel(o),
   // new sheets: Kenward-Roger df for the mixed model (sheets/common/ddf.ts)
   defaultOptions: () => ({ ...DEFAULT_TWO_WAY, mixedDdf: DDF_NEW_SHEET }),
   normalizeOptions: (raw) => normalizeTwoWay(raw),

@@ -2136,6 +2136,13 @@ const axeOn = (sel) => page.evaluate(async ([src, s]) => {
   const switched = await rowsOf(".pane-results .art-anova");
   expect("P-85 the Method choice in the two-way controls runs the aligned rank transform",
     switched[0]?.startsWith(want[0]), switched[0]);
+  // the tab and the sheet name follow the test that ran
+  const tabs = await page.locator("nav[role=tablist] .tab-label-full").evaluateAll((els) => els.map((e) => e.dataset.label));
+  expect("the ART results tabs read Aligned rank transform ANOVA, not Two-way ANOVA",
+    tabs.length === 2 && tabs.every((t) => /^Aligned rank transform ANOVA [12]$/.test(t)), tabs.join(" | "));
+  expect("the switched sheet is renamed for the aligned rank transform",
+    await page.getByRole("treeitem", { name: "Aligned rank transform ANOVA of Higgins 1990 Table 5", exact: true })
+      .count() === 1);
   await page.locator(".pane-controls").getByLabel("ART-C contrasts").selectOption("cells");
   await page.waitForFunction(() => document.querySelectorAll(".pane-results .art-contrasts tbody tr").length === 120,
     null, { timeout: 60000 }).catch(() => {});
