@@ -255,6 +255,16 @@ export function describeResult(result: unknown): TestInfo {
       info.statisticWithDf = true;
       info.nUnit = "values";
       return withMc(info, r.multiple_comparisons);
+    case "nway_anova": {
+      // factorial ANOVA of a long table (P-130, sheets/multivariable/nway.ts)
+      const k = Array.isArray(r.factor_names) ? r.factor_names.length : 0;
+      info.test = `${k}-way factorial ANOVA (${String(r.design ?? "")}; sum-to-zero coding, Type III sums of squares)`;
+      info.sided = "two-sided";
+      info.exactP = true;
+      info.statisticWithDf = true;
+      info.nUnit = "values";
+      return withMc(info, Array.isArray(r.comparisons) ? r.comparisons[0] : null);
+    }
     case "multiple_row_tests": {
       const t = String(r.test ?? "");
       info.test = `multiple ${t === "welch" ? "Welch t tests" : t === "paired" ? "paired t tests"
@@ -384,6 +394,17 @@ export function describeResult(result: unknown): TestInfo {
         .map((c: R) => ({ name: c.b != null ? `${c.a} · ${c.b}` : String(c.a), n: c.n_units }))
         .filter((g: GroupN) => num(g.n));
       return withMc(info, r.comparisons);
+    }
+    case "glmm": {
+      // generalized linear mixed model (P-129, sheets/common/glmmModel.ts)
+      info.test = `${r.family === "binomial" ? "binomial (logit)" : "Poisson (log)"} generalized linear mixed `
+        + `model (maximum likelihood, ${num(r.n_agq) && r.n_agq > 1 ? `adaptive Gauss-Hermite, ${r.n_agq} points`
+          : "Laplace"}; ${String(r.formula ?? "")}; ${r.n_values} rows from ${r.n_groups} ${String(r.group ?? "")} groups; `
+        + "Wald tests)";
+      info.sided = "two-sided";
+      info.exactP = true;
+      info.nUnit = "subjects";
+      return info;
     }
     case "mixed_timecourse": {
       info.test = `mixed-effects model for repeated measures (REML; ${String(r.covariance?.label ?? "")

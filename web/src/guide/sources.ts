@@ -313,6 +313,11 @@ export const SRC = {
   // Negative binomial regression: MASS::glm.nb, the reference method.
   venablesRipley2002: { label: "Venables & Ripley 2002, Modern Applied Statistics with S, 4th ed., section 7.4",
     url: "https://doi.org/10.1007/978-0-387-21706-2" },
+  // Mixed models for counts and proportions (P-129): a GLMM with the
+  // experiment or animal as a random intercept; its estimates are
+  // conditional on the group.
+  bolker2009: { label: "Bolker et al. 2009, Generalized linear mixed models: a practical guide for ecology and evolution, Trends Ecol Evol 24:127",
+    url: "https://doi.org/10.1016/j.tree.2008.10.008" },
   // Firth's logistic regression (P-89): finite, less biased estimates
   // under separation, shrunk toward no effect. Crossref: Biometrika
   // 80(1):27-38 and Stat Med 21(16):2409-2419, read 2026-11-24.

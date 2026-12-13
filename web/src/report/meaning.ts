@@ -999,6 +999,55 @@ function countModelMeaning(r: R, style: PStyle): Meaning | null {
     `${model}: ${why}`);
 }
 
+/** Generalized linear mixed model (P-129): the odds or rate ratio of the
+ *  first coefficient within a group, with the boundary or convergence
+ *  state next to it. */
+function glmmMeaning(r: R, style: PStyle): Meaning | null {
+  const coefs: R[] = (Array.isArray(r.fixed_effects) ? r.fixed_effects : [])
+    .filter((c: R) => c && c.term !== "(Intercept)" && num(c.p));
+  if (!coefs.length) return null;
+  const binomial = r.family === "binomial";
+  const g = String(r.group ?? "group");
+  const test = `${binomial ? "Binomial" : "Poisson"} generalized linear mixed model: models ${binomial
+    ? "the share of positives out of the number counted" : "counts"} with each ${g} as a random intercept, so rows `
+    + `from the same ${g} are not counted as independent.`;
+  const sources = [SRC.bolker2009, binomial ? SRC.wartonHui2011 : SRC.mccullaghNelder1989];
+  if (r.converged === false) {
+    return meaning(`The model did not converge (${String(r.convergence ?? "")}), so its estimates should not be `
+      + "reported; simplify the model or check for a level with almost no positives.", sources, undefined, test);
+  }
+  const c = coefs[0];
+  const key = binomial ? "odds_ratio" : "rate_ratio";
+  if (!num(c[key])) return null;
+  const ci = ci2(c[`${key}_ci`]);
+  const lvl = num(r.ci_level) ? `${Number((r.ci_level * 100).toPrecision(4))}%` : "95%";
+  const ciT = ci ? `, ${lvl} CI ${fmt(ci[0])} to ${fmt(ci[1])}` : "";
+  const term = String(c.term);
+  const cut = term.indexOf(": ");
+  const variable = cut > 0 && !term.includes(" × ") ? term.slice(0, cut) : term;
+  const level = cut > 0 && !term.includes(" × ") ? term.slice(cut + 2) : null;
+  const ref = level ? (r.levels?.[variable] ?? [])[0] : null;
+  const outcome = String(r.outcome ?? "the outcome");
+  const what = binomial ? `the odds of ${outcome}${r.totals ? ` (out of ${String(r.totals)})` : ""}`
+    : `the rate of ${outcome}${r.exposure ? ` per unit of ${String(r.exposure)}` : ""}`;
+  const lead = level ? `${variable} ${level} multiplied ${what} by ${fmt(c[key])} compared with ${variable} ${ref ?? "the reference level"}`
+    : `Each one-unit increase in ${variable} multiplied ${what} by ${fmt(c[key])}`;
+  const sig = c.p < ALPHA;
+  const verdict = sig
+    ? `a ratio this far from 1 would be unusual (${P(c.p, style)}) if ${variable} had no effect`
+    : `the data do not show an effect (${P(c.p, style)}), and the CI includes 1`;
+  const bound = r.boundary ? `; the ${g} variance was estimated at zero (a boundary fit), so this is the ordinary `
+    + `${binomial ? "binomial" : "Poisson"} regression's estimate` : "";
+  return meaning(`${lead[0].toUpperCase()}${lead.slice(1)} within the same ${g} (${binomial ? "odds" : "rate"} `
+    + `ratio${ciT})${bound}; ${verdict}.`,
+    [...sources, sig ? S.greenland2016 : S.amrhein2019],
+    binomial ? `the odds ratio as the change for the whole population. It compares rows of the same ${g}; averaged over `
+      + `${g} groups the odds ratio is closer to 1, and it multiplies the odds, not the share of positives.`
+      : `the rate ratio as a difference in counts. It multiplies the expected count within a ${g}: when the reference rate `
+      + "is low, a large ratio can be a small change in counts.",
+    test);
+}
+
 /** Ordinal (proportional-odds) regression (P-88): the odds ratio of a
  *  higher score for the first predictor, and the proportional-odds check
  *  when it fails. */
@@ -1061,6 +1110,42 @@ function threeWayMeaning(r: R, style: PStyle): Meaning | null {
   return meaning(`The data do not show that any factor's effect depends on another (smallest interaction `
     + `${twos.length ? P(twos[0][1].p, style) : "P not available"}${threeT ? `; ${threeT}` : ""}); averaged over the others, `
     + `the main effects are ${list(mainT)}.`, [...sources, S.amrhein2019],
+  "“no interaction”: the effects are proven to add up. A large interaction P only means the data do not show the effects depend on each other.",
+  test);
+}
+
+/** Factorial ANOVA with two to six factors (P-130): the highest-order
+ *  interaction the data show first, as for three-way ANOVA; a full
+ *  factorial with k factors tests 2^k - 1 terms, so the count of tests is
+ *  said next to a lone small P. */
+function nwayMeaning(r: R, style: PStyle): Meaning | null {
+  const terms: R[] = (Array.isArray(r.anova) ? r.anova : []).filter((t: R) => t && num(t.p));
+  if (!terms.length) return null;
+  const parts = (t: R) => String(t.term).split(" × ");
+  const k = Array.isArray(r.factor_names) ? r.factor_names.length : 0;
+  const test = `${k}-way factorial ANOVA: splits the variation into ${k} factors and every interaction among them `
+    + `(${terms.length} terms, each tested against the residual).`;
+  const sources = [SRC.gpThreeWay, S.gpInteraction];
+  const MIS = "a significant main effect as an effect that holds at every level of the other factors. "
+    + "With an interaction, the effect of one factor depends on the levels of the others.";
+  const inter = terms.filter((t) => parts(t).length > 1);
+  const sig = inter.filter((t) => t.p < ALPHA)
+    .sort((a, b) => parts(b).length - parts(a).length || a.p - b.p);
+  const many = ` With ${terms.length} tests in one table, about one term in 20 with no real effect reaches P < 0.05 by chance.`;
+  if (sig.length) {
+    const top = sig[0], fs = parts(top), last = fs[fs.length - 1], rest = fs.slice(0, -1);
+    const more = sig.length - 1;
+    return meaning(`The effect of ${last} depended on ${list(rest)} (${top.term} interaction ${P(top.p, style)})`
+      + `${more ? `; ${more} other interaction${more > 1 ? "s" : ""} also had P < 0.05` : ""}, so describe the effect `
+      + `of ${last} at each ${rest.length > 1 ? "combination" : "level"} of ${list(rest)} rather than averaged over `
+      + `${rest.length > 1 ? "them" : "it"}.${sig.length === 1 && terms.length > 7 ? many : ""}`,
+    [...sources, S.greenland2016], MIS, test);
+  }
+  const mains = terms.filter((t) => parts(t).length === 1);
+  const smallest = [...inter].sort((a, b) => a.p - b.p)[0];
+  return meaning(`The data do not show that any factor's effect depends on another (smallest interaction `
+    + `${smallest ? `${smallest.term}, ${P(smallest.p, style)}` : "P not available"}); averaged over the others, `
+    + `the main effects are ${list(mains.map((t) => `${t.term} ${P(t.p, style)}`))}.`, [...sources, S.amrhein2019],
   "“no interaction”: the effects are proven to add up. A large interaction P only means the data do not show the effects depend on each other.",
   test);
 }
@@ -1267,12 +1352,14 @@ export function meaningOf(input: MeaningInput): Meaning | null {
       case "binomial_regression": return countModelMeaning(r, style);
       case "ordinal_regression": return ordinalMeaning(r, style);
       case "three_way_anova": return threeWayMeaning(r, style);
+      case "nway_anova": return nwayMeaning(r, style);
       case "mixed_nested_two_way":
       case "mixed_grouping": return mixedUnitMeaning(r, style);
       case "mixed_timecourse": return timecourseMeaning(r, style);
       // the general mixed model on a long table: its grouping column is the unit
       case "lmm": return mixedUnitMeaning({ ...r, analysis: "mixed_grouping", grouping: `${String(r.group)} groups`,
         n_units: r.n_groups?.[r.group], icc: r.variance_shares?.[r.group], design_note: undefined }, style);
+      case "glmm": return glmmMeaning(r, style);
       case "subject_auc": return subjectAucMeaning(r, style);
       case "qpcr": return qpcrMeaning(r, o, style);
       default: return input.analysisId === "quantal" ? quantalMeaning(r) : null;

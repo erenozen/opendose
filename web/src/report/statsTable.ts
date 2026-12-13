@@ -466,6 +466,42 @@ function coefficientRows(ctx: Ctx, r: R): StatsRow[] {
   });
 }
 
+/** Generalized linear mixed model (P-129): each term's Wald χ², then each
+ *  coefficient's odds or rate ratio with its Wald z and CI. */
+function glmmRows(ctx: Ctx, r: R): StatsRow[] {
+  const n = `${r.n_values} rows; ${r.n_groups} ${String(r.group ?? "")} groups`;
+  const key = String(r.ratio_key ?? (r.family === "binomial" ? "odds_ratio" : "rate_ratio"));
+  const ratio = key === "odds_ratio" ? "Odds ratio" : "Rate ratio";
+  const tests: R[] = Array.isArray(r.term_tests) ? r.term_tests : [];
+  const coefs: R[] = Array.isArray(r.fixed_effects) ? r.fixed_effects : [];
+  return [
+    ...tests.filter((t) => num(t?.chi2)).map((t) => finish(ctx, {
+      comparison: String(t.term ?? ""), n, statistic: "Wald χ²", value: f(t.chi2), df: dfText(t.df),
+      pValue: t.p, adjustment: PER_TERM })),
+    ...coefs.filter((c) => c && c.term !== "(Intercept)").map((c) => finish(ctx, {
+      comparison: String(c.term ?? ""), n, statistic: "z", value: f(c.z), pValue: c.p, adjustment: PER_TERM,
+      estimate: num(c[key]) ? ratio : "Coefficient", estimateValue: f(num(c[key]) ? c[key] : c.estimate),
+      ci: ci2(num(c[key]) ? c[`${key}_ci`] : c.ci), level: r.ci_level })),
+  ];
+}
+
+/** Factorial ANOVA of a long table (P-130): one F per term with its
+ *  partial η², then each factor's marginal-means comparisons (the custom
+ *  contrasts over the cells follow, as for every kind). */
+function nwayRows(ctx: Ctx, r: R): StatsRow[] {
+  const terms: R[] = Array.isArray(r.anova) ? r.anova : [];
+  const dfd = r.residual?.df;
+  const out = terms.filter((t) => num(t?.F)).map((t) => finish(ctx, {
+    comparison: String(t.term ?? ""), statistic: "F", value: f(t.F), df: dfPair(t.df, dfd), pValue: t.p,
+    adjustment: PER_TERM, eff: num(t.partial_eta_squared)
+      ? primaryEffect(effectGroups({ effect_size: { partial_eta_squared: t.partial_eta_squared } }, ctx.prefs)) : null }));
+  for (const fam of (Array.isArray(r.comparisons) ? r.comparisons : []) as R[]) {
+    out.push(...comparisonRows(ctx, { ...fam, comparisons: (Array.isArray(fam?.comparisons) ? fam.comparisons : [])
+      .map((c: R) => ({ ...c, pair: `${String(fam.factor ?? "")}: ${String(c.pair ?? "")}` })) }));
+  }
+  return out;
+}
+
 function nestedRows(ctx: Ctx, r: R): StatsRow[] {
   if (r.analysis === "nested_t_test") {
     return [finish(ctx, { comparison: String(r.comparison ?? "").replace(" - ", " − "), statistic: "t",
@@ -846,6 +882,7 @@ const MAPPERS: Record<string, (ctx: Ctx, r: R) => StatsRow[]> = {
   two_way_anova: sourcesRows,
   two_way_art: artRowsOf,
   three_way_anova: sourcesRows,
+  nway_anova: nwayRows,
   rm_two_way_mixed: sourcesRows,
   rm_two_way_both: sourcesRows,
   mixed_rm_two_way: sourcesRows,
@@ -867,6 +904,7 @@ const MAPPERS: Record<string, (ctx: Ctx, r: R) => StatsRow[]> = {
   mixed_grouping: (ctx, r) => termListRows(ctx, r, r.comparisons),
   mixed_timecourse: (ctx, r) => termListRows(ctx, r, r.group_difference_at_time),
   lmm: (ctx, r) => termListRows(ctx, r, r.comparisons),
+  glmm: glmmRows,
   dose_response: doseRows,
   linear_regression: linregRows,
   column_statistics: columnStatsRows,

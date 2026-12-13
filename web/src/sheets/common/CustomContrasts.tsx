@@ -1,13 +1,15 @@
 // Custom contrasts (P-83): the controls (the list and the "Custom
 // contrast…" dialog) and the results table, shared by the one-way ANOVA
-// (column tables) and the ordinary two-way ANOVA (grouped tables). Pure
+// (column tables), the ordinary two-way ANOVA (grouped tables) and the
+// factorial ANOVA of a long table (P-130), whose dialog also takes two
+// ticked sets of cell means. Pure
 // parts in customContrasts.ts.
 import { useState } from "react";
 import { Button, Field, Input, NumberField, useValidationTiming } from "../../components/ui";
 import Modal from "../../components/Modal";
 import { formatSig } from "../../types";
 import {
-  coefficientProblem, contrastText, defaultName, type CustomContrast,
+  coefficientProblem, contrastText, defaultName, setsProblem, setsToCoefficients, type CustomContrast,
 } from "./customContrasts";
 import { fmtCI, fmtP, levelPct } from "./statFormat";
 import "./customContrasts.css";
@@ -17,19 +19,28 @@ type R = Record<string, any>;
 
 const MAXWELL = "Maxwell & Delaney 2004, Designing Experiments and Analyzing Data, ch. 4-5";
 
-function ContrastDialog({ names, list, onAdd, onClose }: {
+function ContrastDialog({ names, list, onAdd, onClose, sets: tickable = false }: {
   names: string[]; list: CustomContrast[]; onAdd: (c: CustomContrast) => void; onClose: () => void;
+  /** Offer two ticked sets of means (P-130: many cell means). */
+  sets?: boolean;
 }) {
   const [name, setName] = useState("");
   const [coef, setCoef] = useState<string[]>(() => names.map(() => "0"));
+  const [mode, setMode] = useState<"sets" | "coefficients">(tickable ? "sets" : "coefficients");
+  const [ticks, setTicks] = useState<(0 | 1 | 2)[]>(() => names.map(() => 0));
   const [planned, setPlanned] = useState(true);
   const [tries, setTries] = useState(0);
-  const values = coef.map((v) => {
+  const typed = coef.map((v) => {
     const t = v.trim().replace(",", ".").replace("−", "-");
     const n = t === "" ? NaN : Number(t);
     return Number.isFinite(n) ? n : null;
   });
-  const problem = coefficientProblem(values);
+  const bySets = mode === "sets";
+  const values = bySets ? setsToCoefficients(ticks) : typed;
+  const problem = bySets ? setsProblem(ticks) : coefficientProblem(values);
+  // ticking one set clears the other for that mean
+  const tick = (i: number, set: 1 | 2, on: boolean) =>
+    setTicks((t) => t.map((x, j) => (j === i ? (on ? set : 0) : x)));
   const shown = useValidationTiming(problem, tries);
   const submit = () => {
     setTries((t) => t + 1);
@@ -46,17 +57,51 @@ function ContrastDialog({ names, list, onAdd, onClose }: {
         <Input value={name} placeholder={defaultName(list)} autoComplete="off"
           onChange={(e) => setName(e.target.value)} />
       </Field>
-      <p className="field-note">
-        Coefficients that add up to 0 compare means: 1 and −1 compare two; −2, 1 and 1 compare one
-        mean with the average of two; 0 leaves a mean out.
-      </p>
-      <div className="contrast-coefficients" onBlur={shown.onBlur}>
-        {names.map((nm, i) => (
-          <NumberField key={`${i}-${nm}`} label={`Coefficient: ${nm}`} value={coef[i]} step={1}
-            fieldClassName="field-num"
-            onValueChange={(v) => setCoef((c) => c.map((x, j) => (j === i ? v : x)))} />
-        ))}
-      </div>
+      {tickable && (
+        <fieldset className="field-radios">
+          <legend>Enter the contrast as</legend>
+          <label><input type="radio" name="contrast-mode" checked={bySets}
+            onChange={() => setMode("sets")} /> Two sets of means: the average of the first minus the average
+            of the second</label>
+          <label><input type="radio" name="contrast-mode" checked={!bySets}
+            onChange={() => setMode("coefficients")} /> One coefficient per mean</label>
+        </fieldset>
+      )}
+      {bySets ? (
+        <div className="contrast-sets results-scroll" onBlur={shown.onBlur}>
+          <table className="results-table">
+            <caption className="sr-only">Means in each set</caption>
+            <thead>
+              <tr><th scope="col">Mean</th><th scope="col">First set</th><th scope="col">Second set</th></tr>
+            </thead>
+            <tbody>
+              {names.map((nm, i) => (
+                <tr key={`${i}-${nm}`}>
+                  <th scope="row">{nm}</th>
+                  <td><label className="check-row"><input type="checkbox" aria-label={`${nm}: first set`}
+                    checked={ticks[i] === 1} onChange={(e) => tick(i, 1, e.target.checked)} /></label></td>
+                  <td><label className="check-row"><input type="checkbox" aria-label={`${nm}: second set`}
+                    checked={ticks[i] === 2} onChange={(e) => tick(i, 2, e.target.checked)} /></label></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <>
+          <p className="field-note">
+            Coefficients that add up to 0 compare means: 1 and −1 compare two; −2, 1 and 1 compare one
+            mean with the average of two; 0 leaves a mean out.
+          </p>
+          <div className="contrast-coefficients" onBlur={shown.onBlur}>
+            {names.map((nm, i) => (
+              <NumberField key={`${i}-${nm}`} label={`Coefficient: ${nm}`} value={coef[i]} step={1}
+                fieldClassName="field-num"
+                onValueChange={(v) => setCoef((c) => c.map((x, j) => (j === i ? v : x)))} />
+            ))}
+          </div>
+        </>
+      )}
       {/* the preview is read on demand; only a problem is announced */}
       {!problem && <p className="contrast-status">Contrast: {contrastText(values as number[], names)}</p>}
       <p className="contrast-status" role="status" aria-live="polite" data-problem={shown.problem ? "" : undefined}>
@@ -75,9 +120,11 @@ function ContrastDialog({ names, list, onAdd, onClose }: {
 }
 
 /** The list of contrasts with Remove, and the button that adds one. */
-export function CustomContrastsControl({ names, value, onChange, readOnly, what = "group" }: {
+export function CustomContrastsControl({ names, value, onChange, readOnly, what = "group", sets }: {
   names: string[]; value: CustomContrast[]; onChange: (v: CustomContrast[]) => void;
   readOnly?: boolean; what?: string;
+  /** The dialog offers two ticked sets of means (P-130). */
+  sets?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -87,7 +134,8 @@ export function CustomContrastsControl({ names, value, onChange, readOnly, what 
         <ul className="custom-contrast-list">
           {value.map((c, i) => (
             <li key={`${i}-${c.name}`}>
-              <span><strong>{c.name}</strong>: {contrastText(c.coefficients, names)}{" "}
+              <span><strong>{c.name}</strong>: {contrastText(c.coefficients,
+                c.cells ? c.cells.map((x) => Object.values(x).join(" / ")) : names)}{" "}
                 ({c.planned ? "planned" : "post hoc, Scheffé"})</span>
               <Button size="sm" disabled={readOnly} aria-label={`Remove ${c.name}`}
                 onClick={() => onChange(value.filter((_, j) => j !== i))}>Remove</Button>
@@ -98,12 +146,13 @@ export function CustomContrastsControl({ names, value, onChange, readOnly, what 
       <Button size="sm" disabled={readOnly || names.length < 2} onClick={() => setOpen(true)}>
         Custom contrast…</Button>
       <p className="hint-block">
-        Type one coefficient per {what} mean. Label each contrast honestly: one chosen after looking at
+        {sets ? `Tick two sets of ${what} means, or type one coefficient per mean.`
+          : `Type one coefficient per ${what} mean.`} Label each contrast honestly: one chosen after looking at
         the results is adjusted by Scheffé&apos;s method, which covers every contrast you could have
         picked ({MAXWELL}).
       </p>
       {open && (
-        <ContrastDialog names={names} list={value} onClose={() => setOpen(false)}
+        <ContrastDialog names={names} list={value} sets={sets} onClose={() => setOpen(false)}
           onAdd={(c) => { onChange([...value, c]); setOpen(false); }} />
       )}
     </div>

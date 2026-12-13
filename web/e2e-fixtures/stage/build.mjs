@@ -1255,3 +1255,37 @@ const longData = (name, names, rows, categorical) => data(name, {
     c.first.columns.Mouse.slice(0, 5).map((m, i) => [m, (11 + i * 0.7).toFixed(1)]), ["Mouse"]);
   write("merge-mice.json", project("Mouse study", [scores, meta, week2], { selected: scores.id }));
 }
+
+// glmm.json (P-129): lme4's cbpp (incidence out of size by period, herd
+// as a random intercept) under the grouping-column mixed model with a
+// binomial outcome, fitted by Laplace (engine/tests/reference/glmm_cbpp.py)
+{
+  n = 0;
+  const rows = readFileSync(join(here, "../../../engine/tests/fixtures/lme4_cbpp.csv"), "utf8").trim().split("\n")
+    .slice(1).map((l) => l.split(",").map((c) => c.replace(/^"|"$/g, "")).slice(1));
+  const t = longData("CBPP herds", ["herd", "incidence", "size", "period"], rows, ["herd", "period"]);
+  const r = results(t, "mv_mixed_grouping", { outcome: "incidence", factor1: "period", factor2: "",
+    grouping: "herd", outcomeType: "binomial", totals: "size", unit: "other", unitCustom: "herds",
+    comparisons: "none", scope: "a_means", controlIndex: 0, ciLevel: 0.95, negativeVariance: "allow",
+    mixedDdf: "kenward_roger" }, "Mixed model of CBPP herds");
+  write("glmm.json", project("Counts mixed model", [t, r], { selected: r.id }));
+}
+
+// nway.json (P-130): the 2 x 2 x 2 x 3 design of
+// engine/tests/reference/nway_anova.py (Sex x Genotype x Diet x Dose, 3
+// values per cell) under the factorial ANOVA of a long table, with Tukey
+// on Dose and the reference's planned and post hoc contrasts over the cells
+{
+  n = 0;
+  const ref = JSON.parse(readFileSync(join(here, "../../../engine/tests/reference/nway_anova.json"), "utf8"));
+  const cols = ["Weight", "Sex", "Genotype", "Diet", "Dose"];
+  const t = longData("Mice 2x2x2x3", cols, ref.balanced.rows.map((r) => cols.map((c) => String(r[c]))),
+    ["Sex", "Genotype", "Diet", "Dose"]);
+  const r = results(t, "mv_nway_anova", { outcome: "Weight", factors: ["Sex", "Genotype", "Diet", "Dose"],
+    comparisons: "tukey", compareFactors: ["Dose"], ciLevel: 0.95,
+    customContrasts: ref.balanced.contrasts.map((c, i) => ({ name: i ? "Dose 10 − 0, KO minus WT" : "KO vs WT on HFD at 10",
+      coefficients: c.coefficients, planned: c.planned,
+      cells: ref.balanced.cell_labels.map((l) => Object.fromEntries(l.split(" / ").map((v, f) => [cols[f + 1], v]))) })) },
+  "Factorial ANOVA of Mice 2x2x2x3");
+  write("nway.json", project("Four-factor mouse study", [t, r], { selected: r.id }));
+}

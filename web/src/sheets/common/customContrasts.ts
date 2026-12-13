@@ -12,7 +12,14 @@ export interface CustomContrast {
   coefficients: number[];
   /** Chosen before seeing the data: not adjusted. Otherwise Scheffé. */
   planned: boolean;
+  /** The cell each coefficient was written for, as {factor: level} (the
+   *  factorial ANOVA of a long table, P-130): the run maps the
+   *  coefficients to the current cells by these labels, never by place. */
+  cells?: Record<string, string>[];
 }
+
+const isCell = (v: unknown): v is Record<string, string> => !!v && typeof v === "object" && !Array.isArray(v)
+  && Object.values(v).every((x) => typeof x === "string");
 
 /** The stored list, kept only when well formed (results options from
  *  older files have none). */
@@ -23,15 +30,17 @@ export function normalizeContrasts(raw: unknown): CustomContrast[] {
     const o = c as Record<string, unknown>;
     const coef = Array.isArray(o.coefficients) ? o.coefficients : [];
     if (!coef.length || !coef.every((v) => typeof v === "number" && Number.isFinite(v))) return [];
+    const cells = Array.isArray(o.cells) && o.cells.length === coef.length && o.cells.every(isCell)
+      ? { cells: o.cells.map((c) => ({ ...c })) } : {};
     return [{ name: typeof o.name === "string" ? o.name : "", coefficients: coef as number[],
-      planned: o.planned === true }];
+      planned: o.planned === true, ...cells }];
   });
 }
 
 /** The engine option, or nothing when no contrast is set. */
 export function contrastsOption(list: CustomContrast[] | undefined): Record<string, unknown> {
   const l = normalizeContrasts(list);
-  return l.length ? { custom_contrasts: l } : {};
+  return l.length ? { custom_contrasts: l.map(({ name, coefficients, planned }) => ({ name, coefficients, planned })) } : {};
 }
 
 /** What is wrong with typed coefficients, or null (they make a contrast). */
@@ -56,6 +65,20 @@ export function contrastText(coef: number[], names: string[]): string {
     if (i === 0) return c < 0 ? `−${mag}` : mag;
     return `${c < 0 ? "−" : "+"} ${mag}`;
   }).join(" ") || "0";
+}
+
+/** Coefficients from two ticked sets of means (P-130): the average of the
+ *  first set minus the average of the second (each +1/n₁ or −1/n₂).
+ *  sets[i]: 0 = left out, 1 = first set, 2 = second set. */
+export function setsToCoefficients(sets: (0 | 1 | 2)[]): number[] {
+  const n1 = sets.filter((s) => s === 1).length;
+  const n2 = sets.filter((s) => s === 2).length;
+  return sets.map((s) => (s === 1 && n1 ? 1 / n1 : s === 2 && n2 ? -1 / n2 : 0));
+}
+
+/** What is wrong with two ticked sets, or null. */
+export function setsProblem(sets: (0 | 1 | 2)[]): string | null {
+  return sets.includes(1) && sets.includes(2) ? null : "Tick at least one mean in each set";
 }
 
 /** The name a new contrast gets when none is typed. */

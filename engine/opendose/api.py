@@ -5615,6 +5615,60 @@ def _lmm(data, options):
 
 _HANDLERS["lmm"] = _lmm
 
+from . import glmm  # noqa: E402
+
+
+def _glmm(data, options):
+    """Generalized linear mixed model with one random intercept
+    (opendose.glmm, P-129): binomial (logit; positives out of totals, or
+    a 0/1 outcome) or Poisson (log; optional exposure as offset) with
+    outcome ~ factors (0-2, with interaction) + covariates + (1 | group).
+    data: {"variables": [{"name", "values"}]}. options: family
+    ("binomial" | "poisson"), outcome, group (required), totals,
+    exposure, factors, covariates, n_agq (1 = Laplace, up to 25 adaptive
+    Gauss-Hermite nodes), ci_level, levels, group_word. Result:
+    {"analysis": "glmm", "formula", "fixed_effects": [{term, estimate,
+    se, z, p, ci, odds_ratio | rate_ratio, ..._ci}], "term_tests":
+    [{term, chi2, df, p}], "random_effects", "random_intercept_test",
+    "boundary", "converged", "emmeans", "dispersion",
+    "goodness_of_fit", "warnings", ...}."""
+    for key in ("outcome", "group", "family"):
+        if not options.get(key):
+            raise ValueError(f"glmm needs options.{key}")
+    return glmm.glmm_long(
+        _mv_variables(data), options["outcome"], family=options["family"],
+        group=options["group"], totals=options.get("totals") or None,
+        exposure=options.get("exposure") or None,
+        factors=options.get("factors") or [],
+        covariates=options.get("covariates") or [], options=options)
+
+
+_HANDLERS["glmm"] = _glmm
+
+from . import nway  # noqa: E402
+
+
+def _nway_anova(data, options):
+    """Factorial ANOVA with two to six factors from a long table
+    (opendose.nway, P-130): full factorial, sum-to-zero coding, Type III
+    sums of squares. data: {"variables": [{"name", "values"}]}. options:
+    outcome, factors (2-6 names), levels, ci_level, comparisons (a
+    threeway.compare_means method), comparison_factors, custom_contrasts
+    ([{coefficients over the cell means, planned}]), alpha, q. Result:
+    {"analysis": "nway_anova", "formula", "design", "anova": [{term, df,
+    ss, ms, F, p, ...}], "residual", "marginal_means", "comparisons",
+    "custom_contrasts", "balanced", "warnings", ...}. Refuses an empty
+    cell, naming it."""
+    factors = options.get("factors") or []
+    if not options.get("outcome") or len(factors) < 2:
+        raise ValueError("nway_anova needs options.outcome and at least "
+                         "two options.factors")
+    return nway.nway_long(_mv_variables(data), options["outcome"], factors,
+                          options)
+
+
+_HANDLERS["nway_anova"] = _nway_anova
+
 from . import precision  # noqa: E402
 
 

@@ -4,8 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeTable } from "../../../project/table.ts";
 import {
-  defaultMixedGrouping, isGeneralModel, lmmPayload, mixedGroupingPayload, normalizeMixedGrouping,
-  runMixedGrouping,
+  defaultMixedGrouping, glmmPayload, isGeneralModel, isGlmm, lmmPayload, mixedGroupingPayload,
+  normalizeMixedGrouping, ROW_TITLES, runMixedGrouping,
 } from "../mixedGrouping.ts";
 
 function table() {
@@ -106,4 +106,67 @@ test("general model: containment df become Kenward-Roger; covariates only need n
   assert.match(lmmPayload(animals(), { ...o, covariates: [] }).error ?? "", /factor .* or a covariate/);
   assert.match(lmmPayload(animals(), { ...o, subgroup: "Animal" }).error ?? "", /different variables/);
   assert.match(lmmPayload(animals(), { ...o, subgroup: "Gone" }).error ?? "", /nested level again/);
+});
+
+// P-129: binomial and Poisson outcomes (engine glmm)
+function herds() {
+  const rows = [["1", "1", "2", "14", "1.5"], ["1", "2", "3", "12", "1.0"], ["2", "1", "8", "22", "2.0"],
+    ["2", "2", "", "16", "1.2"]];
+  const names = ["Herd", "Period", "Incidence", "Size", "Months"];
+  return normalizeTable({
+    type: "multivariable",
+    x: rows.map(() => ""),
+    datasets: names.map((name, c) => ({
+      name, varType: c < 2 ? "categorical" : "continuous", rows: rows.map((r) => [r[c]]),
+    })),
+  }, "multivariable");
+}
+
+test("glmm: outcome type, totals and nAGQ are stored only once chosen", () => {
+  const plain = normalizeMixedGrouping({}, herds());
+  assert.equal(isGlmm(plain), false);
+  assert.equal("outcomeType" in plain, false);
+  assert.equal("nAgq" in plain, false);
+  const o = normalizeMixedGrouping({ outcomeType: "binomial", outcome: "Incidence", totals: "Size",
+    factor1: "Period", factor2: "", grouping: "Herd", nAgq: 9, covariates: ["Months"] }, herds());
+  assert.equal(isGlmm(o), true);
+  assert.equal(isGeneralModel(o), false);
+  assert.equal(o.totals, "Size");
+  assert.equal(o.nAgq, 9);
+  assert.equal(normalizeMixedGrouping({ outcomeType: "binomial", nAgq: 7 }, herds()).nAgq, undefined);
+  assert.equal(normalizeMixedGrouping({ outcomeType: "gamma" }, herds()).outcomeType, undefined);
+});
+
+test("glmm payload: binomial with totals, Poisson with exposure", () => {
+  const o = normalizeMixedGrouping({ outcomeType: "binomial", outcome: "Incidence", totals: "Size",
+    factor1: "Period", factor2: "", grouping: "Herd", exposure: "Months" }, herds());
+  const p = mixedGroupingPayload(herds(), o).payload as any;
+  assert.equal(p.analysis, "glmm");
+  assert.deepEqual(p.options, { family: "binomial", outcome: "Incidence", group: "Herd", factors: ["Period"],
+    covariates: [], totals: "Size", n_agq: 1, ci_level: o.ciLevel });
+  assert.deepEqual(p.data.variables.map((v: any) => v.name), ["Incidence", "Size", "Period", "Herd"]);
+  assert.deepEqual(p.data.variables[0].values, [2, 3, 8, null]);
+  assert.deepEqual(p.data.variables[3].values, ["1", "1", "2", "2"]);
+  const q = glmmPayload(herds(), { ...o, outcomeType: "poisson", totals: "Size", exposure: "Months", nAgq: 25 })
+    .payload as any;
+  assert.equal(q.options.family, "poisson");
+  assert.equal(q.options.exposure, "Months");
+  assert.equal(q.options.totals, undefined);
+  assert.equal(q.options.n_agq, 25);
+  assert.deepEqual(q.data.variables.map((v: any) => v.name), ["Incidence", "Months", "Period", "Herd"]);
+  const bin = glmmPayload(herds(), { ...o, totals: undefined }).payload as any;
+  assert.equal(bin.options.totals, undefined);
+});
+
+test("glmm payload refusals say what to do", () => {
+  const o = normalizeMixedGrouping({ outcomeType: "binomial", outcome: "Incidence", totals: "Size",
+    factor1: "Period", factor2: "", grouping: "Herd" }, herds());
+  assert.match(glmmPayload(herds(), { ...o, outcome: "" }).error ?? "", /number positive, or 0 or 1/);
+  assert.match(glmmPayload(herds(), { ...o, outcomeType: "poisson", outcome: "" }).error ?? "", /the count/);
+  assert.match(glmmPayload(herds(), { ...o, subgroup: "Months" }).error ?? "",
+    /one random intercept: set the nested level to None/);
+  assert.match(glmmPayload(herds(), { ...o, totals: "Gone" }).error ?? "", /total counted again/);
+  assert.match(glmmPayload(herds(), { ...o, totals: "Incidence" }).error ?? "", /different variables/);
+  assert.match(glmmPayload(herds(), { ...o, factor1: "" }).error ?? "", /a factor .* or a covariate/);
+  assert.match(glmmPayload(herds(), { ...o, outcome: ROW_TITLES }).error ?? "", /Row titles/);
 });

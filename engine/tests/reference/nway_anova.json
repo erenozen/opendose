@@ -1,0 +1,1506 @@
+{
+ "levels": {
+  "Sex": [
+   "F",
+   "M"
+  ],
+  "Genotype": [
+   "WT",
+   "KO"
+  ],
+  "Diet": [
+   "Chow",
+   "HFD"
+  ],
+  "Dose": [
+   "0",
+   "1",
+   "10"
+  ]
+ },
+ "balanced": {
+  "rows": [
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 10.28
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 11.13
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 9.1
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 11.05
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 10.87
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.5
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 12.35
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 12.36
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 10.83
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 10.99
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 10.34
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 10.89
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 9.67
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 11.23
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 10.38
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 11.82
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 14.77
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 12.56
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 12.86
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 10.86
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 12.83
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.11
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 14.08
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 11.72
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 15.12
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 14.76
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 14.65
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 13.31
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 16.36
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 12.44
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 13.3
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 14.8
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 18.17
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 17.54
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 15.79
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 16.22
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 12.96
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 12.57
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 10.58
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.26
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.74
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.55
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 12.56
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 12.91
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 12.35
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 13.91
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 11.8
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 13.85
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 15.34
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 12.28
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 13.59
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 15.67
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 16.64
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 13.63
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 14.66
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 13.49
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 13.06
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 13.66
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 14.55
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 13.85
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 17.42
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 17.03
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 17.14
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 16.33
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 14.65
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 16.63
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 18.54
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 15.86
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 15.95
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 19.19
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 18.92
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 19.24
+   }
+  ],
+  "anova": {
+   "Sex": {
+    "ss": 64.82808888888881,
+    "df": 1,
+    "F": 48.13247193849923,
+    "p": 9.160043456024928e-09
+   },
+   "Genotype": {
+    "ss": 155.40844999999987,
+    "df": 1,
+    "F": 115.38505895879834,
+    "p": 2.3106725111346052e-14
+   },
+   "Diet": {
+    "ss": 44.80888888888881,
+    "df": 1,
+    "F": 33.268952147213895,
+    "p": 5.660214411264416e-07
+   },
+   "Dose": {
+    "ss": 68.80768611111107,
+    "df": 2,
+    "F": 25.54358826289383,
+    "p": 2.7885010647800638e-08
+   },
+   "Sex \u00d7 Genotype": {
+    "ss": 0.04600555555555603,
+    "df": 1,
+    "F": 0.03415743313964015,
+    "p": 0.8541510261321101
+   },
+   "Sex \u00d7 Diet": {
+    "ss": 2.944355555555551,
+    "df": 1,
+    "F": 2.1860757209369437,
+    "p": 0.14579648594490788
+   },
+   "Genotype \u00d7 Diet": {
+    "ss": 6.7100055555555675,
+    "df": 1,
+    "F": 4.9819323636626205,
+    "p": 0.03031590809179613
+   },
+   "Sex \u00d7 Dose": {
+    "ss": 0.1518694444444472,
+    "df": 2,
+    "F": 0.05637873874059776,
+    "p": 0.9452435855483597
+   },
+   "Genotype \u00d7 Dose": {
+    "ss": 5.611058333333381,
+    "df": 2,
+    "F": 2.0830022325456867,
+    "p": 0.13567127798423909
+   },
+   "Diet \u00d7 Dose": {
+    "ss": 0.7995861111111027,
+    "df": 2,
+    "F": 0.2968316413077633,
+    "p": 0.7445233732495113
+   },
+   "Sex \u00d7 Genotype \u00d7 Diet": {
+    "ss": 1.8496055555555815,
+    "df": 1,
+    "F": 1.373264105512293,
+    "p": 0.2470357422411382
+   },
+   "Sex \u00d7 Genotype \u00d7 Dose": {
+    "ss": 2.6448861111111763,
+    "df": 2,
+    "F": 0.9818653357326135,
+    "p": 0.38200855569992836
+   },
+   "Sex \u00d7 Diet \u00d7 Dose": {
+    "ss": 0.36863611111110234,
+    "df": 2,
+    "F": 0.13684937792924617,
+    "p": 0.8724406123827035
+   },
+   "Genotype \u00d7 Diet \u00d7 Dose": {
+    "ss": 6.094969444444476,
+    "df": 2,
+    "F": 2.262645334598282,
+    "p": 0.11506587673097164
+   },
+   "Sex \u00d7 Genotype \u00d7 Diet \u00d7 Dose": {
+    "ss": 0.742886111111119,
+    "df": 2,
+    "F": 0.2757828088827504,
+    "p": 0.7601721636489523
+   }
+  },
+  "residual": {
+   "ss": 64.64966666666668,
+   "df": 48
+  },
+  "contrasts": [
+   {
+    "coefficients": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.5
+    ],
+    "planned": true,
+    "estimate": 3.6350000000000007,
+    "se": 0.6700418035604336,
+    "t": 5.425034648113781,
+    "p": 1.8695850910185749e-06
+   },
+   {
+    "coefficients": [
+     0.25,
+     0.0,
+     -0.25,
+     0.25,
+     0.0,
+     -0.25,
+     -0.25,
+     0.0,
+     0.25,
+     -0.25,
+     0.0,
+     0.25,
+     0.25,
+     0.0,
+     -0.25,
+     0.25,
+     0.0,
+     -0.25,
+     -0.25,
+     0.0,
+     0.25,
+     -0.25,
+     0.0,
+     0.25
+    ],
+    "planned": false,
+    "estimate": 1.290833333333334,
+    "se": 0.6700418035604337,
+    "t": 1.926496714793271,
+    "p": 0.9999928090144691
+   }
+  ],
+  "cell_labels": [
+   "F / WT / Chow / 0",
+   "F / WT / Chow / 1",
+   "F / WT / Chow / 10",
+   "F / WT / HFD / 0",
+   "F / WT / HFD / 1",
+   "F / WT / HFD / 10",
+   "F / KO / Chow / 0",
+   "F / KO / Chow / 1",
+   "F / KO / Chow / 10",
+   "F / KO / HFD / 0",
+   "F / KO / HFD / 1",
+   "F / KO / HFD / 10",
+   "M / WT / Chow / 0",
+   "M / WT / Chow / 1",
+   "M / WT / Chow / 10",
+   "M / WT / HFD / 0",
+   "M / WT / HFD / 1",
+   "M / WT / HFD / 10",
+   "M / KO / Chow / 0",
+   "M / KO / Chow / 1",
+   "M / KO / Chow / 10",
+   "M / KO / HFD / 0",
+   "M / KO / HFD / 1",
+   "M / KO / HFD / 10"
+  ],
+  "marginal_means": {
+   "Sex": [
+    {
+     "level": "F",
+     "mean": 12.778888888888893,
+     "se": 0.19342440782695935
+    },
+    {
+     "level": "M",
+     "mean": 14.676666666666673,
+     "se": 0.19342440782695933
+    }
+   ],
+   "Genotype": [
+    {
+     "level": "WT",
+     "mean": 12.258611111111115,
+     "se": 0.19342440782695935
+    },
+    {
+     "level": "KO",
+     "mean": 15.19694444444445,
+     "se": 0.19342440782695935
+    }
+   ],
+   "Diet": [
+    {
+     "level": "Chow",
+     "mean": 12.938888888888892,
+     "se": 0.19342440782695935
+    },
+    {
+     "level": "HFD",
+     "mean": 14.516666666666671,
+     "se": 0.19342440782695935
+    }
+   ],
+   "Dose": [
+    {
+     "level": "0",
+     "mean": 12.745000000000003,
+     "se": 0.2368955514880236
+    },
+    {
+     "level": "1",
+     "mean": 13.377083333333339,
+     "se": 0.2368955514880236
+    },
+    {
+     "level": "10",
+     "mean": 15.061250000000005,
+     "se": 0.2368955514880236
+    }
+   ]
+  },
+  "tukey_dose": [
+   {
+    "pair": "0 vs. 1",
+    "difference": -0.632083333333334,
+    "se": 0.3350209017802169,
+    "p_adjusted": 0.15353132635425248
+   },
+   {
+    "pair": "0 vs. 10",
+    "difference": -2.316250000000001,
+    "se": 0.3350209017802169,
+    "p_adjusted": 2.974783486209276e-08
+   },
+   {
+    "pair": "1 vs. 10",
+    "difference": -1.6841666666666673,
+    "se": 0.3350209017802169,
+    "p_adjusted": 2.166166819694837e-05
+   }
+  ],
+  "r_squared": 0.8484062762965076
+ },
+ "unbalanced": {
+  "rows": [
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 10.28
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 11.13
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 11.05
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 10.87
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.5
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 12.35
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 10.83
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 10.99
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 10.34
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 10.89
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 9.67
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 10.38
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 11.82
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 14.77
+   },
+   {
+    "Sex": "F",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 12.56
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 12.86
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 10.86
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.11
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 14.08
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 11.72
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 15.12
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 14.76
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 14.65
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 13.31
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 16.36
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 12.44
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 13.3
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 18.17
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 17.54
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 15.79
+   },
+   {
+    "Sex": "F",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 16.22
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 12.96
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 12.57
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 10.58
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.26
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.74
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 12.55
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 12.56
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 12.91
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 13.91
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 11.8
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 13.85
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 15.34
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 12.28
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 15.67
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 16.64
+   },
+   {
+    "Sex": "M",
+    "Genotype": "WT",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 13.63
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 14.66
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 13.49
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "0",
+    "Weight": 13.06
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 13.66
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "1",
+    "Weight": 14.55
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 17.42
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 17.03
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "Chow",
+    "Dose": "10",
+    "Weight": 17.14
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 16.33
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 14.65
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "0",
+    "Weight": 16.63
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 18.54
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 15.86
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "1",
+    "Weight": 15.95
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 19.19
+   },
+   {
+    "Sex": "M",
+    "Genotype": "KO",
+    "Diet": "HFD",
+    "Dose": "10",
+    "Weight": 19.24
+   }
+  ],
+  "anova": {
+   "Sex": {
+    "ss": 57.11361871345081,
+    "df": 1,
+    "F": 37.045747379684194,
+    "p": 3.926889528137177e-07
+   },
+   "Genotype": {
+    "ss": 131.56401871345037,
+    "df": 1,
+    "F": 85.33669396729503,
+    "p": 2.299903312195885e-11
+   },
+   "Diet": {
+    "ss": 37.38914152046769,
+    "df": 1,
+    "F": 24.251811086596426,
+    "p": 1.5883456599855954e-05
+   },
+   "Dose": {
+    "ss": 57.49336423290249,
+    "df": 2,
+    "F": 18.64603132631367,
+    "p": 2.0768846679323723e-06
+   },
+   "Sex \u00d7 Genotype": {
+    "ss": 0.057123976608185086,
+    "df": 1,
+    "F": 0.03705246584649395,
+    "p": 0.8483571252673737
+   },
+   "Sex \u00d7 Diet": {
+    "ss": 2.482864327485353,
+    "df": 1,
+    "F": 1.6104664128450645,
+    "p": 0.2119479627030934
+   },
+   "Genotype \u00d7 Diet": {
+    "ss": 7.985694736842027,
+    "df": 1,
+    "F": 5.1797808742707305,
+    "p": 0.028423128854067222
+   },
+   "Sex \u00d7 Dose": {
+    "ss": 0.23096737523104352,
+    "df": 2,
+    "F": 0.0749064691443099,
+    "p": 0.9279634198228355
+   },
+   "Genotype \u00d7 Dose": {
+    "ss": 6.370754744300605,
+    "df": 2,
+    "F": 2.066139181789424,
+    "p": 0.14031789129877217
+   },
+   "Diet \u00d7 Dose": {
+    "ss": 0.9993748305607428,
+    "df": 2,
+    "F": 0.3241134806771471,
+    "p": 0.7250973318342626
+   },
+   "Sex \u00d7 Genotype \u00d7 Diet": {
+    "ss": 2.7307415204677237,
+    "df": 1,
+    "F": 1.7712476079306334,
+    "p": 0.19095657421669945
+   },
+   "Sex \u00d7 Genotype \u00d7 Dose": {
+    "ss": 2.416474214417778,
+    "df": 2,
+    "F": 0.7837018150257653,
+    "p": 0.46377163252610654
+   },
+   "Sex \u00d7 Diet \u00d7 Dose": {
+    "ss": 0.2551763709180522,
+    "df": 2,
+    "F": 0.08275783943688753,
+    "p": 0.9207352687876607
+   },
+   "Genotype \u00d7 Diet \u00d7 Dose": {
+    "ss": 6.10111284658025,
+    "df": 2,
+    "F": 1.9786899371876774,
+    "p": 0.15188785290573756
+   },
+   "Sex \u00d7 Genotype \u00d7 Diet \u00d7 Dose": {
+    "ss": 1.0086459950708562,
+    "df": 2,
+    "F": 0.32712026982913855,
+    "p": 0.7229560928068669
+   }
+  },
+  "residual": {
+   "ss": 60.12649999999999,
+   "df": 39
+  },
+  "contrasts": [
+   {
+    "coefficients": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.5
+    ],
+    "planned": true,
+    "estimate": 3.6841666666666617,
+    "se": 0.760354800785083,
+    "t": 4.8453257122368125,
+    "p": 2.037960223054414e-05
+   },
+   {
+    "coefficients": [
+     0.25,
+     0.0,
+     -0.25,
+     0.25,
+     0.0,
+     -0.25,
+     -0.25,
+     0.0,
+     0.25,
+     -0.25,
+     0.0,
+     0.25,
+     0.25,
+     0.0,
+     -0.25,
+     0.25,
+     0.0,
+     -0.25,
+     -0.25,
+     0.0,
+     0.25,
+     -0.25,
+     0.0,
+     0.25
+    ],
+    "planned": false,
+    "estimate": 1.562083333333336,
+    "se": 0.7708429486579783,
+    "t": 2.026461208541754,
+    "p": 0.9999765674405188
+   }
+  ],
+  "cell_labels": [
+   "F / WT / Chow / 0",
+   "F / WT / Chow / 1",
+   "F / WT / Chow / 10",
+   "F / WT / HFD / 0",
+   "F / WT / HFD / 1",
+   "F / WT / HFD / 10",
+   "F / KO / Chow / 0",
+   "F / KO / Chow / 1",
+   "F / KO / Chow / 10",
+   "F / KO / HFD / 0",
+   "F / KO / HFD / 1",
+   "F / KO / HFD / 10",
+   "M / WT / Chow / 0",
+   "M / WT / Chow / 1",
+   "M / WT / Chow / 10",
+   "M / WT / HFD / 0",
+   "M / WT / HFD / 1",
+   "M / WT / HFD / 10",
+   "M / KO / Chow / 0",
+   "M / KO / Chow / 1",
+   "M / KO / Chow / 10",
+   "M / KO / HFD / 0",
+   "M / KO / HFD / 1",
+   "M / KO / HFD / 10"
+  ],
+  "marginal_means": {
+   "Sex": [
+    {
+     "level": "F",
+     "mean": 12.76763888888889,
+     "se": 0.22747977300686636
+    },
+    {
+     "level": "M",
+     "mean": 14.708750000000004,
+     "se": 0.22352330122793204
+    }
+   ],
+   "Genotype": [
+    {
+     "level": "WT",
+     "mean": 12.26513888888889,
+     "se": 0.2274797730068664
+    },
+    {
+     "level": "KO",
+     "mean": 15.211250000000003,
+     "se": 0.22352330122793204
+    }
+   ],
+   "Diet": [
+    {
+     "level": "Chow",
+     "mean": 12.952916666666669,
+     "se": 0.22747977300686636
+    },
+    {
+     "level": "HFD",
+     "mean": 14.523472222222225,
+     "se": 0.22352330122793204
+    }
+   ],
+   "Dose": [
+    {
+     "level": "0",
+     "mean": 12.771458333333333,
+     "se": 0.2688260178714393
+    },
+    {
+     "level": "1",
+     "mean": 13.385625000000001,
+     "se": 0.28336750359562596
+    },
+    {
+     "level": "10",
+     "mean": 15.057500000000001,
+     "se": 0.2761924781548481
+    }
+   ]
+  },
+  "tukey_dose": [
+   {
+    "pair": "0 vs. 1",
+    "difference": -0.6141666666666654,
+    "se": 0.3905951484320209,
+    "p_adjusted": 0.2694860523169281
+   },
+   {
+    "pair": "0 vs. 10",
+    "difference": -2.286041666666666,
+    "se": 0.38542147432898916,
+    "p_adjusted": 1.90894221430149e-06
+   },
+   {
+    "pair": "1 vs. 10",
+    "difference": -1.6718750000000007,
+    "se": 0.39570118408128796,
+    "p_adjusted": 0.00040060400317165623
+   }
+  ],
+  "r_squared": 0.8356163233263747
+ }
+}

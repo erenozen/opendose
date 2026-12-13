@@ -465,6 +465,30 @@ function mixedGrouping(r: R, o: R): Part {
   };
 }
 
+/** Factorial ANOVA of a long table (P-130): the full factorial by least
+ *  squares with sum-to-zero coding and Type III sums of squares, the
+ *  engine test's own oracle (engine/tests/reference/nway_anova.py). */
+function nwayAnova(r: R, o: R): Part {
+  const outcome = String(r.outcome ?? o.outcome ?? "");
+  const factors: string[] = Array.isArray(r.factor_names) ? r.factor_names.map(String) : [];
+  if (!outcome || factors.length < 2) return none("The outcome and factors are not in this result.");
+  const rhs = factors.map((f) => `C(${term(f)}, Sum)`).join(" * ");
+  return {
+    py: [`m = mv(d, [${[outcome, ...factors].map(q).join(", ")}], categorical=[${factors.map(q).join(", ")}])`,
+      "import statsmodels.api as sm", "import statsmodels.formula.api as smf",
+      `fit = smf.ols(${q(`${term(outcome)} ~ ${rhs}`)}, data=m).fit()`,
+      "tab = sm.stats.anova_lm(fit, typ=3).drop(index=[\"Intercept\", \"Residual\"])",
+      "report(SHEET, **{f\"F {k}\": v for k, v in tab[\"F\"].items()}, **{f\"P {k}\": v for k, v in tab[\"PR(>F)\"].items()})"],
+    r: [`d[[${q(outcome)}]] <- as.numeric(d[[${q(outcome)}]])`,
+      `for (v in c(${factors.map(q).join(", ")})) d[[v]] <- factor(d[[v]])`,
+      `fit <- lm(${rTerm(outcome)} ~ ${factors.map(rTerm).join(" * ")}, data = d, contrasts = list(${factors
+        .map((f) => `${rTerm(f)} = contr.sum`).join(", ")}))`,
+      "print(car::Anova(fit, type = 3))"],
+    caveats: ["Marginal means, their comparisons and the contrasts over the cells: emmeans::emmeans(fit, pairwise ~ factor, "
+      + "adjust = ...) and emmeans::contrast() in R."],
+  };
+}
+
 /** Repeated measures with missing values: value ~ treatment + (1 | subject). */
 function mixedRm(r: R, t: DataTableModel): Part {
   const k = keyOf(t);
@@ -606,6 +630,10 @@ const NO_CALL: Record<string, { py: string; r: string }> = {
     py: "statsmodels.formula.api.mixedlm fits the same random-intercept model by REML, but tests with Wald z, not OpenDose's df; not run here.",
     r: "Closest call: lmerTest::lmer(y ~ fixed + (1 | group), REML = TRUE) with anova(fit, ddf = \"Satterthwaite\").",
   },
+  glmm: {
+    py: "statsmodels has no maximum-likelihood GLMM: its BinomialBayesMixedGLM and PoissonBayesMixedGLM are variational Bayes fits (posterior means), not lme4's Laplace or Gauss-Hermite estimates; not run here.",
+    r: "Closest call: lme4::glmer(cbind(positives, counted - positives) ~ factors + (1 | group), family = binomial, nAGQ = 1) (or family = poisson with offset(log(exposure))), with summary(fit), and car::Anova(fit, type = 3) under options(contrasts = c(\"contr.sum\", \"contr.poly\")) for the Wald χ² of each term.",
+  },
   smooth_xy: {
     py: "Smoothing has no test or estimate to re-run; statsmodels.nonparametric.lowess and scipy.interpolate.make_smoothing_spline draw comparable curves (their span and penalty scales differ).",
     r: "Closest call: lowess(x, y) (R's defaults: f = 2/3, iter = 3) or smooth.spline(x, y) (GCV).",
@@ -661,6 +689,7 @@ function part(e: ScriptEntry): Part {
     case "bland_altman":
     case "roc": return simple(r);
     case "mixed_grouping": return mixedGrouping(r, o);
+    case "nway_anova": return nwayAnova(r, o);
     case "mixed_rm_one_way": return mixedRm(r, t);
     case "mixed_nested_two_way":
     case "mixed_timecourse":
