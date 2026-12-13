@@ -2155,6 +2155,17 @@ const scenes = [
     await btn.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await settle(s, 800);
   } },
+  // the Report card's results sentence of three kinds that had none
+  ...[["report-competing", "survival-models.json", "Competing risks of Trial by drug"],
+    ["report-parametric", "survival-models.json", "Parametric survival of Ovarian by treatment"],
+    ["report-meta", "meta-bcg.json", null]].map(([name, file, sheet]) => ({ name, setup: async (s) => {
+    await fixture(s, file, { live: true });
+    if (sheet) await selectSheet(s, sheet);
+    const sentence = s.page.locator(".report-card .report-sentence");
+    await sentence.waitFor({ timeout: 240000 });
+    await sentence.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(s, 800);
+  } })),
   { name: "results-icc", setup: async (s) => {
     // P-44: the six ICCs, the chosen form in the headline, the form select
     await fixture(s, "method-comparison.json", { live: true });
