@@ -2,7 +2,7 @@
 // frequency_distribution): a histogram (bars; step lines when cumulative)
 // with the fitted Gaussian or cumulative Gaussian drawn over it, the
 // frequency table and the fit's parameters.
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type Plotly from "plotly.js-dist-min";
 import { plotlyNow } from "../../lib/plotly";
 import { PlotStatus } from "../../graph/PlotStatus";
@@ -46,7 +46,11 @@ function Chart({ traces, layout }: { traces: Plotly.Data[]; layout: Partial<Plot
 
 const v = (x: unknown, sig?: number) => (typeof x === "number" && Number.isFinite(x) ? formatSig(x, sig) : "n/a");
 
-export function FrequencyResults({ result }: { result: R }) {
+export function FrequencyResults({ result, makeGraph }: {
+  result: R;
+  /** "Make graph": the histogram as a graph sheet (P-70). */
+  makeGraph?: ReactNode;
+}) {
   const dark = useDarkMode();
   const sets = useMemo(() => (result.datasets ?? []) as R[], [result]);
   const fits = useMemo(() => (result.fits ?? []) as R[], [result]);
@@ -117,6 +121,7 @@ export function FrequencyResults({ result }: { result: R }) {
           + `${s.n_omitted_above ? `, ${s.n_omitted_above} above the upper limit left out` : ""}`).join("; ")}.
       </p>
       <Chart traces={fig.traces} layout={fig.layout} />
+      {makeGraph && <div className="resid-make">{makeGraph}</div>}
       {fits.length > 0 && (
         <>
           <h4>{fits[0]?.model === "gaussian" ? "Gaussian fit" : "Cumulative Gaussian fit"}</h4>

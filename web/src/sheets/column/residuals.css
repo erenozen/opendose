@@ -18,6 +18,8 @@
 .resid-fig { margin: 0; min-width: 0; }
 .resid-fig figcaption { color: var(--ink-2); font-size: var(--text-body-s); line-height: 1.5; margin-top: var(--space-4); }
 .resid-plot { width: 100%; min-height: 300px; }
+/* "Make graph" under a figure that can be a graph sheet (P-70). */
+.resid-make { margin-top: var(--space-8); }
 .resid-shapiro { margin-top: 10px; }
 .resid-advice .source-line, .comparisons-picker .source-line { display: block; margin-top: var(--space-4); }
 .resid-warnings { color: var(--warn-ink); font-size: var(--text-body-s); margin: var(--space-6) 0 0; padding-left: 18px; }

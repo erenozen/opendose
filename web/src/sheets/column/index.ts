@@ -1,4 +1,4 @@
-import { ANALYSIS_COLUMN } from "../../project/builtin";
+import { ANALYSIS_COLUMN, GRAPH_FREQUENCY, GRAPH_RESIDUAL_QQ } from "../../project/builtin";
 import { emptyTable, normalizeTable } from "../../project/table";
 import type { ColumnGraphType, ColumnOptionsState } from "../../types";
 import { COLUMN_GRAPH_LABELS, DEFAULT_COLUMN_OPTIONS } from "../../types";
@@ -35,6 +35,7 @@ import {
   type RepMeansOptions,
 } from "./superplotStats";
 import { estimationAnalysis, estimationGraph } from "../../report/estimation";
+import { frequencyTitles, residualGroupNames } from "./residualGraphs";
 
 /** Short name of the test a column-analysis results sheet shows: its tab
  *  label and the stem of its automatic sheet name. */
@@ -123,6 +124,36 @@ export const columnGraphs = (Object.keys(COLUMN_GRAPH_LABELS) as ColumnGraphType
       bars: id === "bar", boxes: id === "box" || id === "violin",
     },
   }));
+
+// The residual QQ plot and the frequency histogram of a column analysis
+// as graph sheets (P-70): made from the results ("Make graph"), drawn from
+// the same result, so they format, export and go into layouts.
+const residualGraphModule = () => import("./residualGraphPanels");
+
+export const residualQQGraph = defineGraph({
+  id: GRAPH_RESIDUAL_QQ,
+  label: "Residual QQ plot",
+  group: "residual_qq",
+  analysis: ANALYSIS_COLUMN,
+  autoTitles: () => ({ x: "Theoretical normal quantile", y: "Standardized residual" }),
+  exportName: "residual-qq-plot",
+  PlotPanel: lazyPart(residualGraphModule, "ResidualQQPlot"),
+  formatDatasets: (table, _g, options) => residualGroupNames(table, options),
+  formatFeatures: { points: true },
+  sheetName: (t) => `Residual QQ plot of ${t}`,
+});
+
+export const frequencyGraph = defineGraph({
+  id: GRAPH_FREQUENCY,
+  label: "Frequency histogram",
+  group: "frequency",
+  analysis: ANALYSIS_COLUMN,
+  autoTitles: (_table, options) => frequencyTitles(options),
+  exportName: "frequency-histogram",
+  PlotPanel: lazyPart(residualGraphModule, "FrequencyPlot"),
+  formatFeatures: { bars: true, lines: true },
+  sheetName: (t) => `Frequency histogram of ${t}`,
+});
 
 // ROC and Bland-Altman panels load on first use (sheets/lazy.ts).
 const rocModule = () => import("./rocPanels");
@@ -259,5 +290,6 @@ export const columnTable: TableTypeDef = {
   Editor: DataGrid,
   analyses: [columnAnalysis, replicateMeansAnalysis, estimationAnalysis, rowMeansAnalysis, rocAnalysis,
     blandAltmanAnalysis, methodRegressionAnalysis, iccAnalysis],
-  graphs: [...columnGraphs, estimationGraph, rocGraph, blandAltmanGraph, methodRegressionGraph],
+  graphs: [...columnGraphs, estimationGraph, rocGraph, blandAltmanGraph, methodRegressionGraph,
+    residualQQGraph, frequencyGraph],
 };

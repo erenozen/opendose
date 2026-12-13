@@ -2,7 +2,9 @@
 // control is a real <label>ed input, so screen readers announce it and
 // clicking the text focuses it. "Automatic" is always an explicit choice
 // (an empty number field, an "Auto" colour), never a hidden default.
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject,
+} from "react";
 import { Button } from "../components/ui";
 import { contrastWarning } from "./color";
 import { shownSize, storedSize, type SizeUnit } from "./sizeUnit";
@@ -45,7 +47,7 @@ export function NumField({ label, value, onChange, placeholder = "Auto", note, w
   );
 }
 
-export function TextField({ label, value, onChange, placeholder, multiline, marks }: {
+export function TextField({ label, value, onChange, placeholder, multiline, marks, inputRef }: {
   label: string;
   value: string | undefined;
   onChange: (v: string | undefined) => void;
@@ -53,9 +55,15 @@ export function TextField({ label, value, onChange, placeholder, multiline, mark
   multiline?: boolean;
   /** A label drawn on the graph: offer the marks toolbar (P-107). */
   marks?: boolean;
+  /** The text box, for a dialog to focus on open (Modal initialFocus). */
+  inputRef?: RefObject<HTMLElement | null>;
 }) {
   const id = useId();
-  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const own = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const ref = (el: (HTMLInputElement & HTMLTextAreaElement) | null) => {
+    own.current = el;
+    if (inputRef) inputRef.current = el;
+  };
   const set = (v: string) => onChange(v === "" ? undefined : v);
   return (
     <div className="field fmt-text">
@@ -67,22 +75,24 @@ export function TextField({ label, value, onChange, placeholder, multiline, mark
         <input id={id} ref={ref} value={value ?? ""} placeholder={placeholder}
           onChange={(e) => set(e.target.value)} />
       )}
-      {marks && <MarksToolbar target={() => ({ el: ref.current, set })} hint={false} />}
+      {marks && <MarksToolbar target={() => ({ el: own.current, set })} hint={false} />}
     </div>
   );
 }
 
-export function SelectField<T extends string>({ label, value, options, onChange }: {
+export function SelectField<T extends string>({ label, value, options, onChange, inputRef }: {
   label: string;
   value: T;
   options: readonly (readonly [T, string])[];
   onChange: (v: T) => void;
+  /** The select, for a dialog to focus on open (Modal initialFocus). */
+  inputRef?: RefObject<HTMLSelectElement | null>;
 }) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value as T)}>
+      <select id={id} ref={inputRef} value={value} onChange={(e) => onChange(e.target.value as T)}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
     </div>

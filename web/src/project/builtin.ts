@@ -13,4 +13,8 @@ export const GRAPH_SCHILD = "schild_plot";
  *  sheets/xy/FitRegionPlot.tsx). */
 export const GRAPH_FIT_REGION = "fit_region";
 export const GRAPH_SURVIVAL = "survival";
+/** The residual QQ plot and the frequency histogram of a column analysis
+ *  as graph sheets (P-70, sheets/column/residualGraphs.ts). */
+export const GRAPH_RESIDUAL_QQ = "residual_qq";
+export const GRAPH_FREQUENCY = "frequency_histogram";
 export const COLUMN_GRAPHS = ["scatter", "bar", "box", "violin", "raincloud"] as const;

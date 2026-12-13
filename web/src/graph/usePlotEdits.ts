@@ -2,14 +2,27 @@
 // after every Plotly.react; pass `rev` into FormatContext.editRevision.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { relayoutToFormat } from "./edits";
-import type { GraphFormat } from "./format";
+import type { GraphFormat, LegendPosition } from "./format";
+import { snapLegend } from "./pick";
 import { pStyleKey } from "./significance";
 
 type PlotDiv = HTMLElement & {
   on?: (ev: string, fn: (e: Record<string, unknown>) => void) => void;
   layout?: { annotations?: Record<string, unknown>[]; shapes?: Record<string, unknown>[] };
+  _fullLayout?: { _size?: { l: number; t: number; w: number; h: number } };
   __odEdits?: boolean;
 };
+
+/** Where the legend was dropped: the Legend position nearest its centre. */
+function droppedLegend(div: PlotDiv): Exclude<LegendPosition, "auto"> | null {
+  const s = div._fullLayout?._size;
+  const box = div.querySelector(".legend")?.getBoundingClientRect();
+  if (!s || !box || !s.w || !s.h) return null;
+  const at = div.getBoundingClientRect();
+  const cx = (box.left + box.width / 2 - at.left - s.l) / s.w;
+  const cy = 1 - (box.top + box.height / 2 - at.top - s.t) / s.h;
+  return snapLegend(cx, cy);
+}
 
 export function usePlotEdits(format: GraphFormat,
   onChange: ((f: GraphFormat) => void) | undefined) {
@@ -33,6 +46,14 @@ export function usePlotEdits(format: GraphFormat,
     div.__odEdits = true;
     div.on("plotly_relayout", (ev) => {
       if (!cb.current) return;
+      // A dragged legend (P-106) settles at the nearest Legend position.
+      if ("legend.x" in ev || "legend.y" in ev) {
+        const pos = droppedLegend(div);
+        const f = fmt.current;
+        if (pos && pos !== f.legend?.position) cb.current({ ...f, legend: { ...f.legend, position: pos } });
+        else setRev((r) => r + 1);
+        return;
+      }
       const { format: next, foreign } = relayoutToFormat(fmt.current, ev,
         div.layout?.annotations, div.layout?.shapes);
       if (next) cb.current(next);

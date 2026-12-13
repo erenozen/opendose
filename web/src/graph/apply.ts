@@ -339,7 +339,11 @@ function formatFigure(tracesIn: Trace[], layoutIn: Layout, format: GraphFormat,
   // ---- user annotations
   const userAnns = format.annotations ?? [];
   for (const a of userAnns) addAnnotation(layout, a, maps, ctx, chrome);
-  if (userAnns.length) layout.editrevision = String(ctx.editRevision ?? 0);
+  // A new edit revision puts dragged items back where the format says
+  // (annotations, and a legend dropped at the position it already had).
+  if (userAnns.length || format.legend?.position) {
+    layout.editrevision = String(ctx.editRevision ?? 0);
+  }
 
   // ---- discontinuous Y axis
   const gap = format.y?.gap;
