@@ -470,6 +470,21 @@ const scenes = [
     await headerMenu(s, "File", "Export graphs to PowerPoint (.pptx)…");
     await dialog(s, "Export graphs to PowerPoint").waitFor();
   } },
+  // P-134: File › Export project report…, and the HTML report it saves,
+  // opened as a page
+  { name: "shell-export-report", setup: async (s) => {
+    await example(s);
+    await headerMenu(s, "File", "Export project report…");
+    await dialog(s, "Export project report").waitFor();
+  } },
+  { name: "shell-report-document", full: true, setup: async (s) => {
+    await example(s);
+    await headerMenu(s, "File", "Export project report…");
+    const d = dialog(s, "Export project report");
+    const [dl] = await Promise.all([s.page.waitForEvent("download", { timeout: 240000 }),
+      d.getByRole("button", { name: "Save report" }).click()]);
+    await s.page.setContent(readFileSync(await dl.path(), "utf8"));
+  } },
   { name: "shell-export-table", setup: async (s) => {
     await example(s);
     await click(s, button(s, "Export…"));

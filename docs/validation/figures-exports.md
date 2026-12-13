@@ -1102,3 +1102,91 @@ bug fix under ruling 10: when the interpolated value lies outside a Y range
 fixed in Format axes, the dashed drop lines are no longer drawn to a point
 off the plot (the legend already said no lines are drawn); values inside
 the range draw exactly as before.
+
+## Whole-project report (P-134, 2026-12-13)
+
+File, Export project report… makes one document of the whole project:
+the project's info sheets (notes, constants with a value, the study
+design record of P-61 and its methods sentence), then one section per
+data table in the navigator's order (its groups first), each with its
+linked info sheets and, in project order, its results sheets (results
+sentence, results tables, Checks row, exclusions, methods and statistical
+analysis paragraphs) and graphs (the figure and its legend; the other
+tables a P-133 graph draws are named under it, and data sets chosen but
+not drawn are listed with the reason), then how to cite OpenDose, the
+software sentence, and the OpenDose version and date. A table with
+nothing analysed says "No analysis yet." A frozen results sheet or graph
+is reported from what it stored when frozen, and says so. An exercise
+link (P-126) whose results are withheld exports nothing.
+
+Nothing in the report is computed for it. Each part is taken from the
+output its own sheet makes, by the same code: the results panel, methods
+and report cards are drawn off screen as the export bundle draws them and
+read back (the tables as Copy for Word reads them,
+`export/clipboard.ts` readSections; the sentence and paragraphs as
+shown); the Checks row comes from the hook the pane uses
+(`components/useChecks.ts`), with the analysis plan's deviations; the
+exclusions from the functions of the Exclusions block
+(`project/exclusions.ts`, `project/leftOut.ts`); the legend from
+`report/legendFor.ts` with the inputs the graph sheet gives it (P-133's
+"Also plotted" sentence included); the figure is the graph's PNG export
+at the project's export settings; numbers are in the project's decimal
+mark (P-80) as on screen.
+
+Formats: one self-contained HTML file (inline style sheet, figures as PNG
+data URIs, no script, nothing fetched; a dark screen scheme, light on
+paper); PDF through the browser's print of that page (the page is
+printed from a hidden frame with its own print rules: each family starts
+a page; `app/print.css` is untouched); and a Word document written in the
+browser as minimal WordprocessingML zipped with fflate
+(`export/projectReportDocx.ts`, no new dependency): the built-in Title,
+Heading 1 to 3 and Caption styles, each family a Heading 1 on a new page,
+each results table a Word table (booktabs rules, numbers right-aligned on
+one line, header rows repeated), each figure an inline PNG at its export
+size shrunk to the A4 text column. The report document is scientific
+output (ruling 10): ink on white, no app tokens.
+
+Oracles: python-docx 1.2.0 (in the project venv, a test-only reader) and
+LibreOffice (`soffice --headless --convert-to pdf`), both run by
+`web/scripts/docx-readback.py`; pypdf for the printed PDF; SciPy for the
+example's Fisher's exact test (`fisher_exact([[15, 85], [5, 95]])`,
+P = 0.03172, shown as 0.0317).
+
+`web/src/export/__tests__/projectReport.test.ts` (navigator order with
+groups; the study design fields; the exclusions lists and sentence equal
+to `exclusionSentence` and `leftOutClause`; checks order and wording; the
+HTML self-contained and escaped, every table cell read back equal to the
+Copy for Word cell; the .docx parts, relationships and content types,
+every family a Heading 1, every table cell equal to the Copy for Word
+cell, the figure part byte for byte, its size in EMU; column widths;
+an empty project; the decimal comma). `web/scripts/e2e-export.mjs` on
+the example project with one survival time excluded (reason "animal
+escaped"): the web page, the .docx and the printed PDF, each part
+against its own sheet, string for string: the results sentence, the
+methods and statistics paragraphs, every note and chip of the Checks
+row, the exclusions sentence of the Exclusions block, and the results
+tables equal to that sheet's Copy results; each
+legend equal to the one under its graph; each figure equal byte for byte
+to the export bundle's PNG of that graph; the citation equal to the
+bundle's CITATION.txt; the fit's IC50 1.04e-7 and LogIC50 −6.983
+(`engine/tests/reference/fit_graph.py`) and Fisher's P = 0.0317 (SciPy)
+in the sentences. The plan's acceptance test: python-docx opens the
+example's .docx with every family as a Heading 1, every results sheet's
+heading, sentence and methods, every graph's heading, picture (the same
+PNG as the web page's) and legend as its caption, every table cell for
+cell; LibreOffice converts it to a PDF (8 pages) whose text names every
+family. The printed page's text equals the web page's (the date aside),
+and the PDF Chromium prints from it (pypdf) has every family from a new
+page.
+
+Not checked here: Microsoft Word itself (not on this machine); Eren to
+open the example's .docx in Word once.
+
+Independent check of P-134 (2026-12-13, by the lead): SciPy
+fisher_exact([[15, 85], [5, 95]]) gives P = 0.0317, as the report's
+contingency sentence and table; the saved HTML report of the example
+(screenshot shell-report-document-1400-light) was read section by
+section: project info, each family with its results sentence, results
+tables, Checks row, methods and statistics paragraphs, figure and legend,
+then the citation and the build line, matching the per-sheet outputs on
+screen. Not checked here: the .docx in Microsoft Word (for Eren).

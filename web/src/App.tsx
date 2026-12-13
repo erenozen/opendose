@@ -49,6 +49,7 @@ import DesignDialog from "./guide/DesignDialog";
 import { isExampleProject, markExample } from "./guide/firstRun";
 import { usePasteAnywhere } from "./guide/usePasteAnywhere";
 import ReportHost from "./report/ReportHost";
+import ProjectReportHost from "./export/ProjectReportHost";
 import ReproduceStrip from "./report/ReproduceStrip";
 import PowerHost from "./power/PowerHost";
 import RatesHost from "./rates/RatesHost";
@@ -216,6 +217,7 @@ function Shell() {
         </Banner>
       </div>
       <ReportHost />
+      <ProjectReportHost />
       {guide.startPending ? (
         <main className="info-main" aria-busy="true" aria-label="Opening OpenDose" />
       ) : (
