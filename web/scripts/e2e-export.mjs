@@ -5,7 +5,9 @@
 // text kept as text). Also checks the citation and version stamp, the
 // PowerPoint export (a slide per graph, SVG picture with PNG fallback,
 // legend in the notes), "Copy for Word" / "Copy graph" on the clipboard, and
-// a layout's source data workbook, a sheet per panel letter (P-65).
+// a layout's source data workbook, a sheet per panel letter (P-65), and
+// the whole-project report as a web page, a Word document and printed
+// (P-134).
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -14,6 +16,7 @@ import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { crc32, inflateSync } from "node:zlib";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { strFromU8, unzipSync } from "fflate";
 import { readXlsx } from "./xlsx-read.mjs";
 import { projectSchemaErrors } from "./validate-project.mjs";
@@ -1709,6 +1712,285 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
   expect("P-128: the figure is shown at the export size", imgB64 && Number(imgB64[2]) > 0 && Number(imgB64[3]) > 0,
     imgB64 ? `${imgB64[2]} x ${imgB64[3]}` : "");
   await ep.close();
+}
+
+// --- P-134: the whole-project report. File › Export project report…
+// as a web page, a Word document and through the print dialog. Every
+// part is checked against the output of its own sheet, string for
+// string: the results sentence and the methods and statistics paragraphs
+// as the sheet shows them, the results tables as its Copy results puts
+// them on the clipboard, the Checks row's notes and chips, the legend
+// under each graph, the figure byte for byte as the export bundle's PNG
+// of that graph, and the citation as the bundle's CITATION.txt. The plan's
+// acceptance test: the .docx opens in python-docx (scripts/docx-readback.py)
+// and in LibreOffice with every family.
+{
+  const rp = await context.newPage();
+  rp.on("pageerror", (e) => errors.push(`pageerror (report page): ${e.message}`));
+  await rp.goto(url, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  // a value excluded in the survival table, with its reason, so the
+  // report has an Exclusions block to carry
+  await rp.getByRole("treeitem", { name: "Survival example", exact: true }).first().locator(":scope > .nav-row").click();
+  await rp.locator('.data-table input[aria-label="Control, Time, row 1"]').click();
+  await rp.keyboard.press("Control+e");
+  const reason = rp.getByRole("region", { name: "Exclusion reason" });
+  await reason.getByLabel("Other reason for excluding").fill("animal escaped");
+  await reason.getByRole("button", { name: "Save reason" }).click();
+  await rp.locator(".pane-results .exc-sentence").waitFor({ timeout: 60000 });
+  await rp.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 120000 });
+  const exportReport = async (format) => {
+    await fileMenu(rp, "Export project report…");
+    const d = rp.getByRole("dialog", { name: "Export project report" });
+    await d.getByRole("radio", { name: format }).check();
+    const button = d.getByRole("button", { name: format.startsWith("PDF") ? "Print report" : "Save report" });
+    if (format.startsWith("PDF")) { await button.click(); return null; }
+    const [dl] = await Promise.all([rp.waitForEvent("download", { timeout: 240000 }), button.click()]);
+    const file = join(tmp, dl.suggestedFilename());
+    await dl.saveAs(file);
+    return { file, name: dl.suggestedFilename(), buf: readFileSync(file) };
+  };
+  const html = await exportReport("Web page (.html)");
+  expect("P-134: the web page report is named after the project", html?.name === "getting-started-report.html",
+    html?.name);
+  const toast = await rp.locator(".toast .toast-message", { hasText: /^Saved “getting-started-report\.html”/ }).last()
+    .innerText().catch(() => "");
+  expect("P-134: a toast says what the report holds",
+    toast === "Saved “getting-started-report.html”: 3 data tables, 3 analyses and 2 graphs.", toast);
+  const htmlText = html.buf.toString("utf8");
+  expect("P-134: the web page is self-contained (no script, nothing fetched)",
+    !/<script|<link|src="http|url\(/i.test(htmlText) && /<img src="data:image\/png;base64,/.test(htmlText),
+    `${htmlText.length} characters`);
+
+  // the report, read back as a page
+  const doc = await context.newPage();
+  await doc.setContent(htmlText);
+  const report = await doc.evaluate(() => {
+    const text = (el, sel) => el.querySelector(sel)?.textContent.trim() ?? "";
+    const matrix = (root) => {
+      const out = [];
+      for (const el of root?.querySelectorAll("p.table-heading, table") ?? []) {
+        if (el.tagName === "P") { out.push([el.textContent.trim()]); continue; }
+        for (const tr of el.rows) {
+          const cells = [];
+          for (const c of tr.cells) { cells.push(c.textContent); for (let i = 1; i < c.colSpan; i++) cells.push(""); }
+          out.push(cells);
+        }
+        out.push([]);
+      }
+      while (out.length && !out[out.length - 1].length) out.pop();
+      return out;
+    };
+    const tables = [...document.querySelectorAll("table")].map((t) => [...t.rows].map((r) =>
+      [...r.cells].map((c) => c.textContent)));
+    return {
+      families: [...document.querySelectorAll("section.family")].map((f) => ({
+        name: f.dataset.family, empty: !!f.querySelector(":scope > .empty"),
+        analyses: [...f.querySelectorAll("section.analysis")].map((a) => ({
+          name: a.dataset.sheet, sentence: text(a, ".report-sentence"), methods: text(a, ".report-methods"),
+          statistics: text(a, ".report-statistics"), matrix: matrix(a.querySelector(".report-results")),
+          checks: [...a.querySelectorAll(".report-checks li")].map((li) => li.textContent),
+          exclusions: text(a, ".report-exclusion-sentence"),
+        })),
+        graphs: [...f.querySelectorAll("figure.graph")].map((g) => ({
+          name: g.dataset.sheet, legend: text(g, ".report-legend"),
+          png: g.querySelector("img")?.getAttribute("src")?.replace(/^data:image\/png;base64,/, "") ?? "",
+        })),
+      })),
+      citation: text(document, ".report-citation"),
+      tables,
+      made: text(document, ".report-made"),
+    };
+  });
+  await doc.close();
+  expect("P-134: one section per data table, in the navigator's order",
+    report.families.map((f) => f.name).join(" | ") === "Dose response | Contingency example | Survival example",
+    report.families.map((f) => f.name).join(" | "));
+  expect("P-134: the date and the OpenDose version close the report",
+    /^Made \d{4}-\d\d-\d\d \d\d:\d\d UTC with OpenDose /.test(report.made), report.made);
+
+  // each sheet's own output, read off the sheet
+  const tsv = (m) => m.map((r) => r.map((v) => v.replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n") + "\n";
+  const openSheet = async (name) => {
+    await rp.getByRole("treeitem", { name, exact: true }).first().locator(":scope > .nav-row").click();
+  };
+  for (const fam of report.families) {
+    for (const a of fam.analyses) {
+      await openSheet(a.name);
+      await rp.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 120000 });
+      await rp.waitForTimeout(800);
+      const shown = await rp.evaluate(() => {
+        const t = (sel) => document.querySelector(sel)?.textContent.trim() ?? "";
+        const label = (chip) => { const s = chip.querySelector(":scope > span:not(.chip-icon)");
+          return s ? [...s.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains("sr-only")))
+            .map((n) => n.textContent).join("").trim() : ""; };
+        return {
+          sentence: t(".pane-results .report-sentence p"),
+          methods: t(".pane-methods .methods-text:not(.stats-methods) p"),
+          statistics: t(".pane-methods .stats-methods > p"),
+          notes: [...document.querySelectorAll(".pane-answer .guide-note-title, .pane-answer .guide-callout .banner-title")]
+            .map((n) => n.textContent.trim()),
+          chips: [...document.querySelectorAll(".pane-answer .guide-chip")].map(label),
+          exclusions: t(".pane-results .exc-sentence"),
+        };
+      });
+      await rp.locator(".pane-results").getByRole("button", { name: "Copy results" }).click();
+      const copied = await rp.evaluate(() => navigator.clipboard.readText());
+      expect(`P-134 “${a.name}”: the results sentence is the one the sheet shows`,
+        !!a.sentence && a.sentence === shown.sentence, `${a.sentence.slice(0, 120)} | ${shown.sentence.slice(0, 120)}`);
+      expect(`P-134 “${a.name}”: the results tables equal the sheet's Copy results, cell for cell`,
+        a.matrix.length > 2 && tsv(a.matrix) === copied, `${a.matrix.length} rows; first difference at `
+          + `${[...tsv(a.matrix)].findIndex((c, i) => c !== copied[i])}`);
+      expect(`P-134 “${a.name}”: the methods and statistics paragraphs are the sheet's`,
+        a.methods === shown.methods && a.statistics === shown.statistics && !!(a.methods || a.statistics),
+        `${a.methods.slice(0, 80)} | ${shown.methods.slice(0, 80)}`);
+      const titles = [...shown.notes, ...shown.chips];
+      expect(`P-134 “${a.name}”: every note and chip of the Checks row is in the report`,
+        titles.length > 0 && titles.every((t) => a.checks.some((c) => c.includes(t)))
+          && a.checks.length >= titles.length, `${titles.join("; ").slice(0, 200)} | ${a.checks.length} lines`);
+      expect(`P-134 “${a.name}”: the exclusions sentence is the Exclusions block's (none: none)`,
+        a.exclusions === shown.exclusions, a.exclusions || "no exclusions");
+    }
+    for (const g of fam.graphs) {
+      await openSheet(g.name);
+      await rp.waitForSelector(".plot-card .plot.js-plotly-plot", { timeout: 60000 });
+      await rp.waitForTimeout(800);
+      const legend = (await rp.locator(".figure-legend-text").first().textContent().catch(() => "")).trim();
+      expect(`P-134 “${g.name}”: the legend is the one under the graph`, !!g.legend && g.legend === legend,
+        `${g.legend.slice(0, 120)} | ${legend.slice(0, 120)}`);
+    }
+    if (!fam.analyses.length) {
+      expect(`P-134 “${fam.name}”: a table with nothing analysed says so`, fam.empty);
+    }
+  }
+  expect("P-134: the survival table's excluded value is in its section, with its reason",
+    /animal escaped/.test(report.families[2].analyses[0]?.exclusions ?? ""),
+    report.families[2].analyses[0]?.exclusions);
+  // the plan's numbers: engine/tests/reference/fit_graph.py (IC50 1.040e-7 M,
+  // LogIC50 -6.983), and Fisher's exact test on the example's 15/85 vs 5/95
+  // computed here by SciPy (scipy.stats.fisher_exact)
+  const fit = report.families[0].analyses[0]?.sentence ?? "";
+  expect("P-134: the dose-response sentence carries the example's fit (IC50 1.04e-7, LogIC50 -6.983: fit_graph.py)",
+    /LogIC50 = −6\.983, 95% CI/.test(fit) && /\bIC50 = 1\.04e-7, 95% CI/.test(fit), fit.slice(0, 200));
+  const py = process.env.PYTHON ?? "python3";
+  const fisher = spawnSync(py, ["-c", "from scipy.stats import fisher_exact; print(fisher_exact([[15, 85], [5, 95]])[1])"],
+    { encoding: "utf8" });
+  const ct = report.families[1].analyses[0]?.sentence ?? "";
+  if (fisher.status !== 0) console.log(`skip SciPy is not installed for ${py}: set PYTHON to an interpreter that has it`);
+  else {
+    const p = Number(fisher.stdout).toFixed(4);
+    expect(`P-134: the contingency sentence carries Fisher's exact P = ${p} (SciPy fisher_exact)`,
+      ct.includes(`P = ${p}`), ct.slice(0, 200));
+  }
+
+  // the figures and the citation against the export bundle
+  const [bdl] = await Promise.all([rp.waitForEvent("download", { timeout: 240000 }),
+    fileMenu(rp, "Download export bundle (.zip)")]);
+  const bundle = unzipSync(new Uint8Array(readFileSync(await bdl.path())));
+  const pngOf = (name) => bundle[`graphs/${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.png`];
+  for (const g of report.families.flatMap((f) => f.graphs)) {
+    const bpng = pngOf(g.name);
+    expect(`P-134 “${g.name}”: the figure is the graph's PNG export, byte for byte (the bundle's PNG)`,
+      !!bpng && Buffer.from(g.png, "base64").equals(Buffer.from(bpng)), `${g.png.length} base64 characters`);
+  }
+  const cite = strFromU8(bundle["CITATION.txt"] ?? new Uint8Array()).split("\n\n")[0];
+  expect("P-134: the citation is OpenDose's citation (the bundle's CITATION.txt)",
+    !!report.citation && report.citation === cite, report.citation.slice(0, 120));
+
+  // Word: python-docx reads every family, figure, legend, sentence and table;
+  // LibreOffice converts it to PDF
+  const docxFile = await exportReport("Word document (.docx)");
+  expect("P-134: the Word report is named after the project", docxFile?.name === "getting-started-report.docx",
+    docxFile?.name);
+  const rb = spawnSync(py, [join(here, "docx-readback.py"), docxFile.file, "--pdf", join(tmp, "report-pdf")],
+    { encoding: "utf8", timeout: 240000 });
+  if (rb.status !== 0 && /No module named 'docx'/.test(rb.stderr)) {
+    console.log(`skip python-docx is not installed for ${py}: set PYTHON to an interpreter that has it`);
+  } else {
+    const back = JSON.parse(rb.stdout || "{}");
+    const blocks = back.blocks ?? [];
+    const h = (level) => blocks.filter((b) => b.type === "heading" && b.level === level).map((b) => b.text);
+    expect("P-134 acceptance: python-docx opens the .docx; every family is a Heading 1, in order",
+      JSON.stringify(h(1)) === JSON.stringify(["Project information", ...report.families.map((f) => f.name),
+        "How to cite OpenDose"]), JSON.stringify(h(1)));
+    const paras = blocks.filter((b) => b.type === "p").map((b) => b.text);
+    for (const f of report.families) {
+      for (const a of f.analyses) {
+        expect(`P-134 acceptance (.docx) “${a.name}”: its heading, sentence and methods`,
+          h(2).includes(a.name) && paras.includes(a.sentence) && (!a.methods || paras.includes(a.methods)));
+      }
+      for (const g of f.graphs) {
+        expect(`P-134 acceptance (.docx) “${g.name}”: its heading and its legend as the caption`,
+          h(2).includes(g.name) && blocks.some((b) => b.type === "p" && b.style === "Caption"
+            && b.text === `${g.name}. ${g.legend}`));
+      }
+    }
+    const trim = (rows) => rows.map((r) => { const c = [...r]; while (c.length && c[c.length - 1] === "") c.pop(); return c; });
+    const dtables = blocks.filter((b) => b.type === "table").map((b) => trim(b.rows));
+    expect("P-134 acceptance (.docx): every table of the report, cell for cell",
+      dtables.length === report.tables.length && JSON.stringify(dtables) === JSON.stringify(report.tables.map(trim)),
+      `${dtables.length} tables in Word, ${report.tables.length} in the web page`);
+    const pics = blocks.filter((b) => b.type === "picture");
+    const htmlPngs = report.families.flatMap((f) => f.graphs).map((g) =>
+      createHash("sha256").update(Buffer.from(g.png, "base64")).digest("hex"));
+    expect("P-134 acceptance (.docx): every figure, the same PNG as the web page's",
+      pics.length === htmlPngs.length && pics.every((p, i) => p.content_type === "image/png" && p.sha256 === htmlPngs[i]),
+      `${pics.length} pictures`);
+    const lo = back.libreoffice ?? {};
+    if (lo.skipped) console.log(`skip ${lo.skipped}`);
+    else {
+      expect("P-134 acceptance: LibreOffice converts the .docx to PDF with every family",
+        !lo.error && lo.pages > 0 && report.families.every((f) => (lo.text ?? "").includes(f.name)),
+        lo.error ?? `${lo.pages} pages`);
+    }
+  }
+
+  // PDF: the same page, printed by the browser with the report's print rules
+  await rp.evaluate(() => {
+    const d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow");
+    Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", { configurable: true, get() {
+      const w = d.get.call(this);
+      if (w && !w.__stubbed) {
+        w.__stubbed = true;
+        w.print = () => { window.__printedReport = w.document.documentElement.outerHTML; };
+      }
+      return w;
+    } });
+  });
+  await exportReport("PDF, through the print dialog");
+  await rp.waitForFunction(() => !!window.__printedReport, null, { timeout: 240000 });
+  const printToast = await rp.locator(".toast .toast-message", { hasText: /print dialog/ }).last().innerText().catch(() => "");
+  expect("P-134: the PDF route opens the print dialog and says so",
+    printToast === "Opened the project report in the print dialog: 3 data tables, 3 analyses and 2 graphs. "
+      + "Choose Save as PDF to keep it.", printToast);
+  const printed = await rp.evaluate(() => window.__printedReport);
+  const unstamp = (s) => s.replace(/Made \d{4}-\d\d-\d\d \d\d:\d\d UTC/, "Made")
+    .replace(/<!DOCTYPE html>\n?/i, "").replace(/\s+/g, " ").trim();
+  const pv = await context.newPage();
+  await pv.setContent(printed);
+  const printedText = await pv.evaluate(() => document.body.innerText);
+  const pdf = await pv.pdf({ format: "A4" });
+  await pv.close();
+  const pdfFile = join(tmp, "report-printed.pdf");
+  writeFileSync(pdfFile, pdf);
+  const fresh = await context.newPage();
+  await fresh.setContent(htmlText);
+  const htmlBody = await fresh.evaluate(() => document.body.innerText);
+  await fresh.close();
+  expect("P-134: the printed page is the web page report (date aside)", unstamp(printedText) === unstamp(htmlBody),
+    `${printedText.length} vs ${htmlBody.length} characters`);
+  const pt = spawnSync(py, ["-c", "import sys, pypdf; r = pypdf.PdfReader(sys.argv[1]); "
+    + "print(len(r.pages)); print('\\n'.join(p.extract_text() for p in r.pages))", pdfFile], { encoding: "utf8" });
+  if (pt.status !== 0) console.log(`skip pypdf is not installed for ${py}: set PYTHON to an interpreter that has it`);
+  else {
+    const [pages, ...rest] = pt.stdout.split("\n");
+    const text = rest.join("\n").replace(/\s+/g, " ");
+    // each family starts a page (the report's print rules)
+    expect("P-134: the printed PDF (pypdf) has every family, each from a new page, and the fit's IC50",
+      Number(pages) >= report.families.length + 1 && report.families.every((f) => text.includes(f.name))
+        && /IC50 = 1\.04e-7/.test(text), `${pages} pages`);
+  }
+  await rp.close();
 }
 
 console.log("files in", tmp);

@@ -30,6 +30,7 @@ import {
   openPptxExport, openReplay, openShareLink,
 } from "../share/events";
 import { PZFX_TYPES } from "../share/pzfx";
+import { openProjectReport } from "../export/projectReportEvents";
 
 // ------------------------------------------------------------ shell requests
 
@@ -177,6 +178,9 @@ export function useCommandRegistry(): Command[] {
         run: () => { if (elnGraph) copyForEln(elnGraph.id); } },
       { id: "xlsx", label: "Export tables and results to Excel (.xlsx)", group: "share",
         keywords: "excel xlsx workbook spreadsheet sheets csv numbers", run: () => exportWorkbook() },
+      { id: "report", label: "Export project report…", group: "share",
+        keywords: "report whole project document html pdf print word docx figures legends results methods exclusions citation",
+        run: () => openProjectReport() },
       { id: "stats-csv", label: "Export statistics table (.csv)", group: "share",
         keywords: "statistics table every analysis p values tests summary report csv",
         run: () => exportStatsTable("csv") },

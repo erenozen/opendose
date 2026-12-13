@@ -1,0 +1,4 @@
+/* File › Export project report… (ProjectReportDialog.tsx): each format's
+   hint on its own line under its label. */
+.report-dialog .field-radios { gap: var(--space-8); margin-top: var(--space-12); }
+.report-dialog .report-format-hint { display: block; }
