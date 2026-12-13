@@ -9,7 +9,7 @@ import {
 } from "../../project/importText";
 import { emptyTable, flatColumns, hasAnyValue, tableShape } from "../../project/table";
 import type { DataTableModel, TableType } from "../../project/types";
-import { isTableDrop } from "../../share/recipes/dropKind";
+import { isTableDrop, RDML_ACCEPT, RDML_FILE } from "../../share/recipes/dropKind";
 import type { PlainSpec } from "../../share/recipes/saved";
 import { runPlain, sameValues } from "../../share/recipes/reimport";
 import { sha256Hex } from "../../lib/sha256";
@@ -244,7 +244,10 @@ export default function ImportDialog({ table: given, file: givenFile, initial, o
   };
 
   const takeFiles = (list: File[]) => {
-    if (list.length > 1 || isTableDrop(list)) { setRecipeFiles(list); setTab("recipes"); return; }
+    // an RDML run goes to the qPCR recipe, which reads it
+    if (list.length > 1 || isTableDrop(list) || RDML_FILE.test(list[0]?.name ?? "")) {
+      setRecipeFiles(list); setTab("recipes"); return;
+    }
     void pickFile(list[0]);
   };
   // A file handed over (a drop on the page, Open): read once, on open.
@@ -387,7 +390,7 @@ export default function ImportDialog({ table: given, file: givenFile, initial, o
                 <span className="ui-field-label">File</span>
                 <span className="import-file-row">
                   <FileButton multiple inputLabel="File to import" onFiles={takeFiles}
-                    accept={`.csv,.tsv,.txt,.tab,.dat,.prn,${WORKBOOK_ACCEPT},.zip,text/csv,text/plain,application/zip`}>
+                    accept={`.csv,.tsv,.txt,.tab,.dat,.prn,${WORKBOOK_ACCEPT},${RDML_ACCEPT},.zip,text/csv,text/plain,application/zip`}>
                     Choose a file…</FileButton>
                   <span className="import-file-name" title={file?.name}>
                     {file ? file.name : "CSV, TSV, text, a workbook or .zip"}</span>

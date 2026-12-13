@@ -2515,6 +2515,20 @@ const scenes = [
     await wiz.locator(".qpcr-controls").waitFor({ timeout: 60000 });
     await settle(s, 1000);
   } },
+  // P-117: an RDML run opened in the qPCR wizard
+  { name: "guided-qpcr-rdml", setup: async (s) => {
+    await example(s);
+    const dlg = await newTableDialog(s);
+    await dlg.getByRole("radio", { name: "Start from an assay" }).check();
+    await dlg.getByRole("radio", { name: /^qPCR \(ΔCq/ }).check();
+    await dlg.getByText("An empty layout").click();
+    await dlg.getByRole("button", { name: "Start assay" }).click();
+    const wiz = s.page.locator("dialog.assay-wizard");
+    await wiz.waitFor({ timeout: 30000 });
+    await wiz.locator('input[aria-label="Cq export file"]').setInputFiles(join(FIXTURES, "rdml", "assay_1_3.rdml"));
+    await wiz.getByText("RDML 1.3, 2 runs").waitFor({ timeout: 20000 });
+    await settle(s, 600);
+  } },
   // P-50: the flow event-count calculator, both parts filled
   { name: "guided-flow-events", setup: async (s) => {
     await example(s);

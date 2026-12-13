@@ -537,6 +537,36 @@ const fold = Number(kid.split(" ").find((x) => Number(x) > 5 && Number(x) < 6));
 expect("Livak & Schmittgen Table 1: kidney ΔCq 4.365, fold change 5.6",
   kid.includes("4.365") && fold.toFixed(1) === "5.6", kid);
 
+// P-117: the rdml.org example run as RDML 1.3 (e2e-fixtures/rdml): 90
+// reactions, 9 marked excluded; the ZNF80 NTC wells D11 and D12 are among
+// them, so 8 NTC wells are checked. The table equals the run's text
+// export read by rdmlpython (example_1_3.table.tsv): row 1 gDNA / Exon 1
+// / 23.2 at A1; row 81 SJ-NB-6 / GPR15 / 25 at H10 (its group, SJ-NB, taken
+// from the sample name as for a text export).
+{
+  await startAssay("qPCR (ΔCq / ΔΔCq)", { sample: false, name: "RDML example" });
+  await wizard().locator('input[aria-label="Cq export file"]')
+    .setInputFiles(new URL("../e2e-fixtures/rdml/example_1_3.rdml", import.meta.url).pathname);
+  expect("P-117 RDML read in the qPCR wizard: 81 reactions, 9 excluded left out",
+    await waitText("dialog.assay-wizard", "RDML 1.3, 1 run: 81 reactions read. 9 reactions marked excluded in the file are left out.", 20000));
+  expect("P-117 RDML: targets from the file", (await wizard().innerText()).includes("targets Exon 1, Exon 2, Exon 3, ZNF80, GPR15"));
+  await nextStep();
+  for (const g of ["ZNF80", "GPR15"]) await wizard().getByRole("checkbox", { name: g }).check();
+  await finishWizard();
+  await page.waitForSelector(".qpcr-results .qpcr-target", { timeout: 60000 });
+  await navRow("RDML example").click();
+  const first = [await cell("Sample, row 1").inputValue(), await cell("Target, row 1").inputValue(),
+    await cell("Cq, row 1").inputValue(), await cell("Well, row 1").inputValue()];
+  expect("P-117 RDML table row 1: gDNA, Exon 1, 23.2, A1", first.join(" ") === "gDNA Exon 1 23.2 A1", first.join(" "));
+  const rowsN = await page.evaluate(() => document.querySelectorAll('.data-table input[aria-label^="Cq, row "]').length);
+  await cell("Cq, row 81").scrollIntoViewIfNeeded().catch(() => {});
+  const last = [await cell("Sample, row 81").inputValue(), await cell("Group, row 81").inputValue(),
+    await cell("Target, row 81").inputValue(), await cell("Cq, row 81").inputValue(), await cell("Well, row 81").inputValue()];
+  expect("P-117 RDML table row 81: SJ-NB-6, SJ-NB, GPR15, 25, H10", last.join(" ") === "SJ-NB-6 SJ-NB GPR15 25 H10",
+    `${last.join(" ")} (${rowsN} rows drawn)`);
+  expect("P-117 RDML: no row 82", await cell("Cq, row 82").count() === 0);
+}
+
 // The same table with the paper's own headers (tissue, replicate, target,
 // Ct): no column is called a sample, so the wizard asks which column is
 // which (prefilled: tissue, target, Ct) instead of refusing the export.
