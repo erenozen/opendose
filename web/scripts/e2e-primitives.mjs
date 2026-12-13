@@ -333,6 +333,12 @@ const fileMenu = async (page, item) => {
   await about.waitFor();
   expect("About: the dialog holds the privacy statement",
     (await about.innerText()).includes("no data is sent anywhere"));
+  // the link to another site says it opens a new tab, to the eye and in words
+  const formatLink = about.getByRole("link",
+    { name: "The project file format and its JSON Schema (opens in a new tab)", exact: true });
+  expect("About: the external link carries the ↗ mark and opens a new tab",
+    await formatLink.count() === 1 && await formatLink.getAttribute("target") === "_blank"
+      && (await formatLink.innerText()).trim().endsWith("↗"));
   await page.keyboard.press("Escape");
   await settle(page);
   expect("About: Escape returns focus to View", await focusIs(page, view), await focused(page));

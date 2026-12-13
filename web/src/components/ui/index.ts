@@ -24,6 +24,7 @@ export type { BannerProps, BannerTone } from "./Banner";
 export { SwapLabel } from "./LabelSwap";
 export { useLabelSwap } from "./useLabelSwap";
 export { Num, NumText } from "./Num";
+export { ExternalLink } from "./ExternalLink";
 
 export { default as Tabs } from "./Tabs";
 
