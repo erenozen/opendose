@@ -1,0 +1,157 @@
+{
+ "opendose_project": 2,
+ "version": 2,
+ "title": "Batch confounding",
+ "prefs": {
+  "defaultTableType": "xy",
+  "errorBars": "sd",
+  "ciMethod": "asymptotic",
+  "scheme": "default",
+  "digits": 4
+ },
+ "selected": "r002",
+ "sheets": [
+  {
+   "id": "d001",
+   "kind": "data",
+   "name": "Expression by day",
+   "table": {
+    "type": "multivariable",
+    "x": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "xTitle": "",
+    "xFormat": "numbers",
+    "xUnit": "",
+    "yTitle": "",
+    "rowTitles": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "datasets": [
+     {
+      "name": "Genotype",
+      "varType": "categorical",
+      "rows": [
+       [
+        "WT"
+       ],
+       [
+        "WT"
+       ],
+       [
+        "WT"
+       ],
+       [
+        "WT"
+       ],
+       [
+        "KO"
+       ],
+       [
+        "KO"
+       ],
+       [
+        "KO"
+       ],
+       [
+        "KO"
+       ]
+      ]
+     },
+     {
+      "name": "Day",
+      "varType": "categorical",
+      "rows": [
+       [
+        "Day 1"
+       ],
+       [
+        "Day 1"
+       ],
+       [
+        "Day 1"
+       ],
+       [
+        "Day 1"
+       ],
+       [
+        "Day 2"
+       ],
+       [
+        "Day 2"
+       ],
+       [
+        "Day 2"
+       ],
+       [
+        "Day 2"
+       ]
+      ]
+     },
+     {
+      "name": "Expression",
+      "varType": "continuous",
+      "rows": [
+       [
+        "1.12"
+       ],
+       [
+        "0.94"
+       ],
+       [
+        "1.05"
+       ],
+       [
+        "1.21"
+       ],
+       [
+        "2.08"
+       ],
+       [
+        "1.87"
+       ],
+       [
+        "2.31"
+       ],
+       [
+        "1.99"
+       ]
+      ]
+     }
+    ],
+    "subcolumnFormat": "replicates",
+    "replicateLayout": "side_by_side"
+   }
+  },
+  {
+   "id": "r002",
+   "kind": "results",
+   "parentId": "d001",
+   "analysis": "mv_regression",
+   "options": {
+    "outcome": "Expression",
+    "predictors": [
+     "Genotype"
+    ],
+    "interactions": [],
+    "referenceLevels": {},
+    "ciLevel": "95"
+   },
+   "name": "Multiple regression of Expression by day"
+  }
+ ]
+}

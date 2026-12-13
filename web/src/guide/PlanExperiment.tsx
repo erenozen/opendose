@@ -7,7 +7,9 @@
 // difference that matters; never post hoc), a sourced design check list
 // (guide/designChecks.ts) and "Save as analysis plan" (project/plan.ts).
 // Dose-response curves get the dose-series check (DoseSeriesPlan.tsx):
-// the expected IC50 CI and whether both plateaus will be defined.
+// the expected IC50 CI and whether both plateaus will be defined. Plates
+// get a randomised layout (PlatePlan.tsx, P-125) whose method and seed
+// go into the study design record.
 import { useEffect, useMemo, useState } from "react";
 import { useProject } from "../app/context";
 import { addFamily } from "../app/factory";
@@ -21,6 +23,7 @@ import { nForCurve, powerPayload, type PowerResult } from "../power/power";
 import { newId } from "../project/ids";
 import { addSheets, findSheet, makeInfoSheet, uniqueName } from "../project/ops";
 import { planFromResults, setPlan } from "../project/plan";
+import { emptyDesign, setDesign, startDesign } from "../project/studyDesign";
 import type { DataTableModel, TableType } from "../project/types";
 import { analysisDef, tableDef } from "../sheets/registry";
 import { addConfiguredAnalysis } from "./actions";
@@ -31,6 +34,10 @@ import {
 } from "./designChecks";
 import { recommendTable } from "./designToTable";
 import DoseSeriesPlan from "./DoseSeriesPlan";
+import PlatePlan from "./PlatePlan";
+import {
+  DEFAULT_PLATE_FORM, plannedGroups, plateOptions, withLayout, type PlateForm, type PlateLayoutResult,
+} from "./plateLayout";
 import { defaultDoseForm, planNote, type DoseForm, type DosePlanResult } from "./doseSeries";
 import { DEFAULT_DESIGN, recommend, type Design } from "./recommend";
 import { tableWording } from "./tablePrefill";
@@ -56,6 +63,9 @@ export default function PlanExperiment({ onClose }: { onClose: () => void }) {
   const [powerError, setPowerError] = useState<string | null>(null);
   const [doseForm, setDoseForm] = useState<DoseForm>(defaultDoseForm);
   const [dosePlan, setDosePlan] = useState<DosePlanResult | null>(null);
+  const [onPlates, setOnPlates] = useState(false);
+  const [plateForm, setPlateForm] = useState<PlateForm>(DEFAULT_PLATE_FORM);
+  const [plateRes, setPlateRes] = useState<{ r: PlateLayoutResult; key: string } | null>(null);
 
   const rec = useMemo(() => recommend(d, null), [d]);
   const checks = useMemo(() => designChecks(d, { ...a, unitsPerGroup: num(units) }), [d, a, units]);
@@ -87,6 +97,11 @@ export default function PlanExperiment({ onClose }: { onClose: () => void }) {
   }, [form]);
   const suggested = power ? Math.ceil(nForCurve(power)) : null;
   const nPlanned = num(units) ?? suggested;
+  // the layout counts only while it matches the groups, n and settings
+  const plateGroups = plannedGroups(groupText, twoFactor ? rowText : null);
+  const plateOpts = plateOptions(plateForm, plateGroups, nPlanned);
+  const layout = onPlates && plateRes && "options" in plateOpts && plateRes.key === JSON.stringify(plateOpts.options)
+    ? plateRes.r : null;
 
   const create = (withPlan: boolean) => {
     const target = rec.target;
@@ -126,6 +141,12 @@ export default function PlanExperiment({ onClose }: { onClose: () => void }) {
             ? [`Sample size: ${power.justification.text}`] : []),
           ...(doseCurve && dosePlan ? [planNote(dosePlan, doseForm.unit)] : [])] });
         goTo = planId;
+      }
+      if (layout) {
+        const st = startDesign(out, fam.dataId, newId);
+        const sheet = st.project.sheets.find((x) => x.id === st.sheetId);
+        const design = sheet?.kind === "info" && sheet.design ? sheet.design : emptyDesign();
+        out = setDesign(st.project, st.sheetId, withLayout(design, layout));
       }
       return out;
     });
@@ -215,6 +236,16 @@ export default function PlanExperiment({ onClose }: { onClose: () => void }) {
             Planned from a difference that matters, never from the effect a finished experiment
             observed.
           </p>
+          <h4>Plate layout</h4>
+          <label className="check-row">
+            <input type="checkbox" checked={onPlates} onChange={(e) => setOnPlates(e.target.checked)} />
+            <span>The units go on plates: make a randomised layout</span>
+          </label>
+          {onPlates && (
+            <PlatePlan form={plateForm} setForm={setPlateForm} groups={plateGroups} perGroup={nPlanned}
+              result={layout} stale={!!plateRes && !layout}
+              onResult={(r, key) => setPlateRes(r ? { r, key } : null)} />
+          )}
           {doseCurve && (
             <>
               <h4>Dose series</h4>

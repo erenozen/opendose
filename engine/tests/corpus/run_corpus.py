@@ -6145,6 +6145,62 @@ equal pandas' cell for cell; the results sheet names M14; a repeated ID
 typed into the metadata stops the merge naming the ID and rows; the
 merged table follows an edit to the metadata; a second week appends
 under the same columns (25 rows) with a column naming each table.
+## Feature validation: randomised plate layouts and batch confounding (2026-12-13)
+
+### P-125 Plate randomisation and a confounding check
+
+Engine (`engine/opendose/plate_layout.py`, api "randomize" with method
+"plate"): a randomised complete block design with each plate as a block
+(Festing 2014, ILAR J 55:472). Each group gets replicates // plates wells
+on every plate; the remaining wells go to the plates in one random cyclic
+order shared by all groups, so a group's count per plate differs by at
+most one between plates and so do the plate totals. Within a plate the
+wells are drawn at random (numpy `default_rng(seed)`; the seed is drawn
+and reported when not given) and the draw is restricted (Bailey 1987,
+J Am Stat Assoc 82:712): it is redrawn when a group or the controls,
+with two or more wells, lie all in one row, all in one column or all on
+the outer edge (positional effects, Malo et al. 2006, Nat Biotechnol
+24:167; edge effects, Lundholt et al. 2003, J Biomol Screen 8:566).
+Vehicle wells are spread by stratified positions: the usable wells taken
+column by column are cut into as many bands as controls and one control
+is drawn in each band. No published table pins a random layout, so the
+claimed properties are checked by enumeration
+(`engine/tests/test_plate_layout.py`, 98 tests): 1 to 5 groups x 1, 2,
+3, 5, 6 or 8 replicates x 1 to 3 plates x 8 seeds x three control and
+edge settings, plus unequal replicates on 384-well plates: every
+group's counts per plate within one (exactly equal when the replicates
+divide by the plates), plate totals within one, the stated number of
+controls per plate, no well used twice, edge wells empty when asked,
+one control in each column band, no group or control set confined to a
+row, column or the edge, the same layout from the same seed; the
+acceptance case, 4 groups x 6 replicates on 2 plates, gives 3 wells of
+each group on each plate for 50 seeds; a plate too small, a group
+called like the control, duplicate names and a bad format are refused
+with what to change. Web unit tests (`guide/__tests__/plateLayout.test.ts`)
+read the engine's layout for seed 20261213
+(`engine/tests/reference/plate_layout_fixture.py`): plate maps whose
+layout files the plate map editor reads back to the same maps, no kind
+of well aligned, the balance sentence, and the method and seed written
+into the study design record (ARRIVE 2.0 item 4 met). e2e-check (Plan an
+experiment): both plates show 3 wells of each of 4 groups and 4 vehicle
+wells, the same seed redraws the same layout, and the saved plan's study
+design holds the method and seed 20261213.
+
+The confounding checks are rules, unit-tested on hand-built tables:
+the plate map editor names any kind of well (a control role, or a
+compound with all its concentrations) whose wells all lie in one row, one
+column or on the edge (the engine's restriction rule; a standard map with
+blank, vehicle and kill columns names all three; e2e-assays). The Checks
+row chip (`guide/confounding.ts`; Leek et al. 2010, Nat Rev Genet 11:733;
+Festing 2014) finds a batch column (day, date, plate, batch, run,
+experiment, session, operator, cage, litter, block, lot) in a
+multiple-variables table, or batch row titles ("Day 1") in a grouped
+table, and warns when a level of a factor lies only in batches that hold
+no other level (every KO on day 2, every WT on day 1: "WT coincides with
+Day 1"; e2e-check on `e2e-fixtures/stage/batch-confounded.json`), notes a
+level missing from a batch (separable only with the batch in the model),
+and says when every level ran in every batch; row order does not change
+the verdict.
 """
 
 

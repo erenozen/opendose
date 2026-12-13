@@ -68,6 +68,8 @@
 //                      week's file, one cell edited by hand (P-76)
 //   blinded.json       a four-group table blinded as A to D, and a table
 //                      unblinded after a value was excluded blind (P-124)
+//   batch-confounded.json every KO sample on day 2, every WT on day 1, under
+//                      multiple regression: the Checks row's batch chip (P-125)
 //   split-screen.json  a long table of six compounds (one value excluded,
 //                      one row with no compound) with descriptive stats
 //                      and a graph, and Cpd C's rows entered by hand in an
@@ -1254,4 +1256,17 @@ const longData = (name, names, rows, categorical) => data(name, {
   const week2 = longData("Scores week 2", ["Mouse", "Score"],
     c.first.columns.Mouse.slice(0, 5).map((m, i) => [m, (11 + i * 0.7).toFixed(1)]), ["Mouse"]);
   write("merge-mice.json", project("Mouse study", [scores, meta, week2], { selected: scores.id }));
+}
+
+// batch-confounded.json (P-125): every WT sample ran on day 1 and every KO
+// sample on day 2, under multiple regression on Genotype: the Checks row
+// says genotype coincides with the day (guide/confounding.ts).
+{
+  n = 0;
+  const vals = ["1.12", "0.94", "1.05", "1.21", "2.08", "1.87", "2.31", "1.99"];
+  const t = longData("Expression by day", ["Genotype", "Day", "Expression"],
+    vals.map((v, i) => [i < 4 ? "WT" : "KO", i < 4 ? "Day 1" : "Day 2", v]), ["Genotype", "Day"]);
+  const r = results(t, "mv_regression", { outcome: "Expression", predictors: ["Genotype"], interactions: [],
+    referenceLevels: {}, ciLevel: "95" }, "Multiple regression of Expression by day");
+  write("batch-confounded.json", project("Batch confounding", [t, r], { selected: r.id }));
 }

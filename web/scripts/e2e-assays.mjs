@@ -291,6 +291,13 @@ await wizard().waitFor({ state: "detached", timeout: 10000 });
   expect("P-115: the pasted grid is read: 96 wells, 3 compounds",
     said.startsWith("Read the pasted layout as a grid of labels: 96 wells: 8 blank, 8 vehicle, 8 positive control, "
       + "72 compound wells (Drug X, Drug Y, Drug Z)."), said);
+  // P-125: blank, vehicle and positive wells each fill one column (1, 2
+  // and 12): the editor says a column or edge effect would be read as theirs
+  const aligned = await wizard().locator(".plate-alignment").innerText().catch(() => "");
+  expect("P-125: the map editor names the kinds of well lined up with a column, with its sources",
+    aligned.startsWith("Blank (8 wells, column 1), Vehicle (8 wells, column 2) and Positive control (8 wells, column 12) "
+      + "line up with the plate: a row, column or edge effect would be read as their effect.")
+    && aligned.includes("Malo et al. 2006") && aligned.includes("Lundholt et al. 2003"), aligned);
   const pasted = await wellLabels();
   const want = "ABCDEFGH".split("").flatMap((row, r) => Array.from({ length: 12 }, (_, c) => {
     const l = label(r, c + 1);

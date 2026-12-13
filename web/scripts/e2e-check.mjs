@@ -4408,6 +4408,49 @@ const axeOn = async (pg, sel) => {
   await pd.getByRole("button", { name: "Cancel" }).click();
   await pd.waitFor({ state: "detached", timeout: 10000 });
 
+  // (b3) P-125: 4 groups x 6 units on 2 plates of 96 wells, 4 vehicle wells
+  // per plate, seed 20261213 (engine/tests/test_plate_layout.py checks
+  // the balance by enumeration): every plate holds 3 wells of each group
+  // and 4 vehicle wells; the same seed gives the same layout; the plan
+  // records the method and the seed in the study design (P-61).
+  await navRow("Planned mice").click();
+  await page.getByRole("button", { name: "Analyze", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Plan an experiment…/ }).click();
+  const pp = page.getByRole("dialog", { name: "Plan an experiment" });
+  await pp.waitFor({ timeout: 15000 });
+  await pp.getByLabel("Primary outcome").fill("Cell count");
+  await pp.getByLabel("Groups", { exact: true }).fill("WT, KO, Het, Rescue");
+  await pp.getByLabel("Independent units per group (animals, cultures, experiments)").fill("6");
+  await pp.getByRole("checkbox", { name: /The units go on plates/ }).check();
+  await pp.getByLabel("Seed", { exact: true }).fill("20261213");
+  await pp.getByRole("button", { name: "Make the layout" }).click();
+  await pp.locator(".plate-plan-grid").nth(1).waitFor({ timeout: 60000 });
+  const plateStatus = await pp.locator(".plate-plan [role=status]").innerText();
+  expect("P-125 layout: each plate holds 3 wells of each group and 4 vehicle wells, seed 20261213",
+    plateStatus.startsWith("Each plate holds 3 wells of each group and 4 vehicle wells. Seed 20261213"), plateStatus);
+  const tally = () => pp.locator(".plate-plan-grid").evaluateAll((ts) => ts.map((t) => {
+    const n = {};
+    for (const code of t.querySelectorAll("tbody td [aria-hidden]")) n[code.textContent] = (n[code.textContent] ?? 0) + 1;
+    return JSON.stringify(Object.keys(n).sort().map((k) => [k, n[k]]));
+  }));
+  const counts = await tally();
+  const want = JSON.stringify([["1", 3], ["2", 3], ["3", 3], ["4", 3], ["V", 4]]);
+  expect("P-125 acceptance: both plates balanced (3 of each of the 4 groups, 4 vehicle wells)",
+    counts.length === 2 && counts.every((c) => c === want), counts.join(" | "));
+  const gridText = await pp.locator(".plate-plan-plates").innerText();
+  await pp.getByRole("button", { name: "Make the layout" }).click();
+  await page.waitForTimeout(800);
+  expect("P-125: the same seed gives the same layout", await pp.locator(".plate-plan-plates").innerText() === gridText);
+  axeHits.push(...await axeAt(".plan-exp"));
+  await pp.getByRole("button", { name: "Save as analysis plan" }).click();
+  await pp.waitFor({ state: "detached", timeout: 10000 });
+  const designCard = page.locator(".design-sheet");
+  await designCard.waitFor({ timeout: 10000 }).catch(() => {});
+  const designMethod = await designCard.getByLabel("Randomisation method").inputValue().catch(() => "");
+  expect("P-125: the study design records the plate randomisation and its seed",
+    designMethod.startsWith("randomised plate layout (OpenDose): randomised complete blocks, one block per plate (2 plates of 96 wells)")
+    && await designCard.getByLabel("Seed", { exact: true }).inputValue() === "20261213", designMethod);
+
   // (c) the interaction question on a 2 × 2 grouped table
   await newTable("grouped", "Drug by genotype", [2, 3, 2]);
   await pasteAt("Row 1 title", "Vehicle\t9\t10\t11\t9\t10\t11\nDrug\t12\t13\t14\t16\t17\t18\n");
@@ -5086,6 +5129,33 @@ const axeOn = async (pg, sel) => {
   expect("Schild plot states the slope's CI and the plot's pA2",
     fig.notes.some((t) => t.includes(`Slope ${sig4(O.slope)} (95% CI ${sig4(O.slope_ci95[0])} to ${sig4(O.slope_ci95[1])})`)
       && t.includes(`pA2 from the plot ${sig4(O.pA2_from_plot)}`)), fig.notes.join(" | "));
+  await pg.close();
+}
+
+// --- P-125 acceptance: a table where every KO sample ran on day 2 (and
+// every WT on day 1), under multiple regression on Genotype
+// (e2e-fixtures/stage/batch-confounded.json): the Checks row warns that the
+// genotype coincides with the day and cites Leek et al. 2010.
+{
+  const pg = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
+  pg.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  await pg.goto(url, { waitUntil: "domcontentloaded" });
+  await pg.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  await pg.keyboard.press("Escape");
+  await pg.setInputFiles('input[aria-label="Open an OpenDose project or a Prism file"]',
+    join(here, "..", "e2e-fixtures", "stage", "batch-confounded.json"));
+  await pg.waitForSelector('.pane-results[data-live="true"]', { timeout: 120000 });
+  await openChecks(pg);
+  const chip = pg.getByRole("button", { name: /WT coincides with Day 1/ });
+  expect("P-125: all KO samples on day 2 raise a Checks chip", await chip.waitFor({ timeout: 60000 }).then(() => true, () => false));
+  await chip.click();
+  const region = pg.getByRole("region", { name: /WT coincides with Day 1/ });
+  const said = (await region.innerText().catch(() => "")).replace(/\s+/g, " ");
+  expect("P-125: the chip says no analysis can separate the day from the genotype, and cites its sources",
+    said.includes("Every WT value comes from Day 1, which holds no other level of Genotype.")
+    && said.includes("So is KO.")
+    && await region.getByRole("link", { name: /Leek et al\. 2010/ }).count() === 1
+    && await region.getByRole("link", { name: /Festing 2014/ }).count() === 1, said.slice(0, 240));
   await pg.close();
 }
 

@@ -1,0 +1,221 @@
+{
+ "analysis": "randomize",
+ "method": "plate",
+ "seed": 20261213,
+ "groups": [
+  "WT",
+  "KO",
+  "Het",
+  "Rescue"
+ ],
+ "replicates": [
+  6,
+  6,
+  6,
+  6
+ ],
+ "plates": 2,
+ "format": 96,
+ "controls": 4,
+ "control_name": "Vehicle",
+ "avoid_edges": false,
+ "counts": {
+  "WT": [
+   3,
+   3
+  ],
+  "KO": [
+   3,
+   3
+  ],
+  "Het": [
+   3,
+   3
+  ],
+  "Rescue": [
+   3,
+   3
+  ]
+ },
+ "control_counts": [
+  4,
+  4
+ ],
+ "layout": [
+  {
+   "plate": 1,
+   "wells": [
+    {
+     "well": "A3",
+     "group": "Rescue",
+     "role": "sample"
+    },
+    {
+     "well": "A7",
+     "group": "Vehicle",
+     "role": "control"
+    },
+    {
+     "well": "A10",
+     "group": "Het",
+     "role": "sample"
+    },
+    {
+     "well": "A11",
+     "group": "WT",
+     "role": "sample"
+    },
+    {
+     "well": "B4",
+     "group": "KO",
+     "role": "sample"
+    },
+    {
+     "well": "B6",
+     "group": "Rescue",
+     "role": "sample"
+    },
+    {
+     "well": "B11",
+     "group": "Rescue",
+     "role": "sample"
+    },
+    {
+     "well": "C3",
+     "group": "Vehicle",
+     "role": "control"
+    },
+    {
+     "well": "C12",
+     "group": "KO",
+     "role": "sample"
+    },
+    {
+     "well": "D1",
+     "group": "WT",
+     "role": "sample"
+    },
+    {
+     "well": "D9",
+     "group": "WT",
+     "role": "sample"
+    },
+    {
+     "well": "E5",
+     "group": "KO",
+     "role": "sample"
+    },
+    {
+     "well": "E8",
+     "group": "Het",
+     "role": "sample"
+    },
+    {
+     "well": "F6",
+     "group": "Het",
+     "role": "sample"
+    },
+    {
+     "well": "G11",
+     "group": "Vehicle",
+     "role": "control"
+    },
+    {
+     "well": "H4",
+     "group": "Vehicle",
+     "role": "control"
+    }
+   ]
+  },
+  {
+   "plate": 2,
+   "wells": [
+    {
+     "well": "A1",
+     "group": "KO",
+     "role": "sample"
+    },
+    {
+     "well": "A3",
+     "group": "Rescue",
+     "role": "sample"
+    },
+    {
+     "well": "A7",
+     "group": "KO",
+     "role": "sample"
+    },
+    {
+     "well": "B6",
+     "group": "Rescue",
+     "role": "sample"
+    },
+    {
+     "well": "B8",
+     "group": "Het",
+     "role": "sample"
+    },
+    {
+     "well": "B10",
+     "group": "KO",
+     "role": "sample"
+    },
+    {
+     "well": "B12",
+     "group": "Vehicle",
+     "role": "control"
+    },
+    {
+     "well": "D4",
+     "group": "Het",
+     "role": "sample"
+    },
+    {
+     "well": "D8",
+     "group": "Vehicle",
+     "role": "control"
+    },
+    {
+     "well": "D12",
+     "group": "Het",
+     "role": "sample"
+    },
+    {
+     "well": "E5",
+     "group": "Vehicle",
+     "role": "control"
+    },
+    {
+     "well": "E12",
+     "group": "WT",
+     "role": "sample"
+    },
+    {
+     "well": "F2",
+     "group": "Vehicle",
+     "role": "control"
+    },
+    {
+     "well": "F12",
+     "group": "WT",
+     "role": "sample"
+    },
+    {
+     "well": "G2",
+     "group": "Rescue",
+     "role": "sample"
+    },
+    {
+     "well": "G9",
+     "group": "WT",
+     "role": "sample"
+    }
+   ]
+  }
+ ],
+ "draws": [
+  1,
+  1
+ ],
+ "restricted": true
+}

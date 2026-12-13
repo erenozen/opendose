@@ -31,6 +31,7 @@ from . import multivar, ordinal, partsofwhole
 from . import formulas, manipulate, propagate, simulate
 from . import summary
 from . import mixedmodel, nested
+from . import plate_layout
 from . import fdr, letters, rowtests, threeway
 from . import deming, moretests, proportions, trend
 from . import icc, methodreg
@@ -4903,7 +4904,18 @@ def _randomize(data, options):
     strata ([{"name", "n"}]), seed (drawn and reported when omitted),
     id_prefix, start (1). Result: {"analysis": "randomize", "method",
     "seed", "groups", "ratio", "n", "list": [{sequence, id, group,
-    block?, stratum?}], "counts", "block_sizes"?, "counts_by_stratum"?}."""
+    block?, stratum?}], "counts", "block_sizes"?, "counts_by_stratum"?}.
+    method "plate": a randomised plate layout (plate_layout.plate_layout):
+    options groups, replicates (per group, over all plates), plates (1),
+    format (96 | 384), controls (wells per plate), control_name, avoid_edges,
+    seed; result as plate_layout returns it."""
+    if options.get("method") == "plate":
+        return {"analysis": "randomize", **plate_layout.plate_layout(
+            options.get("groups", ["A", "B"]), options.get("replicates", 1),
+            plates=int(options.get("plates", 1)), plate_format=int(options.get("format", 96)),
+            controls=int(options.get("controls", 0)),
+            control_name=options.get("control_name", "Vehicle"),
+            avoid_edges=bool(options.get("avoid_edges", False)), seed=options.get("seed"))}
     return {"analysis": "randomize", **power.randomization_list(
         options.get("n"), options.get("groups", ["A", "B"]),
         ratio=options.get("ratio"), method=options.get("method", "block"),

@@ -1609,6 +1609,16 @@ const scenes = [
     await into(s, ".pane-answer details.checks", "center");
     await settle(s, 800);
   } },
+  // every KO sample on day 2, every WT on day 1: the batch chip (P-125)
+  { name: "results-batch-confounded", setup: async (s) => {
+    await fixture(s, "batch-confounded.json", { live: true });
+    const checks = s.page.locator(".pane-answer details.checks").first();
+    await click(s, checks.locator("summary"));
+    await click(s, s.page.getByRole("button", { name: /WT coincides with Day 1/ }));
+    await s.page.getByRole("region", { name: /WT coincides with Day 1/ }).waitFor();
+    await into(s, ".pane-answer details.checks", "center");
+    await settle(s, 800);
+  } },
   { name: "results-rank-line", setup: async (s) => {
     await fixture(s, "rank-test.json", { live: true });
     await s.page.locator(".pane-answer .answer-rank").waitFor();
@@ -2365,6 +2375,21 @@ const scenes = [
     await pd.locator(".dose-plan").scrollIntoViewIfNeeded();
     await settle(s);
   } },
+  // P-125: a randomised layout of 4 groups x 6 units on 2 plates
+  { name: "guided-plan-plates", setup: async (s) => {
+    await example(s);
+    await analyzeItem(s, /^Plan an experiment/);
+    const pd = dialog(s, "Plan an experiment");
+    await pd.waitFor();
+    await pd.getByLabel("Groups", { exact: true }).fill("WT, KO, Het, Rescue");
+    await pd.getByLabel("Independent units per group (animals, cultures, experiments)").fill("6");
+    await pd.getByRole("checkbox", { name: /The units go on plates/ }).check();
+    await pd.getByLabel("Seed", { exact: true }).fill("20261213");
+    await pd.getByRole("button", { name: "Make the layout" }).click();
+    await pd.locator(".plate-plan-grid").first().waitFor({ timeout: 60000 });
+    await pd.locator(".plate-plan").scrollIntoViewIfNeeded();
+    await settle(s, 600);
+  } },
   { name: "guided-describe", setup: async (s) => {
     await start(s);
     await headerMenu(s, "File", "Describe your experiment…");
@@ -2405,6 +2430,13 @@ const scenes = [
     await wiz.getByRole("button", { name: "Read the layout" }).click();
     await wiz.locator(".plate-layout-files [role=status]", { hasText: "Read the pasted layout" }).waitFor();
     await settle(s, 600);
+  } },
+  // P-125: the same map's vehicle, blank and kill columns named by the editor
+  { name: "guided-plate-alignment", setup: async (s) => {
+    await scenes.find((x) => x.name === "guided-plate-layout-paste").setup(s);
+    await s.page.locator(".plate-alignment").waitFor();
+    await into(s, ".plate-alignment", "center");
+    await settle(s, 400);
   } },
   { name: "guided-plate-per-plate", setup: async (s) => {
     await example(s);
