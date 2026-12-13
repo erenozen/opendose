@@ -2332,6 +2332,29 @@ const scenes = [
     await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }));
     await dialog(s, "Graph settings").getByRole("button", { name: "Data sets on graph…" }).waitFor();
   } },
+  // P-133 follow-up: the legend sentence drawn in the figure, on a frozen
+  // graph, names the other table as the legend card does
+  { name: "graphs-multi-table-frozen", setup: async (s) => {
+    await fixture(s, "multi-table.json", { live: true });
+    await s.page.waitForFunction(() => (document.querySelector(".plot-card .plot")?.data ?? [])
+      .filter((t) => t.meta?.odTag?.role === "fit").length >= 2, null, { timeout: 120000 });
+    await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Settings", exact: true }));
+    await dialog(s, "Graph settings").getByLabel("Legend sentence").selectOption("figure");
+    await s.page.keyboard.press("Escape");
+    const captioned = () => s.page.waitForFunction(() => (document.querySelector(".plot-card .plot")?.layout
+      ?.annotations ?? []).some((a) => a.name === "caption" && /Also plotted/.test((a.text ?? "").replace(/<br>/g, " "))), null,
+    { timeout: 60000 });
+    await captioned();
+    const item = s.page.getByRole("treeitem", { name: "Graph of Assay 1", exact: true });
+    await (await reveal(s, item)).locator(":scope > .nav-row").click({ button: "right" });
+    await s.page.getByRole("menuitem", { name: "Freeze", exact: true }).click();
+    await s.page.locator(".plot-card .frozen-chip").waitFor();
+    // at phone width the navigator is a drawer: close it again
+    if ((s.page.viewportSize()?.width ?? 1400) <= 900) await s.page.keyboard.press("Escape");
+    await captioned();
+    await into(s, ".plot-card", "center");
+    await settle(s, 1200);
+  } },
   { name: "graphs-data-sets-dialog", setup: async (s) => {
     await fixture(s, "multi-table.json", { live: true });
     await s.page.locator(".js-plotly-plot").first().waitFor();
