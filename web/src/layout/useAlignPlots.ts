@@ -1,7 +1,9 @@
-// "Align plot areas" of the layout inspector (P-110): measure every graph
-// panel's plot area as the page exports it, move and narrow the boxes of
-// each column and row until the edges coincide (align.ts), and save the
-// boxes as one edit. With "Same Y range in each row" the graphs of a row
+// "Align plot areas" of the layout inspector's arrange tools (P-110):
+// measure each graph panel's plot area as the page exports it, move and
+// narrow the boxes of each column and row until the edges coincide
+// (project/layoutArrange.ts), and save the boxes as one edit. It works on
+// the selected graphs when two or more are selected, otherwise on every
+// graph on the page. With "Same Y range in each row" the graphs of a row
 // first get the union of their Y ranges (Format axes minimum and maximum,
 // its own undo step), since new tick labels move the edges.
 import { useState, type RefObject } from "react";
@@ -12,8 +14,8 @@ import { updateSheet } from "../project/ops";
 import type { ResolvedLayout } from "../project/layout";
 import type { GraphSheet, LayoutItem, LayoutRect, Project, Sheet } from "../project/types";
 import {
-  alignedRects, alignGroups, edgeSpread, sharedRange, type Margins, type Placed,
-} from "./align";
+  alignedRects, alignGroups, edgeSpread, plotAlignScope, sharedRange, type Margins, type Placed,
+} from "../project/layoutArrange";
 import { panelPlotArea } from "./pageExport";
 
 type GraphItem = Extract<LayoutItem, { kind: "graph" }>;
@@ -33,17 +35,21 @@ const gdOf = (page: HTMLElement, id: string) => page.querySelector<HTMLElement>(
 const shareable = (f: GraphFormat) => !f.y?.gap && (!f.y?.scale || f.y.scale === "linear"
   || f.y.scale === "log10");
 
-export function useAlignPlots({ pageRef, layout, project, apply, edit, sheetId }: {
+export function useAlignPlots({ pageRef, layout, project, apply, edit, sheetId, selection }: {
   pageRef: RefObject<HTMLDivElement | null>;
   layout: ResolvedLayout;
   project: Project;
   apply: (fn: (p: Project) => Project, key?: string | null) => void;
   edit: (fn: (l: ResolvedLayout) => ResolvedLayout, key?: string | null) => void;
   sheetId: string;
+  /** Ids of the selected layout items. */
+  selection: string[];
 }) {
   const [busy, setBusy] = useState(false);
-  const graphs = layout.items.filter((i): i is GraphItem => i.kind === "graph" && !!i.graphId
+  const onPage = layout.items.filter((i): i is GraphItem => i.kind === "graph" && !!i.graphId
     && project.sheets.some((s) => s.id === i.graphId && s.kind === "graph"));
+  const graphs = plotAlignScope(onPage, selection);
+  const scoped = graphs.length < onPage.length;
   const groups = alignGroups(graphs);
   const alignable = groups.columns.length + groups.rows.length > 0;
 
@@ -98,7 +104,8 @@ export function useAlignPlots({ pageRef, layout, project, apply, edit, sheetId }
     const page = pageRef.current;
     if (!page || busy) return;
     if (!alignable) {
-      notify("Nothing to align: place two graphs one above the other or side by side.", { tone: "info" });
+      notify(scoped ? "Nothing to align: the selected graphs are neither one above the other nor side by side."
+        : "Nothing to align: place two graphs one above the other or side by side.", { tone: "info" });
       return;
     }
     setBusy(true);
@@ -139,5 +146,5 @@ export function useAlignPlots({ pageRef, layout, project, apply, edit, sheetId }
     }
   };
 
-  return { busy, alignable, run };
+  return { busy, alignable, scoped, count: graphs.length, run };
 }

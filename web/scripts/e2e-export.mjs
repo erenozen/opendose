@@ -1405,6 +1405,30 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
   expect("P-110: Undo twice puts the boxes and the ranges back (the export as before)",
     undone.every((x, i) => Math.abs(x.left - before[i].left) < 0.01 && Math.abs(x.top - before[i].top) < 0.01),
     JSON.stringify(undone.map((x) => [+x.left.toFixed(2), +x.top.toFixed(2)])));
+  // Align plot areas sits with the other arrange tools and, with two or
+  // more graphs selected, works on those only: select the column (A, B),
+  // align: A and B line up, C keeps its box.
+  await page.getByLabel(/Same Y range in each row/).uncheck();
+  await page.locator('.layout-item[data-item-id="ai1"]').click();
+  await page.locator('.layout-item[data-item-id="ai2"]').click({ modifiers: ["Shift"] });
+  const tools = page.getByRole("complementary", { name: "Layout settings" });
+  await tools.getByText("2 items selected").waitFor();
+  const hint = await tools.getByText(/Moves and narrows the boxes of the 2 selected graphs/).count();
+  await tools.getByRole("group", { name: "Plot areas" }).getByRole("button", { name: "Align plot areas" }).click();
+  const toast2 = page.locator(".toast .toast-message", { hasText: "Aligned the plot areas of 2" }).last();
+  await toast2.waitFor({ timeout: 90000 }).catch(() => {});
+  const msg2 = await toast2.innerText().catch(() => "");
+  await page.waitForTimeout(800);
+  const sel = await areas(await exportSvg());
+  expect("P-110: with A and B selected, the hint and the toast name the 2 selected graphs",
+    hint === 1 && msg2 === "Aligned the plot areas of 2 graphs.", `hint ${hint}; ${msg2}`);
+  expect("P-110: with A and B selected their left axis lines coincide within 0.1 px",
+    Math.abs(sel[0].left - sel[1].left) < 0.1 && Math.abs(sel[0].right - sel[1].right) < 0.1,
+    `${sel[0].left} vs ${sel[1].left}`);
+  expect("P-110: the graph not selected (C) keeps its box and plot area",
+    JSON.stringify(sel[2].box) === JSON.stringify(before[2].box) && Math.abs(sel[2].top - before[2].top) < 0.01,
+    `${JSON.stringify(sel[2].box)} vs ${JSON.stringify(before[2].box)}`);
+  await page.locator("header").getByRole("button", { name: "Undo" }).click();
   await bar.getByLabel("Page export format").selectOption("png");
 }
 

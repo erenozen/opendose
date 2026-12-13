@@ -118,7 +118,8 @@ export default function LayoutSheetView({ sheet }: { sheet: LayoutSheet }) {
     edit((l) => ({ ...l, items: l.items.map((i) => (i.id === id ? { ...i, ...patch } as LayoutItem : i)) }),
       key);
   const setRect = (id: string, r: LayoutRect, key: string | null) => editItem(id, r, key);
-  const align = useAlignPlots({ pageRef, layout, project, apply, edit, sheetId: sheet.id });
+  const align = useAlignPlots({ pageRef, layout, project, apply, edit, sheetId: sheet.id,
+    selection });
   const remove = (id: string) => {
     edit((l) => ({ ...l, items: l.items.filter((i) => i.id !== id) }));
     setSelected(null);

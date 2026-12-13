@@ -6,7 +6,7 @@ import { EXPORT_CHROME_DARK, EXPORT_CHROME_LIGHT } from "../lib/chrome";
 import type { LegendEntry, ResolvedLayout } from "../project/layout";
 import { pageDims, panelLetters, PX_PER_MM, readingOrder } from "../project/layout";
 import type { ExportFormat, GraphSheet, LayoutItem, Project } from "../project/types";
-import type { Margins } from "./align";
+import type { Margins } from "../project/layoutArrange";
 import { composePage, mmPx, type PagePanel } from "../export/compose";
 import {
   canvasToBlob, exportFigure, figureFontSizes, figureToSvg, svgToCanvas, toPaperColours,

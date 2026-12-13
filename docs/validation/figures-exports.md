@@ -679,7 +679,7 @@ shows "bottom-left".
 Layout inspector › Align plot areas measures each graph panel's plot area
 in the SVG the page export draws for it (the union of its subplots' clip
 rectangles, `layout/pageExport.ts plotAreaOf`), then moves and narrows the
-graph boxes (`layout/align.ts`): graphs stacked in a column get the
+graph boxes (`project/layoutArrange.ts`, with the other arrange tools): graphs stacked in a column get the
 rightmost plot-area left edge and the leftmost right edge, graphs side by
 side in a row the lowest top and highest bottom, repeated until the edges
 agree within 0.05 px (margins change with the box). Each new box lies
@@ -690,7 +690,7 @@ union of their drawn ranges (linear or log 10 axes; a log 2, ln,
 probability or broken axis is left alone and the toast says so), its own
 undo step.
 
-`layout/__tests__/align.test.ts`: columns and rows from box overlaps
+`project/__tests__/layoutArrangePlots.test.ts`: columns and rows from box overlaps
 (chains join; less than half the narrower width shared is not a column);
 on margins of 72 and 40 px left, 12 and 30 px right, the aligned boxes'
 plot edges coincide to 1e-9 px and stay inside the old boxes; rows likewise;
@@ -706,6 +706,16 @@ axis lines (`path.ylines-above`, 146.19 px), the right edges (380.69 px)
 and the row's tops and bottoms (352.16 and 519.16 px); every box is inside
 its old one; the two graphs of the row share the Y range 0.598 to 11.637;
 two Undos give back the page exported before.
+
+Align plot areas sits in the layout inspector's arrange tools, beside the
+upstream align, distribute and stacking-order buttons, and its box math is
+in the same module (`project/layoutArrange.ts`, tests in
+`project/__tests__/layoutArrangePlots.test.ts`). With two or more graphs
+selected it works on those only (`plotAlignScope`), otherwise on every
+graph on the page. e2e-export: with A and B of the page above selected,
+their left and right plot edges coincide within 0.1 px, the toast reads
+"Aligned the plot areas of 2 graphs." and C's box and plot area stay as
+exported before.
 
 ## Residual QQ plots and frequency histograms as graph sheets (P-70, 2026-11-24)
 

@@ -1,12 +1,12 @@
-// Align plot areas in a layout (P-110): columns and rows of graph boxes,
-// the boxes that make their plot-area edges coincide, and the shared Y
-// range. Run: npm run test:unit
+// Align plot areas in a layout (P-110, layoutArrange.ts): which graphs it
+// works on, columns and rows of graph boxes, the boxes that make their
+// plot-area edges coincide, and the shared Y range. Run: npm run test:unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  alignedRects, alignGroups, edgeSpread, sharedRange, type Margins, type Placed,
-} from "../align.ts";
-import { PX_PER_MM } from "../../project/layout.ts";
+  alignedRects, alignGroups, edgeSpread, plotAlignScope, sharedRange, type Margins, type Placed,
+} from "../layoutArrange.ts";
+import { PX_PER_MM } from "../layout.ts";
 
 const K = PX_PER_MM;
 
@@ -15,6 +15,15 @@ const K = PX_PER_MM;
 const top: Placed = { id: "a", x: 15, y: 15, w: 90, h: 60 };
 const bottom: Placed = { id: "b", x: 15, y: 80, w: 90, h: 60 };
 const right: Placed = { id: "c", x: 110, y: 15, w: 80, h: 60 };
+
+test("plotAlignScope: two or more selected graphs, else every graph on the page", () => {
+  const all = [top, bottom, right];
+  assert.deepEqual(plotAlignScope(all, []).map((g) => g.id), ["a", "b", "c"]);
+  assert.deepEqual(plotAlignScope(all, ["a"]).map((g) => g.id), ["a", "b", "c"]);
+  assert.deepEqual(plotAlignScope(all, ["a", "b"]).map((g) => g.id), ["a", "b"]);
+  // a selected text block or picture does not count as a graph
+  assert.deepEqual(plotAlignScope(all, ["a", "t1"]).map((g) => g.id), ["a", "b", "c"]);
+});
 
 test("alignGroups: stacked boxes are a column, boxes side by side a row", () => {
   const g = alignGroups([top, bottom, right]);
