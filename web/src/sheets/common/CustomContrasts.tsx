@@ -78,10 +78,10 @@ function ContrastDialog({ names, list, onAdd, onClose, sets: tickable = false }:
               {names.map((nm, i) => (
                 <tr key={`${i}-${nm}`}>
                   <th scope="row">{nm}</th>
-                  <td><input type="checkbox" aria-label={`${nm}: first set`} checked={ticks[i] === 1}
-                    onChange={(e) => tick(i, 1, e.target.checked)} /></td>
-                  <td><input type="checkbox" aria-label={`${nm}: second set`} checked={ticks[i] === 2}
-                    onChange={(e) => tick(i, 2, e.target.checked)} /></td>
+                  <td><label className="check-row"><input type="checkbox" aria-label={`${nm}: first set`}
+                    checked={ticks[i] === 1} onChange={(e) => tick(i, 1, e.target.checked)} /></label></td>
+                  <td><label className="check-row"><input type="checkbox" aria-label={`${nm}: second set`}
+                    checked={ticks[i] === 2} onChange={(e) => tick(i, 2, e.target.checked)} /></label></td>
                 </tr>
               ))}
             </tbody>

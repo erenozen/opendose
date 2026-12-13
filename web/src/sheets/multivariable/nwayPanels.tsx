@@ -15,6 +15,7 @@ import {
   cellNames, MAX_NWAY_FACTORS, NWAY_COMPARISON_LABELS, nwayLevels, type NwayComparisons, type NwayOptions,
 } from "./nway";
 import { pEquals } from "../../report/pformat";
+import { notify } from "../../components/ui";
 import { formatSig } from "../../types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -25,10 +26,14 @@ export function NwayControls({ table, options: o, onChange, readOnly }: Controls
   const names = table.datasets.map((_, i) => variableName(table, i));
   // factors follow the table's column order (the first varies slowest)
   const factors = names.filter((n) => o.factors.includes(n) && n !== o.outcome);
-  const toggle = (n: string, on: boolean) => set({
-    factors: names.filter((x) => (x === n ? on : o.factors.includes(x))),
-    customContrasts: [],
-  });
+  // the contrasts are coefficients over the cells, so a change of factors
+  // removes them (and says so) rather than test them on other cells
+  const toggle = (n: string, on: boolean) => {
+    const k = o.customContrasts?.length ?? 0;
+    set({ factors: names.filter((x) => (x === n ? on : o.factors.includes(x))), customContrasts: [] });
+    if (k) notify(`${k} custom contrast${k > 1 ? "s" : ""} removed: changing the factors changes the cells `
+      + `${k > 1 ? "they compare" : "it compares"}. Add ${k > 1 ? "them" : "it"} again over the new cells.`);
+  };
   const compare = o.compareFactors ?? factors;
   const levels = nwayLevels(table, { ...o, factors });
   const cells = factors.length >= 2 ? cellNames(levels) : [];
