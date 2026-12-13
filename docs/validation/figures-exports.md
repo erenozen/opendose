@@ -821,3 +821,117 @@ numbers unchanged, HillSlope, LogIC50 and IC50 (M) as before; the BCA
 standard curve of P-22: A562 (ng/mL), the Y (ng/mL) column, the three
 interpolated X equal to `engine/tests/reference/interpolate_unknowns.json`
 to 4 significant digits and to their values without the unit).
+
+
+## A figure recipe inside exported files (P-112, 2026-12-13)
+
+Export, Options has "Embed the figure recipe", unticked at every page
+load and never saved. Ticked, a Download in SVG, PNG or PDF carries the
+graph's recipe: JSON `{"opendose_recipe": 1, "journal": …, "project": …}`
+where `project` is an OpenDose project file (format 2, `savedWith` names
+the version) holding only the graph, the table it plots and the tables
+that one is derived from, the results sheets it draws or that produce
+those tables (results left out, recomputed on open, except on frozen
+sheets), the info sheets of those tables, and the project's preferences
+with the export settings used. Floating notes and navigator groups stay
+behind. Keys are sorted, so a graph reopened from its recipe writes the
+same text. PNG: one uncompressed iTXt chunk, keyword `opendose-recipe`,
+just before IEND (PNG spec 11.3.4.5). SVG: `<metadata
+id="opendose-recipe">` as the root's first child. PDF: an embedded file
+`opendose-recipe.json` (ISO 32000-1 7.11.4), written through jsPDF's
+plugin events. TIFF, JPEG, WebP, Copy, Export all and the bundle never
+carry one. The text next to the box says the data then travels inside
+the file and that anyone who gets it can read it.
+
+Dropping one SVG, PNG or PDF on the page reads the recipe, checks the
+project against the published schema (`docs/project-file.schema.json`,
+compiled ahead of time by ajv's standalone generator into
+`web/src/project/projectSchemaValidate.js`, loaded on demand; the CSP has
+no `unsafe-eval`, and nothing is evaluated), reads it as a project file
+and adds its sheets to the open project as Add from project does (same
+conflict dialog; the first-run example gives way), selects the graph and
+restores the export settings and journal preset. An image without a
+recipe gets an info toast saying so; a damaged one an error naming where
+the schema failed.
+
+Ruling 10, unticked: `web/scripts/export-hashes.mjs` on main (f5239ba)
+and on this branch, the example graph at the default settings, in the
+same browser: PNG 190886 bytes, SHA-256
+`8cb415363572096d55370c5274b670696adf77ae815881c678b9bfd5b6b4daa8`; SVG
+15751 bytes, `1f92c44e84bc690c7f4c67374f17de42f78e5e29dd90924ec5abeb3d823e04c5`
+(Plotly's per-export uids masked); PDF 12761 bytes,
+`8c0cf0f8ae78eb32e53f75175eb4da7fa78e3bc39a7c50c471f6c166f51eec94`
+(jsPDF's /CreationDate and /ID masked). Identical on both.
+
+`web/src/export/__tests__/recipe.test.ts` (the iTXt chunk against
+node:zlib's CRC-32 and its byte layout, the PNG without the chunk equal
+to the input; tEXt copies and other keywords; SVG escaping, CDATA and
+numeric references; a stored and a Flate-compressed PDF attachment; the
+sheets a graph takes, notes and cached results left out; the recipe's
+project valid for ajv and for the generated validator, and refused by
+both when broken); `src/project/__tests__/schema.test.ts` (the committed
+validator is the schema compiled now); `web/scripts/e2e-export.mjs`
+(unticked by default; the recipe PNG minus its chunk is the plain PNG
+byte for byte, the recipe SVG minus its element the plain SVG; Pillow
+reads the PNG's recipe and pypdf finds the one attachment; the project
+validates against the schema; unticked again, PNG, SVG and PDF are the
+first plain files; acceptance: the recipe PNG dropped on the page reopens
+the graph with its export settings and Download writes the identical
+192972 bytes, recipe included; the SVG and the PDF reopen as copies (2)
+and (3); a plain PNG and a schema-breaking recipe get their messages).
+
+
+## ELN-ready export (P-128, 2026-12-13)
+
+File, Download ELN file (.eln) saves the export bundle (project file,
+data tables, results, graphs, layouts, methods, legends, statistics,
+scripts, citation) as an `.eln` file: a zip with one root folder named as
+the archive, holding `ro-crate-metadata.json` and one project folder with
+every bundle file, as "The ELN file format" asks (The ELN Consortium,
+https://github.com/TheELNConsortium/TheELNFileFormat, SPECIFICATION.md;
+read 2026-12-13, which follows RO-Crate 1.2 and gives the profile IRI
+`https://purl.org/elnconsortium/eln-spec/1.2+20260923`; the plan said
+RO-Crate 1.1, the specification now says 1.2, and the file follows the
+specification). The descriptor conforms to RO-Crate 1.2 and names
+OpenDose as `sdPublisher`; every File has name, encodingFormat (IANA
+type), contentSize (bytes, a string), sha256 and, where the bundle README
+has one, a description. The root's license is a "No license stated"
+entity: the data's license is the authors' to choose. MIME type
+`application/vnd.eln+zip`. A file only: OpenDose never calls a notebook.
+
+File, Copy for ELN (figure, legend, results, methods) puts one clipboard
+item with HTML and plain text: the graph on screen (or the first graph of
+the selected table's family) as an inline PNG at the export size, its
+figure legend, the results sentence of its analysis and the methods text,
+each as the bundle writes them; a part the graph does not have is left
+out. The item is created inside the click with its contents still
+rendering, as Safari and Chrome require.
+
+Oracle: rocrate-validator 0.14.0 (`pip install roc-validator`, installed
+into the project venv as a test-only tool), run by
+`web/scripts/eln-validate.py` on the extracted root folder (the validator
+reads a crate whose metadata sits at the top of the zip; an .eln keeps it
+one folder down). On the example project's .eln (28 files): ro-crate-1.2
+profile, REQUIRED severity, 63 of 66 checks passed, 3 skipped (web-based
+and detached-crate checks that do not apply), 0 failed. At RECOMMENDED
+severity it also asks for a root publisher, an SPDX license URL, a ROR id
+for the Organization, a description on every file and a single-valued
+hasPart; these are left as they are (OpenDose cannot know the publisher
+or the license, and the ELN examples use hasPart arrays).
+
+Not run here: the import into an offline eLabFTW instance (none is
+available on this machine). Eren to check by hand: eLabFTW, Import, the
+example's .eln.
+
+`web/src/export/__tests__/eln.test.ts` (zip layout; sizes and SHA-256
+against node:crypto; descriptor, publisher, root and project datasets,
+profile and license entities, ids unique, keywords one string;
+encodingFormat; the clipboard HTML escaped, parts in order, missing parts
+left out); `web/scripts/e2e-export.mjs` (the example's .eln holds the
+bundle and passes eln-validate.py; Copy for ELN's toast; the clipboard
+HTML has the figure as an inline PNG at 800 x 600; its legend is the
+bundle's legends.txt line, its results sentence the one the results sheet
+shows, with LogIC50 = −6.983 and IC50 = 1.04e-7, the example's fit in
+`engine/tests/reference/fit_graph.py`, and its methods the bundle's
+methods.txt).
+

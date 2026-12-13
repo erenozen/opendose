@@ -52,7 +52,7 @@ one at a time: each boots its own engine.
 | --- | --- |
 | `e2e-check.mjs` | The main suite: default fit, plate import, every table type, Prism import, projects (save, open, undo, autosave), chains, editing, exports of data and results |
 | `e2e-tiff.mjs` | TIFF export, parsed back byte by byte (`--no-deflate` tests the uncompressed path); journal presets: Nature's width and DPI tag, PLOS's LZW decoded by Pillow (`PYTHON`) and equal to the PNG |
-| `e2e-export.mjs` | Page layouts, PDF (embedded fonts, text read back as typed), PNG (in the plot font) and PowerPoint export, citation, Copy for Word, a layout's source data workbook (a sheet per panel), aligned plot areas of a layout (left axis lines within 0.1 px in the page SVG) |
+| `e2e-export.mjs` | Page layouts, PDF (embedded fonts, text read back as typed), PNG (in the plot font) and PowerPoint export, citation, Copy for Word, a layout's source data workbook (a sheet per panel), aligned plot areas of a layout (left axis lines within 0.1 px in the page SVG), the figure recipe (P-112: unticked exports unchanged, a recipe PNG dropped back reopens its graph and re-exports the same bytes), the .eln file and Copy for ELN (P-128) |
 | `e2e-share.mjs` | Share links, the export bundle, the Excel workbook of every table and results sheet (against the CSVs), import recipes, Apply to new data, the validation and privacy pages, exercise links (results withheld until Help me choose); the NIST reference datasets opened from the validation page against their certified values |
 | `e2e-figures.mjs` | SuperPlots, legends, P-value styles, the classic theme, the colour-vision check, volcano plots, censor marks, box plots against the column statistics, the decimal comma (P-80), a Y unit on a table (P-81), clicking a graph element to format it and editing titles in place, residual QQ and frequency histogram graph sheets |
 | `e2e-assays.mjs` | Every assay wizard, against numbers the engine computes natively |
@@ -98,6 +98,18 @@ all of the suites above against main in a clean worktree.
   suite fails while the two differ. `validate-project.mjs` validates a
   project file against it (ajv); the e2e suites run every project they
   save through it. The format page is `../docs/project-file-format.md`.
+  It also writes `src/project/projectSchemaValidate.js`, the schema
+  compiled ahead of time by ajv, which the app loads to check a figure
+  recipe (P-112) without compiling code at run time.
+- `eln-validate.py FILE.eln` checks an .eln file OpenDose wrote (P-128):
+  the ELN Consortium layout, every file's size and SHA-256, and
+  rocrate-validator (`pip install roc-validator` into the interpreter,
+  a test-only oracle) at REQUIRED severity; e2e-export runs it with
+  `PYTHON`.
+- `export-hashes.mjs <url> [out.json]` prints the SHA-256 of the example
+  graph's default PNG, SVG and PDF exports (Plotly's SVG uids and jsPDF's
+  date and id masked): run it on main and on a branch to show the exports
+  did not change (ruling 10).
 - `xlsx-readback.py BOOK.xlsx EXPECTED.json` reads a workbook OpenDose
   wrote with openpyxl, python-calamine and LibreOffice Calc (over UNO,
   the system Python's pyuno) and compares every cell with the CSV text;

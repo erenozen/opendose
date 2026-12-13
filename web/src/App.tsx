@@ -29,6 +29,9 @@ import SessionBanners from "./components/SessionBanners";
 import VersionsHost from "./components/ProjectVersions";
 import AddFromProjectHost from "./components/AddFromProject";
 import LabKitHost from "./components/LabKit";
+import RecipeOpenHost from "./export/RecipeOpenHost";
+import { RECIPE_DROP } from "./export/recipe";
+import { openRecipeFile } from "./export/recipeOpen";
 import { addProjectFiles, projectsInDrop } from "./app/addProject";
 import { newId } from "./project/ids";
 import { familyRootId, findSheet, makeProject } from "./project/ops";
@@ -244,6 +247,7 @@ function Shell() {
       )}
       <VersionsHost autosave={autosave} />
       <AddFromProjectHost />
+      <RecipeOpenHost />
       <LabKitHost />
       <SimulateHost />
       <TableFileImport />
@@ -301,7 +305,8 @@ function PrismChooser({ tables, onImport, onCancel }: {
  *  does; one table file (CSV, TSV, text, a workbook) opens the Import dialog
  *  for a new table; several CSV files, or a zip of them, go to the
  *  recipe import; two or more project files (.json) are added to the open
- *  project (app/addProject.ts, P-74).
+ *  project (app/addProject.ts, P-74); one SVG, PNG or PDF reopens the
+ *  graph whose recipe it carries (export/RecipeOpenHost.tsx, P-112).
  *  Drops a pane handles itself (the navigator, the import dialog) are
  *  left to it. */
 function useDropOpen(open: (f: File) => void) {
@@ -317,6 +322,8 @@ function useDropOpen(open: (f: File) => void) {
       if (e.defaultPrevented || !hasFiles(e) || document.querySelector("dialog[open]")) return;
       e.preventDefault();
       const list = [...e.dataTransfer.files];
+      // one exported figure: reopen its graph from the recipe inside (P-112)
+      if (list.length === 1 && RECIPE_DROP.test(list[0].name)) { openRecipeFile(list[0]); return; }
       if (takeTableDrop(list, (f) => openRef.current(f), () => {})) return;
       // two or more project files: added to the open project (P-74)
       const projects = projectsInDrop(list);

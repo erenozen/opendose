@@ -51,7 +51,9 @@ export interface BundleInput {
   scripts?: Omit<ScriptEntry, "csv">[];
 }
 
-export interface BundleFile { name: string; data: Uint8Array }
+/** `about`: what the file holds, as the README says it (the .eln file's
+ *  descriptions, export/eln.ts). */
+export interface BundleFile { name: string; data: Uint8Array; about?: string }
 
 /** File-name stem: lower case letters and digits joined by "-". */
 export function stem(name: string, fallback: string): string {
@@ -190,8 +192,8 @@ export function bundleFiles(b: BundleInput): BundleFile[] {
     about: "How to cite OpenDose (plain reference and BibTeX)." });
 
   const readme = readmeText(b, files.map((f) => ({ name: f.name, about: f.about })), unmade);
-  const out: BundleFile[] = [{ name: "README.txt", data: strToU8(readme) }];
-  for (const f of files) out.push({ name: f.name, data: f.bytes ?? strToU8(f.text ?? "") });
+  const out: BundleFile[] = [{ name: "README.txt", data: strToU8(readme), about: "What each file is." }];
+  for (const f of files) out.push({ name: f.name, data: f.bytes ?? strToU8(f.text ?? ""), about: f.about });
   return out;
 }
 

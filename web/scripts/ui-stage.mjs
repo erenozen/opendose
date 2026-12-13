@@ -2284,6 +2284,18 @@ const scenes = [
     await opts.getByLabel("Journal preset").selectOption({ label: "Nature, single column" });
     await settle(s, 600);
   } },
+  // P-112: the figure recipe ticked, its privacy note beside it, and the
+  // strip's "Recipe on" line
+  { name: "graphs-export-recipe", setup: async (s) => {
+    await example(s);
+    await into(s, ".plot-card", "center");
+    await click(s, s.page.locator(".plot-card").getByRole("button", { name: "Options", exact: true }));
+    const opts = dialog(s, "Export options");
+    const box = opts.getByLabel("Embed the figure recipe");
+    await box.check();
+    await box.scrollIntoViewIfNeeded();
+    await settle(s, 600);
+  } },
   // P-108: the layout's Fit to a journal menu
   { name: "graphs-layout-journal", setup: async (s) => {
     await fixture(s, "long-names.json", { live: true });

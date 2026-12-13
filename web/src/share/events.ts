@@ -8,6 +8,8 @@ export const SHARE_EVENT = "opendose-share";
 export type ShareRequest =
   | { kind: "link"; dataId?: string }      // share the project, or one family
   | { kind: "bundle" }                     // download the export bundle
+  | { kind: "eln" }                        // the bundle as an .eln file (P-128)
+  | { kind: "eln-copy"; graphId: string }  // one graph's figure, legend, results, methods (P-128)
   | { kind: "xlsx" }                       // tables and results as one Excel workbook
   | { kind: "stats"; format: StatsFormat }  // one statistics table of every analysis (P-66)
   | { kind: "pzfx"; dataId?: string }      // data tables as a .pzfx file (all, or one)
@@ -34,6 +36,12 @@ export const openRecipeImport = (files: File[], opts: { fresh?: boolean } = {}) 
   requestShare({ kind: "recipe", files, ...opts });
 export const openShareLink = (dataId?: string) => requestShare({ kind: "link", dataId });
 export const exportBundle = () => requestShare({ kind: "bundle" });
+/** The export bundle as an .eln file (RO-Crate) for an electronic lab
+ *  notebook to import (export/eln.ts, P-128). */
+export const exportEln = () => requestShare({ kind: "eln" });
+/** "Copy for ELN": the graph's figure, legend, results sentence and
+ *  methods as one rich-text clipboard item (P-128). */
+export const copyForEln = (graphId: string) => requestShare({ kind: "eln-copy", graphId });
 /** Every data table and results sheet as one .xlsx workbook (P-64). */
 export const exportWorkbook = () => requestShare({ kind: "xlsx" });
 /** The statistics table of every analysis as CSV, Excel or a Word table

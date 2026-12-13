@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error: plain .mjs build scripts, no type declarations
-import { generateSchema, SCHEMA_PATH } from "../../../scripts/project-schema.mjs";
+import { generateSchema, generateValidator, SCHEMA_PATH, VALIDATOR_PATH } from "../../../scripts/project-schema.mjs";
 // @ts-expect-error: as above
 import { projectSchemaErrors } from "../../../scripts/validate-project.mjs";
 import { withChoice } from "../../guide/choice.ts";
@@ -29,6 +29,12 @@ const prefs = projectPrefs(DEFAULT_PREFS);
 test("the committed schema is what the model generates now", () => {
   assert.equal(readFileSync(SCHEMA_PATH as string, "utf8"), (generateSchema as () => string)(),
     "docs/project-file.schema.json is out of date: run node scripts/project-schema.mjs from web/");
+});
+
+test("the committed validator (P-112, loaded by the app) is the schema compiled now", () => {
+  assert.equal(readFileSync(VALIDATOR_PATH as string, "utf8"),
+    (generateValidator as (s: string) => string)(readFileSync(SCHEMA_PATH as string, "utf8")),
+    "src/project/projectSchemaValidate.js is out of date: run node scripts/project-schema.mjs from web/");
 });
 
 test("every project fixture validates against the schema", () => {

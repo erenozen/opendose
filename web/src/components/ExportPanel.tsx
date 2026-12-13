@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useProject } from "../app/context";
+import { currentSavedWith } from "../app/reproduceCheck";
 import { useBatchExport } from "../export/BatchExport";
 import { canCopySvg, copyGraphImage } from "../export/clipboard";
 import { saveBlob } from "../export/download";
@@ -10,11 +11,12 @@ import {
   readJournalChoice, textRule, writeJournalChoice, type JournalChoice,
 } from "../export/journals";
 import { PPTX_EDIT_HINT } from "../export/officeText";
+import { RECIPE_FORMATS, recipeText } from "../export/recipe";
 import { openPptxExport } from "../share/events";
 import {
   applyPreset, belowFontFloor, DPI_CHOICES, EXTENSIONS, FONT_FLOOR_PT, FORMATS, fileStem,
-  fromUnit, isVector, JOURNAL_PRESETS, physicalLabel, rasterSize, supportsTransparency,
-  toUnit, tooLarge,
+  fromUnit, isVector, JOURNAL_PRESETS, physicalLabel, rasterSize, sanitizeExport,
+  supportsTransparency, toUnit, tooLarge,
 } from "../export/settings";
 import { useExportSettings } from "../export/useExportSettings";
 import { DENSE_POINTS, hasWebglTraces } from "../graph/dense";
@@ -23,6 +25,10 @@ import type { ExportFormat, ExportPrefs } from "../project/types";
 import { Button, Field, notify, Num, NumberField, SwapLabel, useLabelSwap } from "./ui";
 import Popover from "./ui/Popover";
 import { belowStickyHeader } from "./ui/Popover.anchor";
+
+/** "Embed the figure recipe" (P-112): off at every page load, and never
+ *  saved, because it puts the graph's data inside the image. */
+let embedRecipe = false;
 
 /**
  * Export strip under a graph: format, size, resolution, Download and
@@ -56,6 +62,8 @@ export default function ExportPanel({
   const [note, setNote] = useState("");
   const [open, setOpen] = useState(false);
   const [onePdf, setOnePdf] = useState(true);
+  const [recipe, setRecipeState] = useState(embedRecipe);
+  const setRecipe = (on: boolean) => { embedRecipe = on; setRecipeState(on); };
   const [textPt, setTextPt] = useState<{ min: number | null; max: number | null }>(
     { min: null, max: null });
   const minPt = textPt.min;
@@ -91,6 +99,14 @@ export default function ExportPanel({
     setHeight(String(toUnit(next.height, next.unit)));
     setDpi(String(next.dpi));
   };
+  // Stored settings changed from outside the strip (a graph reopened from
+  // its recipe restores the size and journal it was exported with): show
+  // them. A change the strip made itself leaves what was typed alone.
+  const stored = `${s.width}|${s.height}|${s.dpi}|${s.unit}`;
+  useEffect(() => {
+    if (s.width !== eff.width || s.height !== eff.height || s.dpi !== eff.dpi) resync(s);
+    setJournal(readJournalChoice());
+  }, [stored]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const target = () => (panelRef.current?.closest(".plot-card")
     ?.querySelector<HTMLElement>(".plot.js-plotly-plot")
@@ -135,7 +151,10 @@ export default function ExportPanel({
     setSettings(eff);
     setBusy(true);
     try {
-      const blob = await graphBlob(gd, eff, scheme, jx);
+      const withRecipe = recipe && graphId && RECIPE_FORMATS.has(eff.format)
+        ? recipeText(project, graphId, { export: sanitizeExport(eff), journal, savedWith: currentSavedWith() })
+        : undefined;
+      const blob = await graphBlob(gd, eff, scheme, jx, withRecipe);
       const name = file(EXTENSIONS[eff.format]);
       saveBlob(blob, name);
       downloaded.flash(`Downloaded “${name}”.`);
@@ -304,6 +323,21 @@ export default function ExportPanel({
                   onChange={(e) => commit({ paper: e.target.checked })} />
                 <span>Print colours in dark theme</span>
               </label>
+              <label className="check-row">
+                <input type="checkbox" checked={recipe} disabled={!graphId}
+                  aria-describedby={`${journalId}-recipe`}
+                  onChange={(e) => setRecipe(e.target.checked)} />
+                <span>
+                  Embed the figure recipe
+                  {!RECIPE_FORMATS.has(s.format) && (
+                    <span className="export-sub"> (SVG, PNG and PDF only)</span>
+                  )}
+                </span>
+              </label>
+              <p className="hint-block" id={`${journalId}-recipe`}>
+                The graph&apos;s data table, analysis and settings then travel inside the file,
+                where anyone who gets it can read them. Drop the file on OpenDose to reopen the graph.
+              </p>
             </div>
             <div className="export-all">
               {eff.format === "pdf" && (
@@ -382,6 +416,11 @@ export default function ExportPanel({
           )}
         </span>
         <span className="status-slot" role="status">{note && <span className="export-note">{note}</span>}</span>
+        <span className="status-slot" role="status">
+          {recipe && RECIPE_FORMATS.has(s.format) && (
+            <span className="export-hint">Recipe on: the graph&apos;s data travels in the file</span>
+          )}
+        </span>
       </div>
       {batch.host}
     </div>

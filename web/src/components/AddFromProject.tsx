@@ -110,7 +110,7 @@ export default function AddFromProjectHost() {
   return <ConflictsDialog file={ask.file} plan={ask.plan} onAnswer={ask.answer} />;
 }
 
-function ConflictsDialog({ file, plan, onAnswer }: {
+export function ConflictsDialog({ file, plan, onAnswer }: {
   file: string;
   plan: MergeResult;
   onAnswer: (add: boolean) => void;
