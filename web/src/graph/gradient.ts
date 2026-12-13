@@ -9,8 +9,9 @@ const hex = (s: string) => {
 };
 const toHex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 
-export const GRADIENT_START = "#c6dbef";
-export const GRADIENT_END = "#08519c";
+// The default endpoints are plot colours (scientific output): they live with
+// the palettes in lib/palette.ts.
+export { GRADIENT_START, GRADIENT_END } from "../lib/palette.ts";
 
 /** n colours from `start` to `end` (both included); one colour: `start`. */
 export function gradientColors(start: string, end: string, n: number): string[] {

@@ -150,3 +150,8 @@ export function onThemeChange(cb: () => void): () => void {
     window.removeEventListener("opendose-theme", cb);
   };
 }
+
+/** Default endpoints of the colour gradient across data sets
+ *  (graph/gradient.ts): light to dark blue. Plot colours, so pinned here. */
+export const GRADIENT_START = "#c6dbef";
+export const GRADIENT_END = "#08519c";
