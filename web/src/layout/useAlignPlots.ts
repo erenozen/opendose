@@ -49,7 +49,8 @@ export function useAlignPlots({ pageRef, layout, project, apply, edit, sheetId, 
   const onPage = layout.items.filter((i): i is GraphItem => i.kind === "graph" && !!i.graphId
     && project.sheets.some((s) => s.id === i.graphId && s.kind === "graph"));
   const graphs = plotAlignScope(onPage, selection);
-  const scoped = graphs.length < onPage.length;
+  // the selection decides, even when it holds every graph on the page
+  const scoped = onPage.filter((g) => selection.includes(g.id)).length > 1;
   const groups = alignGroups(graphs);
   const alignable = groups.columns.length + groups.rows.length > 0;
 

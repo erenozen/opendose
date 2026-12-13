@@ -2253,6 +2253,20 @@ const scenes = [
       .evaluate((el) => el.scrollIntoView({ block: "center" }));
     await settle(s, 1500);
   } },
+  // ...with two graphs selected: it sits with the arrange tools and works
+  // on the selection
+  { name: "graphs-layout-align-selected", setup: async (s) => {
+    await fixture(s, "source-data.json");
+    await s.page.waitForFunction(() => document.querySelectorAll(".layout-graph .plot.js-plotly-plot").length === 2,
+      null, { timeout: 120000 });
+    const items = s.page.locator(".layout-item.kind-graph");
+    await items.nth(0).click();
+    await items.nth(1).click({ modifiers: ["Shift"] });
+    await s.page.getByText("2 items selected").waitFor();
+    await s.page.getByRole("button", { name: "Align plot areas" })
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(s, 1500);
+  } },
   // P-70: Make graph under the residual QQ plot of a t test, the graph it
   // makes, and the histogram of a frequency distribution
   { name: "results-residuals-make-graph", setup: async (s) => {
