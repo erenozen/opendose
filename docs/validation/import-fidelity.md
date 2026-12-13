@@ -347,3 +347,18 @@ SHA-256 History shows for `web/e2e-fixtures/plate-reader.csv`
   table, each drug's mean % of vehicle control at 10 µM equals numpy's
   from the wells that plate's map names (plate 1: Drug A 7.1257, Drug B
   12.7080; plate 2: Drug A 5.2713, Drug B 12.3900).
+
+Independent check of P-113 to P-116 (2026-12-13, by the lead): a fresh
+script reading the raw fixture files (not make_fixtures.py or
+reference.json). From `gen5-kinetic-96x60.txt` (60 reads, OVRFLW read as
+missing), the steepest 5-read least-squares slope per well, less the mean
+whole-run slope of the column 1 no-enzyme wells, averaged over rows A to H:
+0.1465 (1600 uM), 0.05756 (100 uM), 0.002764 (1.5625 uM) per min, as the
+kinetic table shows. From `two-plates-swapped.txt`, blank-subtracted, Z'
+from vehicle (column 2) and kill (column 12): 0.804 (plate 1), 0.824
+(plate 2); the 10 uM column as % of mean vehicle: plate 1 rows A to D
+(Drug A) 7.1257, rows E to H (Drug B) 12.7080; plate 2 rows A to D (Drug B)
+12.3900, rows E to H (Drug A) 5.2713, which equals the per-plate results.
+Tecan Spark and BMG MARS kinetic layouts, EnVision and Magellan well lists
+and Echo transfer files are not read yet (no public sample files to build
+fixtures from); they are listed as follow-ups.
