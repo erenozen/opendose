@@ -8,6 +8,7 @@
 // minus sign as a hyphen, Greek letters by name) rather than coming out
 // as wrong glyphs.
 import { CP1252_EXTRA, faceKey, loadPdfFonts, pdfFace, type PdfFontHost } from "./pdfFonts.ts";
+import { RECIPE_FILE } from "./recipe.ts";
 const SUBSTITUTES: Record<string, string> = {
   "−": "-", "‐": "-", "‑": "-", " ": " ", " ": " ",
   " ": " ", " ": " ", " ": " ", " ": " ", " ": " ",
@@ -62,8 +63,10 @@ function setFaces(svg: Element, used: Set<string>) {
   });
 }
 
-/** One PDF with a page per SVG, each page the SVG's own size. */
-export async function svgPagesToPdf(pages: PdfPage[]): Promise<Blob> {
+/** One PDF with a page per SVG, each page the SVG's own size. `recipe`
+ *  (P-112, export/recipe.ts) is attached as the embedded file
+ *  opendose-recipe.json; without it the PDF is written as before. */
+export async function svgPagesToPdf(pages: PdfPage[], recipe?: string): Promise<Blob> {
   const [{ jsPDF }, { svg2pdf }] = await Promise.all([import("jspdf"), import("svg2pdf.js")]);
   const pt = (px: number) => px * 0.75;
   const first = pages[0];
@@ -74,6 +77,7 @@ export async function svgPagesToPdf(pages: PdfPage[]): Promise<Blob> {
     compress: true,
   });
   doc.setProperties({ creator: "OpenDose" });
+  if (recipe !== undefined) attachRecipe(doc as unknown as PdfEvents, recipe);
   // svg2pdf measures text through the DOM, so the SVG is attached
   // (invisibly) while it converts.
   const host = document.createElement("div");
@@ -103,4 +107,39 @@ export async function svgPagesToPdf(pages: PdfPage[]): Promise<Blob> {
     host.remove();
   }
   return doc.output("blob");
+}
+
+/** jsPDF's plugin hooks (its typings leave them out). */
+interface PdfEvents {
+  internal: {
+    events: { subscribe(name: string, fn: () => void): void };
+    newObject(): number;
+    out(line: string): void;
+  };
+}
+
+/** The recipe as an embedded file (ISO 32000-1 7.11.4): a stored
+ *  EmbeddedFile stream, its file specification, and the catalog's
+ *  EmbeddedFiles name tree, written through jsPDF's own plugin events. */
+function attachRecipe(doc: PdfEvents, text: string) {
+  const bytes = new TextEncoder().encode(text);
+  let data = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) data += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const name = `(${RECIPE_FILE})`;
+  let spec = 0;
+  const pdf = doc.internal;
+  pdf.events.subscribe("postPutResources", () => {
+    const file = pdf.newObject();
+    pdf.out(`<< /Type /EmbeddedFile /Subtype /application#2Fjson /Length ${bytes.length} >>`);
+    pdf.out("stream");
+    pdf.out(data);
+    pdf.out("endstream");
+    pdf.out("endobj");
+    spec = pdf.newObject();
+    pdf.out(`<< /Type /Filespec /F ${name} /UF ${name} /Desc (OpenDose figure recipe) /EF << /F ${file} 0 R >> >>`);
+    pdf.out("endobj");
+  });
+  pdf.events.subscribe("putCatalog", () => {
+    pdf.out(`/Names << /EmbeddedFiles << /Names [${name} ${spec} 0 R] >> >>`);
+  });
 }

@@ -9,6 +9,7 @@ import {
 } from "./figure";
 import { svgPagesToPdf } from "./pdf";
 import { withPngDpi } from "./png";
+import { pngWithRecipe, svgWithRecipe } from "./recipe";
 import { CSS_DPI, MIME, smallestFontPt, supportsTransparency } from "./settings";
 
 type PlotDiv = Parameters<typeof exportFigure>[0];
@@ -82,17 +83,24 @@ export async function graphPngBlob(gd: HTMLElement, s: ExportPrefs, scheme?: Sch
   return new Blob([withPngDpi(await dataUrlToBytes(url), s.dpi)], { type: "image/png" });
 }
 
-/** The graph as a file in `s.format`. */
+/** The graph as a file in `s.format`. `recipe` (P-112) is added to an
+ *  SVG, PNG or PDF after the figure is drawn (export/recipe.ts). */
 export async function graphBlob(gd: HTMLElement, s: ExportPrefs, scheme?: SchemeId,
-  j?: JournalExport): Promise<Blob> {
+  j?: JournalExport, recipe?: string): Promise<Blob> {
   const g = geometry(gd, s);
   switch (s.format) {
-    case "svg":
-      return new Blob([await graphSvg(gd, s, scheme, j)], { type: MIME.svg });
+    case "svg": {
+      const svg = await graphSvg(gd, s, scheme, j);
+      return new Blob([recipe === undefined ? svg : svgWithRecipe(svg, recipe)], { type: MIME.svg });
+    }
     case "pdf":
-      return svgPagesToPdf([{ svg: await graphSvg(gd, s, scheme, j), width: s.width, height: s.height }]);
-    case "png":
-      return graphPngBlob(gd, s, scheme, j);
+      return svgPagesToPdf([{ svg: await graphSvg(gd, s, scheme, j), width: s.width, height: s.height }],
+        recipe);
+    case "png": {
+      const png = await graphPngBlob(gd, s, scheme, j);
+      if (recipe === undefined) return png;
+      return new Blob([pngWithRecipe(new Uint8Array(await png.arrayBuffer()), recipe)], { type: "image/png" });
+    }
     case "tiff": {
       // No browser encodes TIFF: render a PNG at the requested resolution,
       // read the pixels back and write the TIFF container ourselves.

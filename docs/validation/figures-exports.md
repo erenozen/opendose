@@ -810,3 +810,62 @@ numbers unchanged, HillSlope, LogIC50 and IC50 (M) as before; the BCA
 standard curve of P-22: A562 (ng/mL), the Y (ng/mL) column, the three
 interpolated X equal to `engine/tests/reference/interpolate_unknowns.json`
 to 4 significant digits and to their values without the unit).
+
+
+## A figure recipe inside exported files (P-112, 2026-12-13)
+
+Export, Options has "Embed the figure recipe", unticked at every page
+load and never saved. Ticked, a Download in SVG, PNG or PDF carries the
+graph's recipe: JSON `{"opendose_recipe": 1, "journal": …, "project": …}`
+where `project` is an OpenDose project file (format 2, `savedWith` names
+the version) holding only the graph, the table it plots and the tables
+that one is derived from, the results sheets it draws or that produce
+those tables (results left out, recomputed on open, except on frozen
+sheets), the info sheets of those tables, and the project's preferences
+with the export settings used. Floating notes and navigator groups stay
+behind. Keys are sorted, so a graph reopened from its recipe writes the
+same text. PNG: one uncompressed iTXt chunk, keyword `opendose-recipe`,
+just before IEND (PNG spec 11.3.4.5). SVG: `<metadata
+id="opendose-recipe">` as the root's first child. PDF: an embedded file
+`opendose-recipe.json` (ISO 32000-1 7.11.4), written through jsPDF's
+plugin events. TIFF, JPEG, WebP, Copy, Export all and the bundle never
+carry one. The text next to the box says the data then travels inside
+the file and that anyone who gets it can read it.
+
+Dropping one SVG, PNG or PDF on the page reads the recipe, checks the
+project against the published schema (`docs/project-file.schema.json`,
+compiled ahead of time by ajv's standalone generator into
+`web/src/project/projectSchemaValidate.js`, loaded on demand; the CSP has
+no `unsafe-eval`, and nothing is evaluated), reads it as a project file
+and adds its sheets to the open project as Add from project does (same
+conflict dialog; the first-run example gives way), selects the graph and
+restores the export settings and journal preset. An image without a
+recipe gets an info toast saying so; a damaged one an error naming where
+the schema failed.
+
+Ruling 10, unticked: `web/scripts/export-hashes.mjs` on main (f5239ba)
+and on this branch, the example graph at the default settings, in the
+same browser: PNG 190886 bytes, SHA-256
+`8cb415363572096d55370c5274b670696adf77ae815881c678b9bfd5b6b4daa8`; SVG
+15751 bytes, `1f92c44e84bc690c7f4c67374f17de42f78e5e29dd90924ec5abeb3d823e04c5`
+(Plotly's per-export uids masked); PDF 12761 bytes,
+`8c0cf0f8ae78eb32e53f75175eb4da7fa78e3bc39a7c50c471f6c166f51eec94`
+(jsPDF's /CreationDate and /ID masked). Identical on both.
+
+`web/src/export/__tests__/recipe.test.ts` (the iTXt chunk against
+node:zlib's CRC-32 and its byte layout, the PNG without the chunk equal
+to the input; tEXt copies and other keywords; SVG escaping, CDATA and
+numeric references; a stored and a Flate-compressed PDF attachment; the
+sheets a graph takes, notes and cached results left out; the recipe's
+project valid for ajv and for the generated validator, and refused by
+both when broken); `src/project/__tests__/schema.test.ts` (the committed
+validator is the schema compiled now); `web/scripts/e2e-export.mjs`
+(unticked by default; the recipe PNG minus its chunk is the plain PNG
+byte for byte, the recipe SVG minus its element the plain SVG; Pillow
+reads the PNG's recipe and pypdf finds the one attachment; the project
+validates against the schema; unticked again, PNG, SVG and PDF are the
+first plain files; acceptance: the recipe PNG dropped on the page reopens
+the graph with its export settings and Download writes the identical
+192972 bytes, recipe included; the SVG and the PDF reopen as copies (2)
+and (3); a plain PNG and a schema-breaking recipe get their messages).
+

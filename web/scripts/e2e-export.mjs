@@ -12,10 +12,11 @@ import { dirname, join } from "node:path";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
-import { inflateSync } from "node:zlib";
+import { crc32, inflateSync } from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { strFromU8, unzipSync } from "fflate";
 import { readXlsx } from "./xlsx-read.mjs";
+import { projectSchemaErrors } from "./validate-project.mjs";
 
 // The header's File and View menus (DECISIONS 5): open one, pick an item.
 const fileMenu = async (p, item) => {
@@ -1430,6 +1431,202 @@ const svgTexts = (buf) => page.evaluate((s) => [...new DOMParser().parseFromStri
     `${JSON.stringify(sel[2].box)} vs ${JSON.stringify(before[2].box)}`);
   await page.locator("header").getByRole("button", { name: "Undo" }).click();
   await bar.getByLabel("Page export format").selectOption("png");
+}
+
+// --- P-112: the figure recipe. Off by default: with the box unticked
+// every SVG, PNG and PDF is the file it was before (ruling 10), and a
+// recipe export is that same file plus one PNG chunk, one SVG <metadata>
+// element or one PDF attachment. Acceptance: export a PNG with the
+// recipe, drop it on the page, the graph reopens, and Download writes
+// the same bytes again. The recipe's project validates against the
+// published schema; PIL and pypdf read the recipe as a second reader.
+{
+  const rp = await context.newPage();
+  rp.on("pageerror", (e) => errors.push(`pageerror (recipe page): ${e.message}`));
+  await rp.goto(url, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 180000 });
+  await rp.waitForSelector(".plot-card .plot.js-plotly-plot", { timeout: 30000 });
+  const rpanel = rp.locator(".plot-card .export-panel");
+  const rsave = async (trigger) => {
+    const [download] = await Promise.all([rp.waitForEvent("download", { timeout: 90000 }), trigger()]);
+    const file = join(tmp, `recipe-${Date.now()}-${download.suggestedFilename()}`);
+    await download.saveAs(file);
+    return { file, name: download.suggestedFilename(), buf: readFileSync(file) };
+  };
+  const exportAs = async (fmt) => {
+    await rpanel.getByLabel("Export format").selectOption(fmt);
+    return rsave(() => rpanel.getByRole("button", { name: "Download" }).click());
+  };
+  // Plotly names each SVG export's defs, clip paths and traces with fresh
+  // 6-hex uids, so two SVG exports of one graph differ there and nowhere
+  // else: masked to compare them. jsPDF stamps the time and a file id:
+  // masked to compare two PDFs.
+  const svgMasked = (b) => {
+    let t = b.toString("utf8");
+    const uids = new Set([...t.matchAll(/<defs id="defs-([0-9a-f]{6})"|class="trace [a-z]+ trace([0-9a-f]{6})"/g)]
+      .map((m) => m[1] ?? m[2]));
+    [...uids].forEach((u, i) => { t = t.split(u).join(`UID${i}`); });
+    return t;
+  };
+  const pdfMasked = (b) => b.toString("latin1").replace(/\/CreationDate \(D:[^)]*\)/g, "/CreationDate ()")
+    .replace(/\/ID \[[^\]]*\]/g, "/ID []");
+  const options = async (fn) => {
+    await rpanel.getByRole("button", { name: "Options" }).click();
+    const pop = rp.getByRole("dialog", { name: "Export options" });
+    await fn(pop);
+    await rp.keyboard.press("Escape");
+  };
+  const chunksOf = (buf) => {
+    const out = [];
+    for (let p = 8; p < buf.length;) {
+      const len = buf.readUInt32BE(p);
+      out.push({ type: buf.toString("latin1", p + 4, p + 8), start: p, end: p + 12 + len,
+        data: buf.subarray(p + 8, p + 8 + len) });
+      p += 12 + len;
+    }
+    return out;
+  };
+  const pngText = (buf) => {
+    const c = chunksOf(buf).find((x) => x.type === "iTXt" && x.data.toString("latin1", 0, 16) === "opendose-recipe\0");
+    return c ? c.data.subarray(20).toString("utf8") : null;
+  };
+
+  const plainPng = await exportAs("png");
+  const plainSvg = await exportAs("svg");
+  const plainPdf = await exportAs("pdf");
+  let hint = "";
+  await options(async (pop) => {
+    const box = pop.getByLabel("Embed the figure recipe");
+    expect("P-112: the recipe box is unticked by default", !(await box.isChecked()));
+    hint = await pop.getByText(/travel inside the file/).innerText();
+    await box.check();
+  });
+  expect("P-112: next to the box it says plainly that the data travels inside the file",
+    /data table, analysis and settings then travel inside the file, where anyone who gets it can read them/.test(hint), hint);
+  expect("P-112: the export strip says the recipe is on",
+    await rpanel.getByText("Recipe on: the graph's data travels in the file").count() === 1);
+
+  const rpng = await exportAs("png");
+  const list = chunksOf(rpng.buf);
+  const it = list.findIndex((x) => x.type === "iTXt");
+  expect("P-112: the PNG carries one iTXt chunk, opendose-recipe, just before IEND",
+    it >= 0 && list[it + 1]?.type === "IEND" && list.filter((x) => x.type === "iTXt").length === 1,
+    list.map((x) => x.type).join(" "));
+  const stripped = Buffer.concat([rpng.buf.subarray(0, list[it].start), rpng.buf.subarray(list[it].end)]);
+  expect("P-112: the recipe PNG without its chunk is the plain PNG byte for byte",
+    stripped.equals(plainPng.buf), `${rpng.buf.length} vs ${plainPng.buf.length} bytes`);
+  const recipe = JSON.parse(pngText(rpng.buf));
+  const proj = recipe.project;
+  const graph = proj.sheets.find((s) => s.id === proj.selected);
+  expect("P-112: the recipe's project validates against the published schema",
+    projectSchemaErrors(proj).length === 0, projectSchemaErrors(proj).slice(0, 3).join("; "));
+  expect("P-112: the recipe holds the graph, the table it plots and its fit, and the OpenDose version",
+    recipe.opendose_recipe === 1 && graph?.kind === "graph" && proj.sheets.some((s) => s.id === graph.parentId)
+      && proj.sheets.some((s) => s.id === graph.resultsId) && /^\d+\.\d+\.\d+/.test(proj.savedWith?.app ?? ""),
+    proj.sheets.map((s) => `${s.kind}:${s.name}`).join(", "));
+  expect("P-112: the recipe carries the export settings used (PNG, width, dpi)",
+    proj.prefs.export.format === "png" && proj.prefs.export.width > 0 && proj.prefs.export.dpi > 0);
+  const py = process.env.PYTHON ?? "python3";
+  const pil = spawnSync(py, ["-c", "import sys; from PIL import Image; print(Image.open(sys.argv[1]).text['opendose-recipe'])",
+    rpng.file], { encoding: "utf8" });
+  if (pil.status !== 0 && /No module named .PIL/.test(pil.stderr)) console.log(`skip PIL is not installed for ${py}`);
+  else expect("P-112 (PIL): Pillow reads the same recipe text from the PNG", pil.stdout.trim() === pngText(rpng.buf),
+    pil.stderr.slice(0, 200));
+
+  const rsvg = await exportAs("svg");
+  const svgText = rsvg.buf.toString("utf8");
+  expect("P-112: the recipe SVG is the plain SVG with one <metadata id=\"opendose-recipe\"> element added",
+    svgMasked(Buffer.from(svgText.replace(/<metadata id="opendose-recipe">[\s\S]*?<\/metadata>/, "")))
+      === svgMasked(plainSvg.buf));
+  const rpdf = await exportAs("pdf");
+  const pyp = spawnSync(py, ["-c", "import sys, json, pypdf; a = pypdf.PdfReader(sys.argv[1]).attachments; "
+    + "print(json.dumps(sorted(a)), json.loads(a['opendose-recipe.json'][0])['project']['prefs']['export']['format'])",
+  rpdf.file], { encoding: "utf8" });
+  if (pyp.status !== 0 && /No module named .pypdf/.test(pyp.stderr)) console.log(`skip pypdf is not installed for ${py}`);
+  else expect("P-112 (pypdf): the PDF has one attachment, opendose-recipe.json, a recipe for the PDF export",
+    pyp.stdout.trim() === '["opendose-recipe.json"] pdf', pyp.stdout.trim() || pyp.stderr.slice(0, 300));
+  expect("P-112: the recipe PDF names its attachment in the catalog's EmbeddedFiles name tree",
+    rpdf.buf.includes("/Names << /EmbeddedFiles << /Names [(opendose-recipe.json)"));
+
+  // ruling 10: untick, and the files are the plain ones again
+  await options(async (pop) => { await pop.getByLabel("Embed the figure recipe").uncheck(); });
+  const again = await exportAs("png");
+  const againSvg = await exportAs("svg");
+  const againPdf = await exportAs("pdf");
+  expect("P-112 (ruling 10): unticked again, the PNG is byte-identical to the first plain export",
+    again.buf.equals(plainPng.buf));
+  expect("P-112 (ruling 10): unticked again, the SVG is the first plain SVG (Plotly's uids masked)",
+    svgMasked(againSvg.buf) === svgMasked(plainSvg.buf));
+  expect("P-112 (ruling 10): unticked, the PDF is the first plain PDF (time and id masked) with no attachment",
+    pdfMasked(againPdf.buf) === pdfMasked(plainPdf.buf) && !againPdf.buf.includes("EmbeddedFile"));
+
+  // the acceptance: drop the recipe PNG on the page
+  const drop = async (name, mime, buf) => {
+    await rp.evaluate(({ name, mime, b64 }) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([bytes], name, { type: mime }));
+      document.body.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
+      document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, { name, mime, b64: buf.toString("base64") });
+  };
+  const toastText = async (re) => {
+    const t = rp.locator(".toast .toast-message", { hasText: re }).last();
+    await t.waitFor({ timeout: 60000 }).catch(() => {});
+    return t.innerText().catch(() => "");
+  };
+  await options(async (pop) => { await pop.getByLabel("Embed the figure recipe").check(); });
+  // a different size on screen, so the reopen must restore the recipe's
+  await rpanel.getByLabel("Export format").selectOption("tiff");
+  await rpanel.getByLabel(/^Width/).fill("700");
+  await rsave(() => rpanel.getByRole("button", { name: "Download" }).click());
+  const traces = await rp.evaluate(() => document.querySelector(".plot-card .plot.js-plotly-plot").data.length);
+  await drop(rpng.name, "image/png", rpng.buf);
+  const opened = await toastText(/Opened the graph/);
+  expect("P-112: dropping the recipe PNG reopens its graph, said in a toast",
+    opened === `Opened the graph “${graph.name}” from “${rpng.name}”, with its export settings.`, opened);
+  await rp.waitForFunction((n) => {
+    const gd = document.querySelector(".plot-card .plot.js-plotly-plot");
+    return gd?.data?.length === n;
+  }, traces, { timeout: 120000 });
+  await rp.waitForTimeout(1500);
+  const sheetsNow = await rp.locator("nav .nav-item, [role=tree] [role=treeitem]").allInnerTexts().catch(() => []);
+  expect("P-112: the reopened export strip shows the recipe's format and size",
+    await rpanel.getByLabel("Export format").inputValue() === "png"
+      && await rpanel.getByLabel(/^Width/).inputValue() === String(proj.prefs.export.width),
+    `${await rpanel.getByLabel("Export format").inputValue()} ${await rpanel.getByLabel(/^Width/).inputValue()}`);
+  const reexport = await rsave(() => rpanel.getByRole("button", { name: "Download" }).click());
+  expect("P-112 acceptance: the reopened graph re-exports the identical PNG, recipe included (no bytes stripped)",
+    reexport.buf.equals(rpng.buf), `${reexport.buf.length} vs ${rpng.buf.length} bytes; sheets ${sheetsNow.length}`);
+
+  // the SVG and the PDF reopen too (into a project that is no longer the
+  // example: the names that are taken get " (2)")
+  await drop(rsvg.name, "image/svg+xml", rsvg.buf);
+  const svgOpened = await toastText(/from “.*\.svg”/);
+  expect("P-112: the recipe SVG reopens its graph as a second copy", svgOpened.startsWith(`Opened the graph “${graph.name} (2)”`),
+    svgOpened);
+  await drop(rpdf.name, "application/pdf", rpdf.buf);
+  const pdfOpened = await toastText(/from “.*\.pdf”/);
+  expect("P-112: the recipe PDF reopens its graph as a third copy", pdfOpened.startsWith(`Opened the graph “${graph.name} (3)”`),
+    pdfOpened);
+  // an image without a recipe, and one whose recipe breaks the schema
+  await drop("plain.png", "image/png", plainPng.buf);
+  const none = await toastText(/holds no OpenDose figure recipe/);
+  expect("P-112: an image without a recipe gets a plain message",
+    none === "“plain.png” holds no OpenDose figure recipe, so there is no graph to reopen. Export the graph with "
+      + "“Embed the figure recipe” ticked (Export, Options), then drop that file.", none);
+  const bad = JSON.parse(JSON.stringify(recipe));
+  bad.project.sheets[0].kind = "notebook";
+  const text = Buffer.from(JSON.stringify(bad), "utf8");
+  const body = Buffer.concat([Buffer.from("opendose-recipe\0\0\0\0\0", "latin1"), text]);
+  const chunk = Buffer.alloc(12 + body.length);
+  chunk.writeUInt32BE(body.length, 0); chunk.write("iTXt", 4, "latin1"); body.copy(chunk, 8);
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, 8 + body.length)), 8 + body.length);
+  await drop("damaged.png", "image/png", Buffer.concat([rpng.buf.subarray(0, list[it].start), chunk, rpng.buf.subarray(list[it].end)]));
+  const refused = await toastText(/Could not reopen/);
+  expect("P-112: a recipe that breaks the project schema is refused, with where",
+    /^Could not reopen a graph from “damaged\.png”: its recipe does not match the OpenDose project format \(\/sheets\/0/.test(refused), refused);
+  await rp.close();
 }
 
 console.log("files in", tmp);
