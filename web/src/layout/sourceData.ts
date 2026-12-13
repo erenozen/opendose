@@ -19,6 +19,8 @@ import { valuesPhrase } from "../report/valuesAre";
 import { familyEquivalence } from "../report/estimation/margins";
 import { softwareLabel } from "../report/useReport";
 import { analysisDef, graphDef } from "../sheets/registry";
+import { alsoPlotted } from "../graph/dataSets";
+import { dataSetSources, drawDataSets } from "../graph/useGraphDataSets";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -68,8 +70,17 @@ export function panelInfo(project: Project, graph: GraphSheet, cache: ResultsCac
   const table: DataTableModel = graph.frozen && graph.snapshot ? graph.snapshot.table
     : withExclusionsBlanked(analysisTable(data.table, res?.leftOut));
   const kind = graphDef(data.table.type, graph.graphType);
-  const datasets = kind?.formatDatasets ? kind.formatDatasets(table, graph, options as any)
-    : table.datasets.map((d, i) => d.name || `Data set ${i + 1}`);
+  // data sets of other tables, after the graph's own (P-133)
+  const sets = kind?.dataSetSpace && graph.dataSets?.length && !graph.frozen
+    ? drawDataSets(kind, { table, result, options, name: data.name }, graph.dataSets,
+      dataSetSources(project, graph.dataSets), (r) => cache.get(r.id)?.result ?? r.cached)
+    : null;
+  const merged = (sets?.result ?? (graph.frozen ? result : null)) as { datasets?: { name: string }[];
+    dataSetSlices?: unknown } | null;
+  const datasets = merged?.dataSetSlices && merged.datasets
+    ? merged.datasets.map((d, i) => d.name || `Data set ${i + 1}`)
+    : kind?.formatDatasets ? kind.formatDatasets(table, graph, options as any)
+      : table.datasets.map((d, i) => d.name || `Data set ${i + 1}`);
   const features = kind?.formatFeatures;
   const spec = legendSpec(graph, table, result, options);
   const errors = spec ? SUMMARY[spec.summary] ?? null
@@ -79,6 +90,7 @@ export function panelInfo(project: Project, graph: GraphSheet, cache: ResultsCac
     prefs: reportPrefsOf(project.prefs), software: softwareLabel(),
     valuesAre: valuesPhrase(project, data),
     equivalence: familyEquivalence(project.sheets, graph, (s) => cache.get(s.id)?.result),
+    also: alsoPlotted(sets?.status.filter((d) => d.reason === null) ?? []),
   });
   // the test as the results describe it ("unpaired t test"), else the analysis
   const info = result ? describeResult(result) : null;

@@ -32,6 +32,7 @@ import { concentrationUnit, displayOf } from "./rangeReport";
 import { CompareFitsLinks } from "../../components/ResultsLinks";
 import "./xy.css";
 import { Button } from "../../components/ui";
+import { slicesOf } from "../../graph/dataSets";
 
 /** Open the model picker of the controls pane (after "Fit a curve"). */
 function openModelPicker() {
@@ -220,10 +221,13 @@ export function XYPlot({ graph, table, result, options, titles, scheme, format, 
   [xs, table, shown, options, yGap, xZero]);
   // A clicked point: the result's data set i is the table's data set of
   // the same index when every one was analysed, else the one of its name.
+  // Data sets of other tables (P-133) come after the table's own and
+  // cannot be left out of this analysis.
   const pick = useMemo(() => {
     if (!onPointPick || !shown || !("datasets" in (shown as object))) return undefined;
-    const sets = (shown as AnalysisResult).datasets;
+    const sets = (shown as AnalysisResult).datasets.slice(0, slicesOf(shown)[0]?.start);
     return (i: number, row: number) => {
+      if (i >= sets.length) return;
       const name = sets[i]?.name;
       const byName = table.datasets.map((d, k) => (d.name === name ? k : -1)).filter((k) => k >= 0);
       const dataset = sets.length === table.datasets.length ? i : byName.length === 1 ? byName[0] : -1;

@@ -29,6 +29,11 @@ import { useProject } from "./context";
 import { currentSavedWith } from "./reproduceCheck";
 import { analysisSheets } from "./factory";
 import { useUi } from "./ui";
+import { droppedDataSets } from "../graph/dataSets";
+import { dataSetSources, drawDataSets } from "../graph/useGraphDataSets";
+
+const listed = (names: string[]) => (names.length > 1
+  ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
 
 /** One toast follows a save to its outcome. */
 const SAVE_TOAST = "save-file";
@@ -55,7 +60,18 @@ export function useCommands() {
         confirmLabel: "Delete",
         danger: true,
       });
-      if (ok) apply((q) => deleteSheet(q, id));
+      if (!ok) return;
+      const before = store.project;
+      const after = apply((q) => deleteSheet(q, id));
+      // graphs that drew the deleted sheet's data sets beside their own (P-133)
+      const dropped = droppedDataSets(before, after);
+      if (dropped.length) {
+        const graphs = [...new Set(dropped.map((d) => `“${d.graph}”`))];
+        const tables = [...new Set(dropped.map((d) => `“${d.table}”`))];
+        ui.notify(`${listed(graphs)} no longer ${graphs.length > 1 ? "draw" : "draws"} the data sets of ${listed(tables)}: “${s.name}” was deleted.`, {
+          tone: "info", action: { label: "Undo", onAction: api.undo },
+        });
+      }
     };
 
     const duplicate = (id: string) => {
@@ -84,11 +100,17 @@ export function useCommands() {
         if (!data) return;
         const def = res ? analysisDef(data.table.type, res.analysis) : undefined;
         // a graph of an analysis that leaves values out draws without them
-        const snapshot = {
+        const snapshot: NonNullable<GraphSheet["snapshot"]> = {
           table: withExclusionsBlanked(sheetTable(res, data.table)),
           result: res ? (res.frozen ? res.cached : results.get(res.id)?.result) ?? null : null,
           options: res ? resolveOptions(def, res.options, sheetTable(res, data.table), p.prefs) : null,
         };
+        // other tables' data sets (P-133) freeze as drawn now
+        const kind = graphDef(data.table.type, s.graphType);
+        if (kind?.dataSetSpace && s.dataSets?.length) {
+          snapshot.result = drawDataSets(kind, { ...snapshot, name: data.name }, s.dataSets,
+            dataSetSources(p, s.dataSets), (r) => results.get(r.id)?.result).result;
+        }
         apply((q) => setFrozen(q, id, true, { snapshot }));
       } else {
         apply((q) => setFrozen(q, id, true));

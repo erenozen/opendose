@@ -14,8 +14,10 @@ import { useFamilyEquivalence } from "./estimation/useFamilyEquivalence";
 import { softwareLabel, useReportPrefs } from "./useReport";
 import "./report.css";
 
-export default function GraphLegend({ graph, data, table, result, options }: {
+export default function GraphLegend({ graph, data, table, result, options, also = "" }: {
   graph: GraphSheet; data: DataSheet; table: DataTableModel; result: unknown; options: unknown;
+  /** A sentence about data sets of other tables on the graph (P-133). */
+  also?: string;
 }) {
   const prefs = useReportPrefs();
   const { project } = useProject();
@@ -24,8 +26,8 @@ export default function GraphLegend({ graph, data, table, result, options }: {
   const equivalence = useFamilyEquivalence(graph);
   const text = useMemo(() => legendFor({
     data, table, graph, result: graph.resultsId ? result : null, options, prefs,
-    software: softwareLabel(), valuesAre, equivalence,
-  }), [data, table, graph, result, options, prefs, valuesAre, equivalence]);
+    software: softwareLabel(), valuesAre, equivalence, also,
+  }), [data, table, graph, result, options, prefs, valuesAre, equivalence, also]);
   const open = captionBelow(graph);
   if (!text) return null;
   return (

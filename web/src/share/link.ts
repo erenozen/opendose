@@ -113,12 +113,19 @@ export function readFragment(hash: string): unknown {
 }
 
 /** Just one family: a data table with its results and graphs, plus the
- *  info sheets attached to it. Links to sheets left behind (derived-table
- *  sources, layouts) are dropped when the project is read back. */
+ *  info sheets attached to it, and the tables and results sheets whose
+ *  data sets its graphs draw beside their own (P-133). Links to sheets
+ *  left behind (derived-table sources, layouts) are dropped when the
+ *  project is read back. */
 export function familyProject(p: Project, dataId: string): Project | null {
   const data = findSheet(p, dataId);
   if (!data || data.kind !== "data") return null;
-  const keep = new Set<string>([data.id, ...familyChildren(p, data.id).map((s) => s.id)]);
+  const kids = familyChildren(p, data.id);
+  const keep = new Set<string>([data.id, ...kids.map((s) => s.id)]);
+  for (const g of kids) {
+    if (g.kind !== "graph") continue;
+    for (const d of g.dataSets ?? []) { keep.add(d.tableId); keep.add(d.resultsId); }
+  }
   for (const s of p.sheets) if (s.kind === "info" && s.parentId === data.id) keep.add(s.id);
   const sheets = p.sheets.filter((s) => keep.has(s.id)).map((s): Sheet => {
     const { groupId: _g, ...rest } = s;

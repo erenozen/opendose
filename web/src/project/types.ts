@@ -5,7 +5,7 @@
 // Everything in this folder is plain data + pure functions (no React, no
 // DOM), so it can be unit-tested with `node --test` and reused by any UI.
 import type { SchemeId } from "../lib/palette.ts";
-import type { GraphFormat } from "../graph/format.ts";
+import type { DatasetFormat, GraphFormat } from "../graph/format.ts";
 import type { CIMethod, ErrorBarKind } from "../types.ts";
 import type { ReportMeta } from "../report/meta.ts";
 import type { ReportPrefs } from "../report/prefs.ts";
@@ -364,8 +364,21 @@ export interface GraphSheet extends SheetBase {
   resultsId: string | null;  // results sheet the graph draws from, if any
   graphType: string;         // graph kind id from the sheets registry
   settings: GraphSettings;
+  /** Data sets of other tables drawn on this graph too, each with its own
+   *  X (P-133). `parentId` / `resultsId` stay the graph's own data. Absent
+   *  in files from before, and on graphs that draw one table. */
+  dataSets?: GraphDataSet[];
   /** Frozen graphs keep a copy of their inputs so later edits leave them. */
   snapshot?: { table: DataTableModel; result: unknown; options: unknown };
+}
+
+/** A results sheet of another table whose points and fit a graph draws. */
+export interface GraphDataSet {
+  tableId: string;           // the data sheet the points come from
+  resultsId: string;         // its results sheet: points, fit, error bars
+  /** Format graph's settings of its data sets, keyed by the data set's
+   *  index in that table (as GraphFormat.datasets is for the graph's own). */
+  datasets?: Record<string, DatasetFormat>;
 }
 
 /** Page size of a layout. All layout lengths are millimetres measured
