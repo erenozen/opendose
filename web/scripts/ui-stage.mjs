@@ -1272,6 +1272,21 @@ const scenes = [
     await sim.getByLabel("k", { exact: true }).fill("0.3");
     await settle(s, 500);
   } },
+  // a differential equation in the editor: the kind hint and its help (P-132)
+  { name: "equation-ode", setup: async (s) => {
+    await example(s);
+    await click(s, s.page.getByRole("button", { name: /^Model:/ }));
+    await s.page.getByRole("combobox", { name: "Search models" }).fill("own equation");
+    await s.page.getByRole("option", { name: /Enter your own equation/ }).click();
+    const eq = dialog(s, "User-defined equation");
+    await eq.getByLabel("Name").fill("One compartment, oral");
+    await eq.getByLabel("Equation", { exact: true }).fill("Y' = Dose*ka/V*exp(-ka*X) - ke*Y\nY(0) = 0");
+    await eq.getByText("Equation is valid").waitFor({ timeout: 30000 });
+    await eq.getByLabel("Dose default constraint").selectOption("constant");
+    await eq.getByLabel("Dose constant value").fill("4.02");
+    await eq.getByLabel("Equation", { exact: true }).focus();
+    await settle(s, 500);
+  } },
   { name: "results-compare-lines", setup: async (s) => {
     await pastedTable(s, "xy", "Two lines",
       "X\tControl\tTreated\n1\t3.1\t6.0\n2\t5.2\t7.7\n3\t6.8\t10.1\n4\t9.1\t11.8\n5\t11.0\t14.2\n6\t12.7\t15.9\n7\t15.2\t17.8\n8\t16.9\t20.1\n", 1);

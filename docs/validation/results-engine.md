@@ -4069,3 +4069,90 @@ each group's count per plate and the plate sample totals differ by at
 most one, no well is used twice, no group of two or more wells lies all in
 one row, all in one column or all on the edge, and the same seed returns
 the identical layout.
+
+## Feature validation: differential and implicit user equations (2026-12-13)
+
+### P-132 Differential and implicit user equations
+
+Engine: `engine/opendose/userequation.py` parses the two kinds of the
+curve-fitting guide ("Entering a differential equation", "Implicit
+equations"); `engine/opendose/usersolve.py` computes Y. A differential
+equation Y' = f(X, Y, parameters) starts from the parameter Y0 at X = 0,
+or from a line Y(x0) = expression; it is integrated with
+`scipy.integrate.solve_ivp`, method DOP853 (Dormand-Prince order 8;
+Hairer, Norsett and Wanner 1993), relative tolerance 1e-10 and absolute
+tolerance 1e-10 times the scale of Y, Y at each X from the order 7
+dense output, with LSODA (Petzold 1983) when DOP853 needs more than
+100,000 evaluations of f (stiff). An implicit equation (Y read before
+it is assigned) is solved at each X by Brent's method
+(`scipy.optimize.brentq`) in the user's bracket (`Y between lo and hi`)
+or in one found by stepping out from the root at the next smaller X.
+Expressions run through the same parser as every user equation,
+compiled to closures over floats (no eval of the user's text); a
+property test checks 40 expressions against `opendose.formulas` on edge
+inputs. R is not installed, so deSolve and FME::modFit were not run;
+every reference is a closed-form solution fitted with
+`scipy.optimize.least_squares` (analytic Jacobian, no ODE solver or
+root finder), in `engine/tests/reference/user_ode.py`:
+
+1. One-phase association written as Y' = K*(Plateau - Y) (the plan's
+   acceptance test), on 9 times x 2 replicates simulated from Y0 = 5,
+   Plateau = 80, K = 0.2 (seeded): Y0 5.76838, Plateau 79.4960, K
+   0.203935 (SE 1.0447, 1.0166, 0.0094271). The ODE fit equals the
+   library's explicit "One phase association" fit and the reference to
+   1e-6 in every parameter (2e-9 in practice) and 1e-5 in the SEs; the
+   SS agrees to 1e-6 (the integration tolerance moves its 7th digit).
+2. Theophylline, subject 1 of R's `datasets::Theoph` (Boeckmann,
+   Sheiner and Beal 1994), one compartment with first-order absorption,
+   C' = Dose*ka/V*exp(-ka*t) - ke*C, C(0) = 0, Dose = 4.02 held constant:
+   ka 1.77741 (SE 0.30716), ke 0.0539545 (SE 0.0092202), V 0.369264
+   (SE 0.022238), SS 4.28601 on 8 df; the engine matches to 1e-6 in the
+   parameters and 1e-5 in the SEs, from the reference's start values and
+   from the editor's default rules.
+3. Total binding with ligand depletion written implicitly, Y =
+   Bmax*(X - Y)/(Kd + (X - Y)), against its explicit inverse (the smaller
+   root of a quadratic) on 8 concentrations x 2 replicates (seeded):
+   Bmax 5.01272 (SE 0.031605), Kd 2.03856 (SE 0.076984), with and
+   without the bracket `Y between 0 and X`; the implicit curve equals the
+   inverse to 1e-12 from X = 0 to 1e4.
+
+Edge cases in `engine/tests/test_user_ode.py`: a start X0 inside the
+data (backward integration), unsorted, repeated and blank X, a solution
+that blows up (Y' = Y^2: finite before X = 1, reported "could not be
+solved beyond X = 1" after it), a start value that is not a number, a
+stiff equation (switches to LSODA and reaches the quasi-steady state),
+the solving time limit (120 s per fit; the fit stops with a sentence),
+X values with no root (with and without a bracket: the fit fails naming
+the X values), fewer points than parameters, data-set lines (<A>Y' =
+..., <B>Y' = ...), and every parse error (dY/dX, Y' with Y = ..., Y(0)
+without Y', Y0 used twice, a derivative of another name, X in the
+start value, a bracket outside an implicit equation or using Y), each
+anchored to its line. Invariances: Y scaled by 1e-12 and 1e12 scales
+Plateau and leaves K; X in minutes instead of seconds divides K by 60;
+a global fit with K shared equals the same global fit of the explicit
+equation. Web: the user-defined equation editor (`components/
+EquationEditor.tsx`: the kind hint and help; `lib/userEquation.ts`:
+Y0 added to a differential equation's parameters, unit-tested in
+`models.test.ts`); e2e (`e2e-results.mjs`): the association data fitted
+with the library model and as the ODE (Plateau's start rule set to YMAX
+in the editor) show the same Y0, Plateau and K with their SEs and CIs,
+and the Theoph subject's ka 1.777, ke 0.05395, V 0.3693
+with their SEs; ui-stage scene `equation-ode`. Fit time in Pyodide
+(Theoph subject 1, 11 points, from "Use this equation" to the results):
+3.6 to 4.0 s in headless Chromium over two runs (2 s natively); the
+solving time limit is
+120 s per fit.
+
+Independent check of P-132 (2026-12-13, by the lead): a different solver
+(scipy.integrate.odeint, LSODA, rtol = atol = 1e-12) inside
+scipy.optimize.curve_fit, not the engine's DOP853 path or the agent's
+closed-form reference. Theoph subject 1 (Dose 4.02, Y(0) = 0): ka
+1.777414 (SE 0.307167), ke 0.053955 (0.009220), V 0.369264 (0.022238),
+SS 4.28601; one-phase association written as Y' = K*(Plateau - Y) on
+`user_ode.json`: Y0 5.7684 (1.0447), Plateau 79.4960 (1.0166), K
+0.203935 (0.009427). Implicit ligand depletion fitted through its
+quadratic root Y = (s - sqrt(s^2 - 4*Bmax*X))/2, s = Kd + X + Bmax:
+Bmax 5.01272 (0.031605), Kd 2.03856 (0.076984). All as the engine.
+Follow-ups: the methods text does not yet name the ODE solver (the engine
+returns it in user_equation.solver); Plateau's suggested initial value
+YMIN suits decays, not associations.

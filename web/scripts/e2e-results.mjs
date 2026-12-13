@@ -699,6 +699,69 @@ await page.waitForSelector('.pane-results[data-live="true"] .results-table', { t
   const kRow = await paramRow("k");
   expect("P-51 its curve fit uses the same equation and recovers k = 0.3",
     refit && kRow.startsWith("k 0.3 "), kRow);
+
+  // P-132 acceptance: one-phase association written as Y' = K*(Plateau - Y)
+  // gives the library's explicit fit (engine/tests/reference/user_ode.py,
+  // closed form by scipy: Y0 5.768, Plateau 79.5, K 0.2039)
+  const odeRef = JSON.parse(readFileSync(join(here, "..", "..", "engine", "tests", "reference",
+    "user_ode.json"), "utf8"));
+  const assoc = odeRef.association;
+  await xyFromText("Association", "Time\tSignal\n"
+    + assoc.x.map((x, i) => `${x}\t${assoc.y[i]}`).join("\n") + "\n");
+  await pickModel("one phase association", /^One phase association/);
+  await liveResults(/Plateau/, 90000);
+  const library = [await paramRow("Y0"), await paramRow("Plateau"), await paramRow("K")];
+  expect("P-132 the library fit: Y0 5.768, Plateau 79.5, K 0.2039",
+    library[0].startsWith("Y0 5.768 ") && library[1].startsWith("Plateau 79.5 ")
+      && library[2].startsWith("K 0.2039 "), library.join(" | "));
+  const applyEquation = async (name, text, { constants = {}, rules = {} } = {}) => {
+    await pickModel("own equation", /Enter your own equation/);
+    const dlg = page.getByRole("dialog", { name: "User-defined equation" });
+    await dlg.getByLabel("Name").fill(name);
+    await dlg.getByLabel("Equation", { exact: true }).fill(text);
+    await dlg.getByText("Equation is valid").waitFor({ timeout: 30000 });
+    for (const [p, v] of Object.entries(rules)) {
+      await dlg.getByLabel(`${p} initial value rule`).selectOption(v);
+    }
+    for (const [p, v] of Object.entries(constants)) {
+      await dlg.getByLabel(`${p} default constraint`).selectOption("constant");
+      await dlg.getByLabel(`${p} constant value`).fill(v);
+    }
+    const hint = await dlg.locator(".eq-status .hint-block").innerText().catch(() => "");
+    const started = Date.now();
+    await dlg.getByRole("button", { name: "Use this equation" }).click();
+    return { hint, started };
+  };
+  // the editor's default rule starts Plateau at YMIN (a decay's plateau);
+  // an association's plateau is its top, as the library model starts it
+  const ode = await applyEquation("Association as an ODE", "Y' = K*(Plateau - Y)",
+    { rules: { Plateau: "*YMAX" } });
+  expect("P-132 the editor says the equation is solved numerically",
+    ode.hint.startsWith("Differential equation: Y is found by integrating Y' numerically"), ode.hint);
+  // live results whose methods text names the new equation, so the rows
+  // read below are the ODE fit's and not the library fit's
+  await liveResults(/“Association as an ODE”/, 180000);
+  const viaOde = [await paramRow("Y0"), await paramRow("Plateau"), await paramRow("K")];
+  expect("P-132 acceptance: the ODE fit shows the library's Y0, Plateau and K with their SEs",
+    viaOde.every((r, i) => r.split(" ").slice(0, 3).join(" ") === library[i].split(" ").slice(0, 3).join(" ")),
+    viaOde.join(" | "));
+
+  // Theophylline subject 1 (R datasets::Theoph) as a one-compartment ODE:
+  // ka 1.777 (SE 0.3072), ke 0.05395 (SE 0.00922), V 0.3693 (SE 0.02224)
+  const th = odeRef.theoph;
+  await xyFromText("Theoph subject 1", "Time\tConc\n"
+    + th.t.map((t, i) => `${t}\t${th.conc[i]}`).join("\n") + "\n");
+  const pk = await applyEquation("One compartment, oral", "Y' = Dose*ka/V*exp(-ka*X) - ke*Y\nY(0) = 0",
+    { constants: { Dose: String(th.dose) } });
+  const fitted = await page.waitForFunction(() => [...document.querySelectorAll(
+    '.pane-results[data-live="true"] .results-table tbody th')].some((th) => th.textContent.trim() === "ke"),
+  null, { timeout: 180000 }).then(() => true, () => false);
+  const seconds = (Date.now() - pk.started) / 1000;
+  console.log(`P-132 Theoph subject 1 ODE fit in Pyodide: ${seconds.toFixed(1)} s from "Use this equation" to results`);
+  const [ka, ke, v] = [await paramRow("ka"), await paramRow("ke"), await paramRow("V")];
+  expect("P-132 Theoph subject 1: ka 1.777 (SE 0.3072), ke 0.05395 (SE 0.00922), V 0.3693 (SE 0.02224)",
+    fitted && ka.startsWith("ka 1.777 0.3072") && /^ke 0\.05395 0\.00922/.test(ke)
+      && v.startsWith("V 0.3693 0.02224"), [ka, ke, v].join(" | "));
 }
 
 // --- P-40: Mauchly, Huynh-Feldt and partial omega squared in RM ANOVA ----
