@@ -935,3 +935,16 @@ shows, with LogIC50 = −6.983 and IC50 = 1.04e-7, the example's fit in
 `engine/tests/reference/fit_graph.py`, and its methods the bundle's
 methods.txt).
 
+
+Independent check of P-112 and P-128 (2026-12-13, by the lead): code
+review of the reopen path (`src/export/recipeOpen.ts`, `recipe.ts`): the
+recipe is read only by JSON.parse, checked by the ajv validator generated
+at build time from the published project schema (no run-time code
+compilation), then loaded by the ordinary project loader; a file without a
+recipe or with a damaged one gets a sentence, never a partial project. The
+option is off at every page load and not saved; with it off the exported
+PNG, SVG and PDF hash as main's (scripts/export-hashes.mjs). Screenshots of
+the option and its plain-language note at 390 px were reviewed. Not checked
+here: an eLabFTW import of the .eln (no offline instance); recommended-level
+RO-Crate findings (publisher, SPDX license, ROR) are left to the authors on
+purpose. Follow-up: the recipe does not record the page theme.
