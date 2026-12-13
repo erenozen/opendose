@@ -745,6 +745,17 @@ graph lists Control and Treated. A frequency distribution with bin width
 to the values counted into [center − 1, center + 1) in the test; both
 graphs draw on a layout.
 
+Independent check of P-70, P-106 and P-110 (2026-12-13, by the lead):
+numpy on the "Weights" fixture (Control 23.1 ... 20.9, Treated 28.4 ...
+26.5) gives pooled SD on 14 df and standardized residuals -0.4082
+(Control's first value, group mean 24.0) and -0.4139 (Treated's first),
+as the QQ graph sheet shows; np.histogram with edges 19, 21, ..., 35 gives
+Control 1, 2, 2, 2, 1, 0, 0, 0 and Treated 0, 0, 0, 1, 3, 2, 1, 1 at
+centres 20 to 34, as the histogram graph sheet shows. P-110 now has one
+implementation, beside the layout arrange tools in
+`src/project/layoutArrange.ts`; screenshots of the selected-graphs scope,
+the in-place title box and the QQ sheet at 390 px were reviewed.
+
 ## Decimal comma and thousands (P-80, 2026-11-24)
 
 Preferences › Reporting has a decimal mark (point, the default, or
