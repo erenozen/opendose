@@ -99,8 +99,19 @@ def _clean(x, y):
     return np.asarray(xs, float), np.asarray(ys, float)
 
 
+def _sorted(x, y):
+    """The points sorted by X, then Y: sums over them (tie means, residual
+    sums of squares) then add in the same order whatever order the rows
+    came in, so a result does not depend on the rows' order."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    o = np.lexsort((y, x))
+    return x[o], y[o]
+
+
 def collapse_ties(x, y):
-    """(distinct X increasing, mean Y at each, count at each)."""
+    """(distinct X increasing, mean Y at each, count at each). The points
+    are sorted first, so their order cannot change a digit of the means."""
+    x, y = _sorted(x, y)
     ux, inv, cnt = np.unique(x, return_inverse=True, return_counts=True)
     ybar = np.bincount(inv, weights=y) / cnt
     return ux, ybar, cnt.astype(float)
@@ -273,7 +284,7 @@ def smoothing_spline(x, y, *, df=None, curve_points=CURVE_POINTS):
     """Natural cubic smoothing spline of y on x (module docstring):
     lambda by GCV, or the one giving `df` equivalent degrees of
     freedom. x, y: the points (replicates as separate points)."""
-    x, y = _clean(x, y)
+    x, y = _sorted(*_clean(x, y))
     ux, ybar, w = collapse_ties(x, y)
     n, N = len(ux), len(x)
     if n < 4:

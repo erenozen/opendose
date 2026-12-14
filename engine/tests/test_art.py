@@ -85,9 +85,14 @@ def test_acceptance_higgins_fixed_effects_match_statsmodels():
 
 def test_alignment_check_other_effects_vanish():
     r = _run()
+    # An effect's SS is the difference of two residual SS (twoway._type3_table),
+    # so on aligned data where it is exactly 0 it comes out as rounding:
+    # F ~ eps * df_residual / df, about 1e-15, its last digits set by the
+    # CPU's BLAS kernels. 1e-10 is far above that and far below the F of
+    # any effect the alignment failed to remove (order 1 or more).
     for term, chk in r["alignment_check"].items():
         assert abs(chk["sum"]) < 1e-9, term
-        assert chk["max_other_F"] < 1e-20, term
+        assert chk["max_other_F"] < 1e-10, term
 
 
 @pytest.mark.parametrize("factor,key,k", [("row", "artc_moisture", 4),
