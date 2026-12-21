@@ -318,4 +318,7 @@ def test_compiled_expressions_agree_with_formulas():
             if math.isnan(want):
                 assert math.isnan(got), (text, x, a, b, got)
             else:
-                assert got == want, (text, x, a, b, got, want)
+                # the two paths compute powers with different library calls,
+                # which may round apart in the last digit on some machines
+                assert got == want or math.isclose(
+                    got, want, rel_tol=4 * math.ulp(1.0)), (text, x, a, b, got, want)
