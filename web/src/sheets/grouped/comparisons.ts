@@ -22,6 +22,7 @@ export const groupedDatasetLabels = (t: DataTableModel) =>
 
 const METHOD: Record<string, string> = {
   tukey: "Tukey", dunnett: "Dunnett", bonferroni: "Bonferroni", sidak: "Šídák",
+  games_howell: "Games-Howell",
   holm_sidak: "Holm-Šídák", holm: "Holm", none: "Uncorrected",
   bh: "Benjamini-Hochberg", by: "Benjamini-Yekutieli", bky: "Two-stage step-up",
 };

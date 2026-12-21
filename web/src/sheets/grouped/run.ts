@@ -39,6 +39,12 @@ const numOr = (s: string, d: number) => {
 
 // ------------------------------------------------------------ two-way
 
+/** The unequal-variances option applies: ordinary design, full model,
+ *  raw replicates. */
+export const twoWayUnequal = (o: TwoWayOptions, table: DataTableModel) =>
+  !!o.unequalVariances && o.design === "none" && o.model !== "additive"
+  && table.subcolumnFormat === "replicates";
+
 export function runTwoWay(engine: EngineBridge, table: DataTableModel,
   o: TwoWayOptions): Result {
   const data = groupedPayload(table);
@@ -85,11 +91,18 @@ export function runTwoWay(engine: EngineBridge, table: DataTableModel,
       ...(cellsFamily(m.family) ? { family: cellsFamily(m.family) } : {}) } });
   }
   if (o.design === "none") {
+    // unequal variances: HC3 tests and Games-Howell (twoWayUnequal)
+    const unequal = twoWayUnequal(o, table);
     const r = analyze(engine, {
       analysis: "two_way_anova", data,
       options: { ...factors, comparisons, direction, row_names: rowNames, ...model,
-        ...contrastsOption(o.customContrasts) },
+        ...contrastsOption(o.customContrasts),
+        ...(unequal ? { variances: "unequal" } : {}) },
     });
+    if (unequal && allCells && o.comparisons !== "none" && !r.error) {
+      return withNames({ ...r, comparisons_error: "without assuming equal variances, "
+        + "compare the cells within each row or within each data set" });
+    }
     if (r.error || !allCells || o.comparisons === "none" || additive) return withNames(r);
     const mc = allCellsComparisons(engine, {
       rowNames, colNames: data.datasets.map((d) => d.name),

@@ -85,14 +85,43 @@ function CellMeans({ means, rows, cols }: { means: number[][]; rows: string[]; c
   );
 }
 
+/** Tests that do not assume equal variances (engine twoway_robust). */
+function UnequalVariances({ uv, factors }: { uv: R; factors: [string, string] }) {
+  if (uv.error) return <p className="results-error">Tests without equal variances: {String(uv.error)}</p>;
+  const s = (uv.sources ?? {}) as Record<string, R>;
+  return (
+    <>
+      <h4>Not assuming equal variances (HC3)</h4>
+      <p className="hint-block">Wald F tests with heteroscedasticity-consistent (HC3) standard errors:
+        each term is tested without pooling the cells&apos; variances.</p>
+      <div className="results-scroll">
+        <table className="results-table">
+          <thead><tr><th>Source</th><th>F (DFn, DFd)</th><th>P value</th><th>Summary</th></tr></thead>
+          <tbody>
+            {Object.entries(s).map(([k, v]) => (
+              <tr key={k}>
+                <th>{k === "interaction" ? `Interaction (${factors[0]} × ${factors[1]})` : k}</th>
+                <td>F({v.df_num}, {v.df_den}) = {formatSig(v.F)}</td>
+                <td>{fmtP(v.p)}</td>
+                <td>{stars(v.p)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 function TwoWayComparisons({ mc, note }: { mc: R; note?: string }) {
   const method = String(mc.method);
   const name = method === "tukey" ? "Tukey" : method === "sidak" ? "Šídák"
-    : method.charAt(0).toUpperCase() + method.slice(1);
+    : method === "games_howell" ? "Games-Howell"
+      : method.charAt(0).toUpperCase() + method.slice(1);
   const fam = familyOf(mc);
   const unadj = hasUnadjusted(mc.comparisons) && fam?.kind !== "unadjusted";
   // Kenward-Roger / Satterthwaite: each comparison has its own df
-  const ownDf = ddfOf(mc.ddf) !== "containment";
+  const ownDf = ddfOf(mc.ddf) !== "containment" || method === "games_howell";
   return (
     <>
       <h4>{name} multiple comparisons{mc.direction === "all_cells"
@@ -298,6 +327,7 @@ export function TwoWayResults({ result, options, table }: ResultsProps<TwoWayOpt
         </p>
       )}
       <SourcesTable rows={rows} />
+      {result.unequal_variances && <UnequalVariances uv={result.unequal_variances} factors={factors} />}
       {result.comparisons_error && (
         <p className="results-error">Comparisons failed: {String(result.comparisons_error)}</p>
       )}

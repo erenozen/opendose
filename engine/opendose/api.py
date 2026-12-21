@@ -28,6 +28,7 @@ from . import (anova, columnstats, contingency, correlation, descriptive,
                prism_project, pzfx, repeated, schild, survival, transform,
                ttests, twoway)
 from . import multivar, ordinal, partsofwhole
+from . import twoway_robust
 from . import formulas, manipulate, propagate, simulate
 from . import summary
 from . import mixedmodel, nested
@@ -1960,8 +1961,26 @@ def _two_way_anova(data, options):
             result["custom_contrasts"] = {
                 "contrasts": [], "error": "custom contrasts need replicate "
                 "values within the cells (a within-cell residual)"}
+    unequal = options.get("variances") == "unequal"
+    if unequal:
+        # tests that do not assume equal variances (opendose.twoway_robust)
+        try:
+            result["unequal_variances"] = twoway_robust.hc3_two_way(
+                cells, row_factor=options.get("row_factor", "Rows"),
+                col_factor=options.get("col_factor", "Columns"))
+        except ValueError as e:
+            result["unequal_variances"] = {"error": str(e)}
     method = options.get("comparisons")  # tukey | sidak | bonferroni
-    if method:
+    if method and unequal:
+        try:
+            result["multiple_comparisons"] = twoway_robust.games_howell_two_way(
+                cells, direction=options.get("direction", "columns_within_rows"),
+                row_names=options.get("row_names") or [
+                    f"Row {i + 1}" for i in range(len(cells))],
+                col_names=[nm or f"Column {j + 1}" for j, nm in enumerate(names)])
+        except ValueError as e:
+            result["multiple_comparisons"] = {"error": str(e)}
+    elif method:
         row_names = options.get("row_names") or [
             f"Row {i + 1}" for i in range(len(cells))]
         result["multiple_comparisons"] = twoway.two_way_comparisons(

@@ -72,6 +72,9 @@ export interface TwoWayOptions {
   artContrasts?: ArtContrasts;
   /** Their adjustment (absent = Tukey, as ARTool's art.con). */
   artAdjust?: ArtAdjust;
+  /** Ordinary full model on replicates: also test without assuming equal
+   *  variances (HC3 Wald F) and compare cells by Games-Howell. */
+  unequalVariances?: boolean;
 }
 
 export type TwoWayMethod = "anova" | "art";
@@ -122,6 +125,7 @@ export function normalizeTwoWay(raw: unknown): TwoWayOptions {
     ...(o.artContrasts === "row" || o.artContrasts === "col" || o.artContrasts === "cells"
       ? { artContrasts: o.artContrasts } : {}),
     ...(o.artAdjust === "holm" ? { artAdjust: "holm" as const } : {}),
+    ...(o.unequalVariances === true ? { unequalVariances: true } : {}),
   };
 }
 

@@ -60,6 +60,7 @@ export function TwoWayControls(props: ControlsProps<TwoWayOptions>) {
   const { table, options: o, onChange } = props;
   const set = (patch: Partial<TwoWayOptions>) => onChange({ ...o, ...patch });
   const summary = table.subcolumnFormat !== "replicates";
+  const unequal = !!o.unequalVariances && o.design === "none" && o.model !== "additive" && !summary;
   const missing = o.design !== "none" && !summary
     && hasMissingRM(groupedPayload(table).datasets.map((d) => d.ys), o.design === "rm_both");
   // Untouched factor names show the ones the table brought from its file.
@@ -100,6 +101,18 @@ export function TwoWayControls(props: ControlsProps<TwoWayOptions>) {
               </select>
             </Row>
             {o.model === "additive" && <p className="hint-block">{TWO_WAY_ADDITIVE_NOTE}</p>}
+            {o.model !== "additive" && !summary && (
+              <label className="check-row">
+                <input type="checkbox" checked={!!o.unequalVariances}
+                  onChange={(e) => set({ unequalVariances: e.target.checked || undefined })} />
+                <span>Don&apos;t assume equal variances (HC3 tests; Games-Howell comparisons)</span>
+              </label>
+            )}
+            {o.unequalVariances && o.model !== "additive" && !summary && (
+              <p className="hint-block">Adds F tests with heteroscedasticity-consistent (HC3) standard
+                errors, as R&apos;s car::Anova(…, white.adjust = &quot;hc3&quot;); every cell needs 2 or
+                more values. Comparisons of cells within rows or data sets use Games-Howell.</p>
+            )}
           </>
         )}
         {o.design !== "none" && (
@@ -145,9 +158,13 @@ export function TwoWayControls(props: ControlsProps<TwoWayOptions>) {
           <select value={o.comparisons}
             onChange={(e) => set({ comparisons: e.target.value as TwoWayOptions["comparisons"] })}>
             <option value="none">None</option>
-            <option value="tukey">Tukey</option>
-            <option value="sidak">Šídák</option>
-            <option value="bonferroni">Bonferroni</option>
+            {unequal ? <option value="tukey">Games-Howell</option> : (
+              <>
+                <option value="tukey">Tukey</option>
+                <option value="sidak">Šídák</option>
+                <option value="bonferroni">Bonferroni</option>
+              </>
+            )}
           </select>
         </Row>
         {o.comparisons !== "none" && (
@@ -155,8 +172,10 @@ export function TwoWayControls(props: ControlsProps<TwoWayOptions>) {
             <select value={o.direction}
               onChange={(e) => set({ direction: e.target.value as TwoWayDirection })}>
               {(Object.keys(TWO_WAY_DIRECTION_LABELS) as TwoWayDirection[])
-                .filter((k) => k !== "all_cells" || o.direction === k
+                .filter((k) => (k !== "all_cells" || o.direction === k
                   || (o.design === "none" && o.model !== "additive"))
+                  && (!unequal || k === "columns_within_rows" || k === "rows_within_columns"
+                    || o.direction === k))
                 .map((k) => (
                   <option key={k} value={k}>{TWO_WAY_DIRECTION_LABELS[k]}</option>
                 ))}

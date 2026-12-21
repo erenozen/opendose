@@ -44,7 +44,7 @@ function MethodsCard({ text }: { text: string | null }) {
 
 const ok = (r: R | null): r is R => !!r && !r.error;
 const cmpName: Record<string, string> = {
-  tukey: "Tukey's", sidak: "Šídák's", bonferroni: "Bonferroni's",
+  tukey: "Tukey's", sidak: "Šídák's", bonferroni: "Bonferroni's", games_howell: "the Games-Howell",
   dunnett: "Dunnett's", holm_sidak: "Holm-Šídák", none: "Fisher's LSD",
   bky: "the two-stage step-up method of Benjamini, Krieger and Yekutieli",
   bh: "the Benjamini-Hochberg method", by: "the Benjamini-Yekutieli method",
@@ -106,6 +106,16 @@ export function TwoWayMethods({ result, options: o }: ResultsProps<TwoWayOptions
         ? ", computed from the entered means, SD and n" : ""}, using ${TOOL}. `
       + [line("interaction", "Interaction"), ...keys.map((k) => line(k, k))]
         .filter(Boolean).join("; ") + ".";
+    const uv = result.unequal_variances;
+    if (uv?.sources) {
+      const s = uv.sources as Record<string, R>;
+      const l = (k: string, label: string) => (s[k]
+        ? `${label}: F(${s[k].df_num}, ${s[k].df_den}) = ${formatSig(s[k].F)}, ${pLabel(s[k].p)}` : "");
+      text += ` Without assuming equal variances, Wald F tests with HC3 heteroscedasticity-consistent `
+        + `standard errors (MacKinnon & White 1985) gave: `
+        + [l("interaction", "interaction"), ...Object.keys(s).filter((k) => k !== "interaction").map((k) => l(k, k))]
+          .filter(Boolean).join("; ") + ".";
+    }
   }
   if (result.multiple_comparisons) {
     text += ` Multiple comparisons used ${cmpName[result.multiple_comparisons.method]
