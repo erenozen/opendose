@@ -188,10 +188,10 @@ test("entry hints", () => {
   assert.deepEqual(entryHints(column({ A: [1, 2], B: [3, 4] })), []);
 });
 
-test("explainers: every entry is sourced, ~150 words, findable", () => {
+test("explainers: every entry is sourced, short, findable", () => {
   for (const e of EXPLAINERS) {
     const words = e.body.join(" ").split(/\s+/).length;
-    assert.ok(words >= 90 && words <= 230, `${e.id}: ${words} words`);
+    assert.ok(words >= 50 && words <= 150, `${e.id}: ${words} words`);
     assert.ok(e.sources.length > 0 && e.sources.every((s) => s.url.startsWith("https://")), e.id);
   }
   assert.equal(new Set(EXPLAINERS.map((e) => e.id)).size, EXPLAINERS.length);
