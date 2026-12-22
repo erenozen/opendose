@@ -179,10 +179,11 @@ changes, update the selector in the same commit and say so.
   is real. A check that keeps flaking gets made deterministic (wait for the
   state, not a fixed delay), never loosened.
 - **Pushing and deploying.** Push to `origin main` only after verify passes.
-  Pushing does NOT deploy. Deployment (`wrangler deploy`) is mine; never run
-  it. Before pushing, `git fetch` and merge any new upstream commits
-  (another session may push product work), bring their UI onto the design
-  system, and re-verify.
+  Pushing to main DEPLOYS: when CI passes, it publishes the live site
+  (`.github/workflows/ci.yml`). Never run `wrangler deploy` yourself. Before
+  pushing, `git fetch` and merge any new upstream commits (another session
+  may push product work), bring their UI onto the design system, and
+  re-verify.
 - Write commit messages into a file and use `git commit -F` when they
   contain quotes or parentheses; end them with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

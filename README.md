@@ -79,6 +79,10 @@ cd web && node scripts/design-counts.mjs   # design-token drift: raw colours, z-
 `scripts/verify.sh` runs the engine tests, build, lint, unit tests and
 every e2e suite against main in a clean worktree.
 
+Every push to `main` goes live: when all jobs in `.github/workflows/ci.yml`
+pass, the last one publishes the build to opendose.erenozen.dev. To undo a
+bad release, `git revert` it and push.
+
 The site serves the Python runtime itself: `npm run dev` and `npm run build`
 first run `scripts/sync-pyodide.mjs`, which copies Pyodide from npm and
 downloads NumPy, SciPy and the .xlsx reader (~31 MB, each checked against

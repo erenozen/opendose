@@ -1,6 +1,7 @@
-# Engine tests + web build on every push. The site is hosted on Cloudflare
-# at opendose.erenozen.dev (wrangler.jsonc); this workflow does not deploy.
-# To publish: cd web && npm ci && npm run build && cd .. && npx wrangler deploy
+# Engine tests + web build on every push. When every job passes on main, the
+# deploy job publishes the build to Cloudflare at opendose.erenozen.dev
+# (wrangler.jsonc). To publish by hand: cd web && npm ci && npm run build &&
+# cd .. && npx wrangler deploy
 name: CI
 
 on:
@@ -40,6 +41,11 @@ jobs:
           cd web
           npm ci
           npm run build
+      - name: Lint and unit tests
+        run: |
+          cd web
+          npm run lint
+          npm run test:unit
 
   # Network-silence check: the built site, served with its real security
   # headers (web/public/_headers), is used with canary data in Chromium;
@@ -68,3 +74,53 @@ jobs:
           node scripts/serve-dist.mjs 5300 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:5300/ && break; sleep 1; done
           node scripts/e2e-privacy.mjs http://127.0.0.1:5300/
+      # The deploy job publishes these files, so what goes live is what was checked.
+      - name: Keep the checked build for the deploy job
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: web/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # The Cloudflare token lives in the "production" environment, which only
+  # main can use. This job runs no project code, so nothing from npm ci or
+  # the build ever sees the token.
+  deploy:
+    needs: [test, build, privacy]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Shorter than the checks take, so a newer push cannot be overtaken.
+    timeout-minutes: 4
+    environment:
+      name: production
+      url: https://opendose.erenozen.dev/
+    steps:
+      - uses: actions/checkout@v4
+      # Runs can finish out of order: an older commit must not replace a newer one.
+      - name: Check that this is still the newest commit on main
+        id: newest
+        run: |
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          test -n "$head"
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not deployed: main has moved on to $head, whose own run deploys it."
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.newest.outputs.deploy == 'true'
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        if: steps.newest.outputs.deploy == 'true'
+        with:
+          name: dist
+          path: web/dist
+      - name: Publish to Cloudflare
+        if: steps.newest.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.177.0 deploy --message "$GITHUB_SHA"

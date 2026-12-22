@@ -123,9 +123,9 @@ with a keyboard, and visibly its own thing.
   (`git worktree remove --force …`, `git branch -D`).
 - Write commit messages into a file and commit with `git commit -F` when they
   contain quotes or parentheses.
-- **Pushing:** push to `origin main` only after verify passes (CI runs
-  tests; pushing does not deploy). Never run `wrangler deploy`; deployment
-  is mine.
+- **Pushing:** push to `origin main` only after verify passes (when CI
+  passes, a push to main deploys the live site). Never run `wrangler deploy`
+  yourself.
 
 ## Order of work
 Follow the phases in section 4 of the plan, one gate at a time. Summary and
