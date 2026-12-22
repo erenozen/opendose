@@ -228,6 +228,18 @@ export function exclusionsOf(sheet: ResultsSheet, table: DataTableModel, tableNa
   };
 }
 
+// ------------------------------------------------------------ probes
+
+/** What a probe (ReportProbes.tsx) left for the report. */
+export interface Probe<T> { value: T | null; changed: number; sheetId?: string }
+
+/** What the probe left for this sheet; null until it has run. A probe's
+ *  effect runs before the effect of the component that mounts it, so the
+ *  reader tells sheets apart by id and never clears the ref on a step. */
+export function probed<T>(p: Probe<T>, sheetId: string): T | null {
+  return p.sheetId === sheetId ? p.value : null;
+}
+
 // ------------------------------------------------------------ checks
 
 interface GuidanceLike {

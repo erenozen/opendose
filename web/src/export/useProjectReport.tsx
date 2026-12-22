@@ -20,10 +20,10 @@ import { readSections } from "./clipboard";
 import { waitForPlot } from "./figure";
 import { graphPngBlob } from "./graph";
 import {
-  exclusionsOf, familyPlans, infoOf, mapText, projectInfoSheets, type ReportAnalysis, type ReportCheck,
+  exclusionsOf, familyPlans, infoOf, mapText, probed, projectInfoSheets, type Probe, type ReportAnalysis, type ReportCheck,
   type ReportDoc, type ReportGraph,
 } from "./projectReport";
-import { ChecksProbe, LegendProbe, type LegendFacts, type Probe } from "./ReportProbes";
+import { ChecksProbe, LegendProbe, type LegendFacts } from "./ReportProbes";
 import { DEFAULT_EXPORT } from "./settings";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -75,6 +75,9 @@ export function useProjectReport() {
     if (job) { reject(new Error("a report is already being made")); return; }
     const p = api.store.project;
     const steps = familyPlans(p).flatMap((f) => f.children.map((c) => c.id));
+    // Nothing is drawn yet: forget what an earlier report left.
+    checks.current = { value: null, changed: 0 };
+    legend.current = { value: null, changed: 0 };
     setIndex(0);
     setJob({ steps, parts: new Map(), resolve, reject,
       settings: { ...DEFAULT_EXPORT, ...(p.prefs.export ?? {}), transparent: false, scaleText: false } });
@@ -100,7 +103,8 @@ export function useProjectReport() {
         // the result, then the panel's code and paint, then a quiet Checks row
         const drawn = await until(() => resultOf() != null
           && !!host.querySelector(".bundle-results")?.childElementCount && !host.querySelector("[aria-busy=true]"));
-        if (drawn) await until(() => checks.current.value !== null && Date.now() - checks.current.changed > CHECKS_QUIET);
+        if (drawn) await until(() => probed(checks.current, sheet.id) !== null
+          && Date.now() - checks.current.changed > CHECKS_QUIET);
         await frames();
         if (!live) return;
         const result = resultOf() as { error?: unknown } | null;
@@ -111,20 +115,20 @@ export function useProjectReport() {
             : result.error ? String(result.error) : null,
           sentence: text(".bundle-report .report-sentence p"),
           sections: readSections(host.querySelector<HTMLElement>(".bundle-results")),
-          checks: checks.current.value ?? [],
+          checks: probed(checks.current, sheet.id) ?? [],
           exclusions: exclusionsOf(sheet, data.table, data.name),
           methods: text(".bundle-methods .methods-text:not(.stats-methods) p"),
           statistics: text(".bundle-methods .stats-methods > p"),
         });
       } else if (sheet?.kind === "graph" && host) {
         const gd = await waitForPlot(host, SHEET_TIMEOUT);
-        await until(() => !!legend.current.value?.ready);
+        await until(() => !!probed(legend.current, sheet.id)?.ready);
         if (!live) return;
         const s = job.settings;
         const png = gd ? new Uint8Array(await (await graphPngBlob(gd, { ...s, format: "png" },
           sheet.settings.scheme)).arrayBuffer()) : null;
         if (!live) return;
-        const facts = legend.current.value;
+        const facts = probed(legend.current, sheet.id);
         job.parts.set(sheet.id, {
           kind: "graph", id: sheet.id, name: sheet.name, frozen: !!sheet.frozen, png,
           width: s.width, height: s.height, legend: facts?.legend ?? "", others: facts?.others ?? [],
@@ -137,8 +141,6 @@ export function useProjectReport() {
         setJob(null);
       }
     };
-    checks.current = { value: null, changed: 0 };
-    legend.current = { value: null, changed: 0 };
     if (!job.steps.length) {
       job.resolve(assemble(api.store.project, job.parts));
       setJob(null);

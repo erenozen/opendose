@@ -1,6 +1,7 @@
 // The probes the project report (useProjectReport.tsx) mounts beside a
 // sheet drawn off screen: each computes one part exactly as the sheet's
-// own pane does and leaves it in a ref, with the time it last changed.
+// own pane does and leaves it in a ref, with the sheet it belongs to and
+// the time it last changed.
 import { useEffect, useMemo } from "react";
 import { useAnalysisResult } from "../app/useAnalysisResult";
 import { useProject } from "../app/context";
@@ -17,9 +18,7 @@ import { reportPrefsOf } from "../report/prefs";
 import { softwareLabel } from "../report/useReport";
 import { valuesPhrase } from "../report/valuesAre";
 import { analysisDef, graphDef } from "../sheets/registry";
-import { checksOf, planDeviations, type ReportCheck, type ReportOtherSet } from "./projectReport";
-
-export interface Probe<T> { value: T | null; changed: number }
+import { checksOf, planDeviations, type Probe, type ReportCheck, type ReportOtherSet } from "./projectReport";
 
 /** The Checks row of a results sheet, as ResultsAnswer computes it. */
 export function ChecksProbe({ sheet, probe }: { sheet: ResultsSheet; probe: React.RefObject<Probe<ReportCheck[]>> }) {
@@ -33,7 +32,8 @@ export function ChecksProbe({ sheet, probe }: { sheet: ResultsSheet; probe: Reac
   const label = analysisDef(data.table.type, sheet.analysis)?.label;
   useEffect(() => {
     if (result == null) return;
-    probe.current = { value: checksOf(guidance, planDeviations(project, sheet, data, label)), changed: Date.now() };
+    probe.current = { value: checksOf(guidance, planDeviations(project, sheet, data, label)),
+      changed: Date.now(), sheetId: sheet.id };
   }, [guidance, result, project, sheet, data, label, probe]);
   return null;
 }
@@ -65,7 +65,7 @@ export function LegendProbe({ graph, probe }: { graph: GraphSheet; probe: React.
     });
     const ready = (!boundRes || graph.frozen || result != null) && !sets.status.some((d) => d.reason === "");
     probe.current = { value: { legend, ready, others: sets.status.map((d) => ({
-      table: d.tableName, results: d.resultsName, reason: d.reason })) }, changed: Date.now() };
+      table: d.tableName, results: d.resultsName, reason: d.reason })) }, changed: Date.now(), sheetId: graph.id };
   }, [data, table, graph, result, options, project, equivalence, sets.status, boundRes, probe]);
   return null;
 }

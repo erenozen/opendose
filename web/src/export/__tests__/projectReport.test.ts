@@ -16,7 +16,7 @@ import { normalizeTable, toggleExcluded, type CellRef } from "../../project/tabl
 import type { DataTableModel, GraphSheet, Project, ResultsSheet } from "../../project/types.ts";
 import { localizeText } from "../../lib/numberStyle.ts";
 import {
-  checksOf, designFields, exclusionsOf, familyPlans, infoOf, mapText, projectInfoSheets, reportCounts,
+  checksOf, designFields, exclusionsOf, familyPlans, infoOf, mapText, probed, projectInfoSheets, reportCounts,
   type ReportDoc,
 } from "../projectReport.ts";
 import { reportHtml, sectionHtml } from "../projectReportHtml.ts";
@@ -248,4 +248,12 @@ test("decimal comma: every number of the report as the sheets show it, names and
   assert.equal(a.methods, "Data were analysed by an unpaired t test.");
   assert.equal(d.title, doc().title);
   assert.equal(d.citation.plain, doc().citation.plain);
+});
+
+test("a probe's value is read for its own sheet only, whenever it was left", () => {
+  assert.equal(probed({ value: null, changed: 0 }, "a"), null);
+  // left before the report's own effect ran: still there for its sheet
+  assert.equal(probed({ value: "legend of a", changed: 1, sheetId: "a" }, "a"), "legend of a");
+  // the previous sheet's value is never taken for the next one's
+  assert.equal(probed({ value: "legend of a", changed: 1, sheetId: "a" }, "b"), null);
 });

@@ -80,12 +80,24 @@ function urlOf(input: RequestInfo | URL): string {
   return typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
 }
 
+/** Errors of downloads that failed. Pyodide starts its files together and
+ *  waits for them one by one: the first failure ends the boot, which
+ *  reports it, and the others would surface as unhandled rejections. Only
+ *  these are silenced; any other unhandled rejection still shows. */
+const failedDownloads = new WeakSet<object>();
+globalThis.addEventListener("unhandledrejection", (e) => {
+  if (e.reason instanceof Error && failedDownloads.has(e.reason)) e.preventDefault();
+});
+
 /** fetch() that counts the bytes of the large downloads as they arrive. */
 async function countedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = urlOf(input);
   const name = url.replace(/[?#].*$/, "").split("/").pop() ?? url;
   mark(`fetch ${name}`);
-  const resp = await nativeFetch(input, init);
+  const resp = await nativeFetch(input, init).catch((e: unknown) => {
+    if (e instanceof Error) failedDownloads.add(e);
+    throw e;
+  });
   if (booted || !resp.body || !expectedFor(url)) return resp;
   received.set(url, 0);
   const counter = new TransformStream<Uint8Array, Uint8Array>({
