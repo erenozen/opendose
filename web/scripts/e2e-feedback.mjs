@@ -69,6 +69,9 @@ await ctx.addInitScript(() => {
 });
 const page = await ctx.newPage();
 watch(page, "example");
+// Playwright intercepts file pickers only while something listens, and turns
+// that on without waiting: listen from the start, or a key can come first.
+page.on("filechooser", () => {});
 await page.goto(EXAMPLE, { waitUntil: "domcontentloaded" });
 await page.waitForSelector('.pane-results[data-live="true"] .results-table', { timeout: 300000 });
 await page.waitForTimeout(500);

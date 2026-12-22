@@ -772,7 +772,8 @@ await priv.getByRole("button", { name: "Close" }).last().click();
   const d = page.getByRole("dialog", { name: "Import with a recipe" });
   await d.waitFor({ timeout: 10000 });
   await d.getByLabel("Export file to import").setInputFiles(join(PX, "gen5-kinetic-96x60.txt"));
-  await d.locator(".recipe-option.checked", { hasText: "Recognise the file" }).waitFor();
+  // "Recognise the file" is ticked before any file is read: wait for its answer
+  await d.locator(".recipe-detected").first().waitFor({ timeout: 10000 }).catch(() => {});
   expect("P-113: the Gen5 kinetic export is recognised as a kinetic table",
     await d.locator(".recipe-option", { hasText: "Plate reader, kinetic table" }).locator(".recipe-detected").count() === 1);
   const said = await d.innerText();
