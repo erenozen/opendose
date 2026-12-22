@@ -22,11 +22,12 @@
 // Reduced motion is emulated unless --motion is given. Each scene runs in a
 // fresh browser context per width (state is built at that width), then is
 // shot in light and dark through the emulated colour scheme; the app's own
-// theme preference stays "auto", and every shot checks that the page
-// background really follows the scheme. The 390 px context is a touch
+// theme preference is set to "auto" (a new visitor gets light), and every
+// shot checks that the page background really follows the scheme. Scenes run
+// in Full view, except those marked simple: true. The 390 px context is a touch
 // phone (isMobile, hasTouch: no hover, coarse pointer). A scene that throws leaves
 // OUT/<scene>-FAILED.png and the run goes on. List the scenes with --list.
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -289,9 +290,15 @@ const HOUSE_STYLES = [
 ];
 const scenes = [
   // ---- first run
-  // The landing of a first visit: the example with its shipped results,
-  // the "Example data" banner and the paste line (DECISIONS 4).
-  { name: "first-landing", full: true, setup: async (s) => {
+  // The landing of a first visit, in Simple view: "What did you run?" above
+  // the example with its shipped results.
+  { name: "first-landing", full: true, simple: true, setup: async (s) => {
+    await start(s);
+    await s.page.getByRole("heading", { name: "What did you run?" }).waitFor({ timeout: 30000 });
+  } },
+  // The same in Full view: the "Example data" banner and the paste line
+  // (DECISIONS 4).
+  { name: "first-landing-full", full: true, setup: async (s) => {
     await start(s);
     await s.page.locator(".example-banner").waitFor({ timeout: 30000 });
   } },
@@ -2882,6 +2889,15 @@ async function runScene(sc) {
     const context = await browser.newContext({ viewport: vp, colorScheme: "light", serviceWorkers: "block",
       reducedMotion: MOTION ? "no-preference" : "reduce", acceptDownloads: true,
       ...(vp === PHONE ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : {}) });
+    await context.addInitScript((simple) => {
+      try {
+        if (!localStorage.getItem("opendose-theme-chosen")) {
+          localStorage.setItem("opendose-theme", "auto");
+          localStorage.setItem("opendose-theme-chosen", "1");
+        }
+        if (simple) localStorage.setItem("opendose-view", "simple");
+      } catch { /* no storage on this page */ }
+    }, !!sc.simple);
     const page = await context.newPage();
     page.on("pageerror", (e) => err(sc.name, `${vp.width} pageerror: ${e.message.split("\n")[0]}`));
     page.on("console", (m) => {

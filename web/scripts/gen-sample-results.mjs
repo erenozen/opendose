@@ -4,7 +4,7 @@
 // after engine changes that move the example's numbers:
 //   node scripts/gen-sample-results.mjs [http://localhost:5201/]
 import { writeFileSync } from "node:fs";
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs"; // Simple view folds the results tables
 
 const base = process.argv[2] ?? "http://localhost:5201/";
 const out = new URL("../src/app/sampleResults.json", import.meta.url);
