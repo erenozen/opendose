@@ -10,11 +10,17 @@ export const DEFAULT_PREFS: Prefs = {
   errorBars: "sd",
   ciMethod: "asymptotic",
   scheme: DEFAULT_SCHEME,
-  theme: "auto",
+  // Light unless the user picks Auto or Dark: dark text on light paper
+  // reads better at length.
+  theme: "light",
   digits: 4,
 };
 
 const KEY = "opendose-prefs";
+/** Written with every save since Light became the default. "auto" stored
+ *  without it was the old default, saved along with some other setting,
+ *  so it reads as the default (index.html does the same). */
+const THEME_CHOSEN = "opendose-theme-chosen";
 
 const ERROR_BARS = ["sd", "sem", "ci95", "range", "none"];
 
@@ -51,13 +57,15 @@ export function loadPrefs(): Prefs {
   if (isSchemeId(scheme)) legacy.scheme = scheme;
   let stored: unknown = null;
   try { stored = JSON.parse(safeGet(KEY) ?? "null"); } catch { stored = null; }
-  return sanitizePrefs(stored, { ...DEFAULT_PREFS, ...legacy });
+  const prefs = sanitizePrefs(stored, { ...DEFAULT_PREFS, ...legacy });
+  return prefs.theme === "auto" && !safeGet(THEME_CHOSEN) ? { ...prefs, theme: DEFAULT_PREFS.theme } : prefs;
 }
 
 export function savePrefs(p: Prefs): void {
   try {
     globalThis.localStorage?.setItem(KEY, JSON.stringify(p));
     globalThis.localStorage?.setItem("opendose-theme", p.theme);
+    globalThis.localStorage?.setItem(THEME_CHOSEN, "1");
   } catch { /* storage unavailable: preferences last for this session */ }
 }
 

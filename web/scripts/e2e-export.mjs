@@ -8,7 +8,7 @@
 // a layout's source data workbook, a sheet per panel letter (P-65), and
 // the whole-project report as a web page, a Word document and printed
 // (P-134).
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

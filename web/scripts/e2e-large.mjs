@@ -10,7 +10,7 @@
 // Run it alone, through the memory-capped slot where one exists: 500,000
 // rows peak at about 3.7 GB (browser and this script) in the analysis.
 import { readFileSync } from "node:fs";
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 
 const baseUrl = process.argv[2] ?? "http://localhost:5173/";
 const N = Number(process.argv[3] ?? 500000);

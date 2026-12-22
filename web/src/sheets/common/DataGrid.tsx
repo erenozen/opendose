@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { announce, Button, IconButton, notify } from "../../components/ui";
 import { CloseIcon } from "../../components/ui/feedbackIcons";
 import { MinusIcon, PlusIcon } from "./gridIcons";
@@ -64,6 +64,8 @@ const MergeDialog = lazy(() => import("../../share/MergeDialog"));
 // Convert table to… another type or layout (project/convertType.ts).
 const ConvertTypeDialog = lazy(() => import("./ConvertTypeDialog"));
 const CONVERTIBLE: TableType[] = ["column", "grouped", "xy", "multivariable"];
+import { useSimpleView } from "../../app/simpleView";
+import { columnChars, isAssayTable } from "./compactColumns";
 import "./grid.css";
 
 // Default subcolumn header when the user has not titled it.
@@ -140,9 +142,18 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
   const wrap = useRef<HTMLDivElement>(null);
   const subCount = (d: DataColumn) => d.rows[0]?.length ?? 1;
   const numeric = t.type !== "multivariable";
-  const showSubhead = shape.hasSubcolumns || t.type === "survival"
-    || t.type === "multivariable";
   const api = useProject();
+  // Simple view: the toolbar starts with Import and the way to the rest.
+  const simple = useSimpleView();
+  const [tools, setTools] = useState(false);
+  const allTools = !simple || tools || readOnly;
+  // An assay's long table (standards, blots, Cq records) in simple view:
+  // columns as wide as what they hold, and the variable types (set by the
+  // assay, read by name) wait with the table tools.
+  const compact = simple && t.type === "multivariable" && isAssayTable(api.project, sheet.id);
+  const chars = useMemo(() => (compact ? columnChars(t) : null), [compact, t]);
+  const showSubhead = shape.hasSubcolumns || t.type === "survival"
+    || (t.type === "multivariable" && (!compact || allTools));
   const gridId = useId();
 
   const cols = useMemo(() => flatColumns(t), [t]);
@@ -783,9 +794,17 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
           <Button variant="ghost" onClick={() => setDialog({ kind: "import" })}
             title="Import a CSV, text or workbook file (.xlsx, .xls, .ods), or pasted text">Import…</Button>
         )}
-        <Button variant="ghost" onClick={() => setDialog({ kind: "export" })}
-          title="Download as CSV or tab-separated text, or copy">Export…</Button>
-        {!readOnly && (
+        {simple && !readOnly && (
+          <Button variant="ghost" aria-expanded={tools} onClick={() => setTools(!tools)}
+            title="Export, rows, columns, find, sort and format">
+            {tools ? "Fewer table tools" : "More table tools"}
+          </Button>
+        )}
+        {allTools && (
+          <Button variant="ghost" onClick={() => setDialog({ kind: "export" })}
+            title="Download as CSV or tab-separated text, or copy">Export…</Button>
+        )}
+        {!readOnly && allTools && (
           <>
             <MenuButton label="Rows" items={[
               { label: "Insert row above", onSelect: () => edit((x) => insertRows(x, curRect.r0, 1)) },
@@ -901,10 +920,11 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
           });
         } : undefined} />
 
-      <div data-still className={`data-table${readOnly ? " is-readonly" : ""}${selecting ? " selecting" : ""}${virtual ? " virtual" : ""}`}
+      <div data-still className={`data-table${readOnly ? " is-readonly" : ""}${selecting ? " selecting" : ""}${virtual ? " virtual" : ""}${compact && !allTools ? " compact" : ""}`}
         ref={wrap} onPointerMove={onPointerMove}
         onCopy={(e) => onCopy(e, false)} onCut={(e) => onCopy(e, true)}>
-        <table data-rows={nRows} aria-rowcount={virtual ? nRows + headRows : undefined}
+        <table data-rows={nRows} style={chars && !allTools ? { "--title-chars": chars.title } as CSSProperties : undefined}
+          aria-rowcount={virtual ? nRows + headRows : undefined}
           aria-label={sheet.name}>
           <thead ref={headRef}>
             <tr>
@@ -929,7 +949,8 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
                 </th>
               )}
               {t.datasets.map((d, di) => (
-                <th key={di} colSpan={subCount(d)} className="group-head">
+                <th key={di} colSpan={subCount(d)} className="group-head"
+                  style={chars && !allTools ? { "--chars": chars.columns[di] } as CSSProperties : undefined}>
                   <div className="group-title">
                   <input
                     className="ds-name"
@@ -957,7 +978,7 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
                             <PlusIcon /></IconButton>
                         </>
                       )}
-                      {t.datasets.length > 1 && (
+                      {t.datasets.length > 1 && (!compact || allTools) && (
                         <IconButton size="sm" title={`Delete ${noun}`}
                           aria-label={`Delete ${d.name || `${noun} ${di + 1}`}`}
                           onClick={() => onChange((x) => deleteDataset(x, di))}><CloseIcon /></IconButton>

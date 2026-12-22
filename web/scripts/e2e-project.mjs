@@ -12,7 +12,7 @@
 // API removed, and in Firefox when Playwright's Firefox is installed.
 //
 // Usage: node scripts/e2e-project.mjs http://localhost:5173/
-import { chromium, firefox } from "playwright";
+import { chromium, firefox } from "./full-view.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { existsSync, readdirSync, readFileSync } from "node:fs";

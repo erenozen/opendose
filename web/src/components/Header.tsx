@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { DRAWER_QUERY, useMedia } from "../app/breakpoints";
 import { useCommands } from "../app/commands";
 import {
@@ -6,6 +7,7 @@ import {
 } from "../app/commandRegistry";
 import { openRatesTool } from "../rates/events";
 import { useProject } from "../app/context";
+import { commonFirst, SIMPLE_FILE, useSimpleView } from "../app/simpleView";
 import { useUi } from "../app/ui";
 import { familyChildren, familyRootId, findSheet, setTitle } from "../project/ops";
 import type { ResultsSheet } from "../project/types";
@@ -48,6 +50,7 @@ export default function Header({ onOpenFile, onPickFile, onNewProject, inert }: 
   const registry = useCommandRegistry();
   const batch = usePrismBatch();
   const narrow = useMedia(DRAWER_QUERY);
+  const simple = useSimpleView();
 
   // The bar's height, published as --header-h for the pinned navigator
   // and scroll-padding: measured, since phones wrap the tabs to a
@@ -139,6 +142,19 @@ export default function Header({ onOpenFile, onPickFile, onNewProject, inert }: 
   const plain = tdef?.analyses.filter((a) => !isAssayAnalysis(a.id)) ?? [];
   const assays = tdef?.analyses.filter((a) => isAssayAnalysis(a.id)) ?? [];
 
+  // Simple view: the common analyses by name, then "All analyses" shows
+  // the full list in place, until the menu closes.
+  const [allAnalyses, setAllAnalyses] = useState(false);
+  const brief = simple && !allAnalyses;
+  const { common, more } = tdef && brief ? commonFirst(tdef.type, plain) : { common: plain, more: [] };
+  const analyzeMenu = useRef<HTMLDivElement>(null);
+  const showAllAnalyses = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const next = common.length;
+    flushSync(() => setAllAnalyses(true));
+    analyzeMenu.current?.querySelectorAll<HTMLElement>("[data-analysis]")[next]?.focus();
+  };
+
   // ---- shell requests from the registry (menus, palette, shortcuts)
   const openInput = useRef<HTMLInputElement>(null);
   const viewRef = useRef<HTMLButtonElement>(null);
@@ -168,6 +184,7 @@ export default function Header({ onOpenFile, onPickFile, onNewProject, inert }: 
     </Menu.Item>
   );
   const themes = group("theme");
+  const details = group("detail");
 
   return (
     <header ref={bar} inert={inert}>
@@ -213,7 +230,7 @@ export default function Header({ onOpenFile, onPickFile, onNewProject, inert }: 
               })}
             </nav>
           )}
-          <Menu>
+          <Menu onOpenChange={(open) => { if (open) setAllAnalyses(false); }}>
             <Menu.Trigger variant="secondary" className="analyze-btn"
               disabled={!tdef?.analyses.length || api.readOnly}
               title={tdef?.analyses.length ? `Add an analysis of ${data.name}`
@@ -221,7 +238,7 @@ export default function Header({ onOpenFile, onPickFile, onNewProject, inert }: 
               Analyze
             </Menu.Trigger>
             {tdef && (
-              <Menu.Content className="analyze-menu" aria-label="Add an analysis">
+              <Menu.Content ref={analyzeMenu} className="analyze-menu" aria-label="Add an analysis">
                 {guide && (
                   <Menu.Item className="menu-item-guide" onSelect={() => guide.openWizard()}
                     description={`Which test? A few questions about ${data.name} and its rows; get the `
@@ -229,24 +246,30 @@ export default function Header({ onOpenFile, onPickFile, onNewProject, inert }: 
                     Help me choose…
                   </Menu.Item>
                 )}
-                {guide && (
+                {guide && !brief && (
                   <Menu.Item className="menu-item-guide" onSelect={() => guide.openPlanner()}
                     description="Before the data: the table, the analysis, n and a design checklist, saved as an analysis plan.">
                     Plan an experiment…
                   </Menu.Item>
                 )}
-                {plain.map((a) => (
-                  <Menu.Item key={a.id} description={a.description}
+                {common.map((a) => (
+                  <Menu.Item key={a.id} data-analysis={a.id} description={brief ? undefined : a.description}
                     onSelect={() => cmd.addAnalysis(data.id, a.id)}>
                     {a.label}
                   </Menu.Item>
                 ))}
-                <Menu.Separator />
-                <Menu.Item onSelect={() => openRatesTool()}
-                  description="Counts over different exposures (per hour, per mm², per 10⁶ cells): each rate, the rate ratio and the exact test.">
-                  Compare two event rates…
-                </Menu.Item>
-                {assays.length > 0 && <>
+                {brief && (more.length > 0 || assays.length > 0) && <>
+                  <Menu.Separator />
+                  <Menu.Item onSelect={showAllAnalyses}>All analyses</Menu.Item>
+                </>}
+                {!brief && <>
+                  <Menu.Separator />
+                  <Menu.Item onSelect={() => openRatesTool()}
+                    description="Counts over different exposures (per hour, per mm², per 10⁶ cells): each rate, the rate ratio and the exact test.">
+                    Compare two event rates…
+                  </Menu.Item>
+                </>}
+                {!brief && assays.length > 0 && <>
                   <Menu.Separator />
                   <Menu.Group label="Assays">
                     {assays.map((a) => (
@@ -291,8 +314,12 @@ export default function Header({ onOpenFile, onPickFile, onNewProject, inert }: 
         <Menu>
           <Menu.Trigger variant="ghost" className="hdr-menu">File</Menu.Trigger>
           <Menu.Content aria-label="File" align="end" className="hdr-menu-list">
-            {group("file").map(item)}
-            {(["new", "share", "tools"] as const).map((g) => (
+            {simple ? <>
+              {registry.filter((c) => SIMPLE_FILE.has(c.id)).map(item)}
+              <Menu.Separator />
+              <Menu.Item onSelect={ui.openGoTo} shortcut={modKey("K")}>All commands…</Menu.Item>
+            </> : group("file").map(item)}
+            {!simple && (["new", "share", "tools"] as const).map((g) => (
               <Fragment key={g}>
                 <Menu.Separator />
                 <Menu.Group label={GROUP_LABELS[g]}>{group(g).map(item)}</Menu.Group>
@@ -303,6 +330,13 @@ export default function Header({ onOpenFile, onPickFile, onNewProject, inert }: 
         <Menu>
           <Menu.Trigger ref={viewRef} variant="ghost" className="hdr-menu">View</Menu.Trigger>
           <Menu.Content aria-label="View" align="end" className="hdr-menu-list">
+            <Menu.RadioGroup label="Detail" className="menu-group"
+              value={details.find((c) => c.checked)?.id ?? null}
+              onValueChange={(id) => details.find((c) => c.id === id)?.run()}>
+              <div className="menu-group-label" aria-hidden="true">Detail</div>
+              {details.map((c) => <Menu.RadioItem key={c.id} value={c.id}>{c.label}</Menu.RadioItem>)}
+            </Menu.RadioGroup>
+            <Menu.Separator />
             <Menu.RadioGroup label="Theme" className="menu-group"
               value={themes.find((c) => c.checked)?.id ?? null}
               onValueChange={(id) => themes.find((c) => c.id === id)?.run()}>

@@ -5,7 +5,7 @@
 // classic theme, the colour-vision check, P-value styles, the volcano plot
 // of a multiple-variables table, and censor marks on a new survival graph.
 //   node scripts/e2e-figures.mjs http://localhost:5194/
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { dirname, join } from "node:path";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import ConfirmDialog, { type ConfirmOptions } from "../components/ConfirmDialog";
 import DuplicateFamilyDialog from "../components/DuplicateFamilyDialog";
+import { AssayStartDialog } from "../components/AssayStarts";
 import GoToSheet from "../components/GoToSheet";
 import NewTableDialog, { type NewTableRequest } from "../components/NewTableDialog";
 import { notify } from "../components/ui/Toast.store";
@@ -31,6 +32,7 @@ type Dialog =
   | { kind: "saveTemplate"; rootId: string }
   | { kind: "wand"; dataId: string }
   | { kind: "group"; sheetId: string }
+  | { kind: "assays" }
   | { kind: "goto" };
 
 const RECENT_MAX = 12;
@@ -72,6 +74,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   }), []);
 
   const openNewTable = useCallback(() => setDialog({ kind: "newTable" }), []);
+  const openAssays = useCallback(() => setDialog({ kind: "assays" }), []);
   const openDuplicateFamily = useCallback((id: string) => {
     const root = familyRootId(store.project, id);
     if (root) setDialog({ kind: "duplicateFamily", rootId: root });
@@ -92,10 +95,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const openGoTo = useCallback(() => setDialog({ kind: "goto" }), []);
 
   const api = useMemo<UiApi>(() => ({
-    confirm, openNewTable, openDuplicateFamily, openSaveTemplate, openWand,
+    confirm, openNewTable, openAssays, openDuplicateFamily, openSaveTemplate, openWand,
     openMoveToGroup, openGoTo, notify, navOpen, setNavOpen,
     drawerOpen, setDrawerOpen, toggleNav,
-  }), [confirm, openNewTable, openDuplicateFamily, openSaveTemplate, openWand,
+  }), [confirm, openNewTable, openAssays, openDuplicateFamily, openSaveTemplate, openWand,
     openMoveToGroup, openGoTo, navOpen, setNavOpen, drawerOpen, toggleNav]);
 
   const createTable = (r: NewTableRequest) => {
@@ -209,6 +212,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
           }} />
       );
     }
+  } else if (dialog?.kind === "assays") {
+    content = <AssayStartDialog onClose={() => setDialog(null)} />;
   } else if (dialog?.kind === "goto") {
     content = (
       <GoToSheet project={project} recent={recent}

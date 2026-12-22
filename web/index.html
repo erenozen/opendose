@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfdff" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fdfcf9" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#13161b" />
-    <!-- Pre-paint theme: the stored light or dark choice is set before any
+    <!-- Pre-paint theme: the stored choice (light when none) is set before any
          CSS loads, so a reload never flashes the other theme. public/_headers
          allows this script by its sha256 (checked by lib/__tests__/chrome.test.ts). -->
     <script>
@@ -15,12 +15,13 @@
           var t = null;
           try { t = JSON.parse(localStorage.getItem("opendose-prefs") || "null"); t = t && t.theme; } catch (e) { t = null; }
           if (t !== "light" && t !== "dark" && t !== "auto") t = localStorage.getItem("opendose-theme");
-          if (t !== "light" && t !== "dark") return;
+          if (t === "auto" && localStorage.getItem("opendose-theme-chosen")) return;
+          if (t !== "dark") t = "light";
           var root = document.documentElement;
           root.setAttribute("data-theme", t);
           root.style.colorScheme = t;
           var metas = document.querySelectorAll('meta[name="theme-color"]');
-          for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", t === "dark" ? "#13161b" : "#fcfdff");
+          for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", t === "dark" ? "#13161b" : "#fdfcf9");
         } catch (e) {}
       })();
     </script>
@@ -44,12 +45,12 @@
          on the page colour, so the mount swaps it without a jump. Values
          copied from styles/tokens.css. -->
     <style>
-      body { margin: 0; background: light-dark(oklch(0.935 0.006 255), oklch(0.15 0.008 255)); }
+      body { margin: 0; background: light-dark(oklch(0.957 0.009 85), oklch(0.15 0.008 255)); }
       .boot-shell { font: 400 14px/1.45 "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: light-dark(oklch(0.48 0.012 255), oklch(0.74 0.01 255)); }
-      .boot-bar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 0 0 calc(max(12px, env(safe-area-inset-left)) + 40px); box-sizing: border-box; background: light-dark(oklch(0.995 0.002 255), oklch(0.2 0.01 255)); border-bottom: 1px solid light-dark(oklch(0.86 0.008 255), oklch(0.29 0.01 255)); }
+      .boot-bar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 0 0 calc(max(12px, env(safe-area-inset-left)) + 40px); box-sizing: border-box; background: light-dark(oklch(0.99 0.004 85), oklch(0.2 0.01 255)); border-bottom: 1px solid light-dark(oklch(0.88 0.009 85), oklch(0.29 0.01 255)); }
       .boot-bar svg { display: block; flex: none; }
       .boot-bar rect { fill: light-dark(oklch(0.5 0.18 258), oklch(0.52 0.18 258)); }
-      .boot-bar span { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: light-dark(oklch(0.2 0.012 255), oklch(0.96 0.004 255)); }
+      .boot-bar span { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: light-dark(oklch(0.25 0.012 255), oklch(0.96 0.004 255)); }
       .boot-shell p { margin: 0; padding: 16px 24px; }
       @media (max-width: 1100px) { .boot-bar span { display: none; } }
       @media (max-width: 760px) { .boot-bar { padding-left: calc(max(12px, env(safe-area-inset-left)) + 36px); } }

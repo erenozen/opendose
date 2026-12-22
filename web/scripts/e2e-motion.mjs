@@ -14,7 +14,7 @@
 // --frames saves mid-flight screenshots, slowed to a tenth with CDP
 // Animation.setPlaybackRate.
 import { mkdirSync } from "node:fs";
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 
 const baseUrl = process.argv[2] ?? "http://localhost:5173/";
 const framesAt = process.argv.indexOf("--frames");

@@ -116,9 +116,12 @@ and dark, 1400 and 390 px, worst-content fixture; screenshots were in
   lines; floating layers (menus, popovers, dialogs, toasts) sit on the
   shadow stack. More data per screen, and the app reads as a measuring
   instrument, which is what a tool used for hours on a desktop should be.
-- **Neutrals (OKLCH, hue 255, chroma ≤ 0.012).** Light: page L 0.935,
-  surface L 0.995, float white, inset L 0.955, line L 0.86, ink L 0.20,
-  muted L 0.48. Dark (ruling 11 settled: lifted, not #000): page L 0.15,
+- **Neutrals (OKLCH, chroma ≤ 0.012).** Light, revised 2026-12-22 at a
+  user's request (the dark start was hard to read at length; Light is now
+  the default theme, Auto and Dark stay in View): off-white, hue 85, page
+  L 0.957, surface L 0.99, float white, inset L 0.966, line L 0.88, with
+  charcoal ink on hue 255, ink L 0.25, muted L 0.48. Dark, hue 255
+  (ruling 11 settled: lifted, not #000): page L 0.15,
   surface L 0.20, float L 0.25, inset L 0.245, lines solid at page + 0.14,
   ink and muted from the inverted ramp. WCAG: ink ≥ 14:1, muted ≥ 5.4:1 on
   every surface in both themes (measured).
@@ -245,6 +248,15 @@ own data, and layout shift (CLS) during the engine boot.
   error values become empty cells with a counted note, and the default
   analysis runs. Example chips switch to the contingency and survival
   examples. Returning visitors land in their autosaved project as today.
+  Added 2026-12-22: Simple view is what a new visitor gets
+  (`app/simpleView.ts`; View, Detail switches to Full view). There "What
+  did you run?" (`components/AssayStarts.tsx`) stands above the example in
+  place of the banner and its chips: the assays by their bench names (SRB,
+  BCA, qPCR …), each opening its table and analysis with example numbers,
+  then empty. It leaves once the project holds the visitor's own numbers;
+  File, Start an assay… keeps the list. Settings, the full results table
+  and the text for a paper are folds; the answer, the Checks row, the graph
+  and the notes are never folded.
 - **The start screen's catalogue moves, it is not deleted:** the eight
   table types with their sketches live in New table; "Describe your
   experiment" and "Plan an experiment" in the New menu; .pzfx/.prism import

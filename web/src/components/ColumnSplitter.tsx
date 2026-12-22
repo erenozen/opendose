@@ -5,11 +5,14 @@ const MIN = 24;
 const MAX = 65;
 const DEFAULT = 41.7;
 
-function savedSplit(): number {
+/** An assay's long table (standards with their readings) beside its results. */
+const WIDE = 58;
+
+function savedSplit(fallback: number): number {
   try {
     const v = parseFloat(localStorage.getItem(KEY) ?? "");
-    return Number.isFinite(v) ? Math.min(MAX, Math.max(MIN, v)) : DEFAULT;
-  } catch { return DEFAULT; }
+    return Number.isFinite(v) ? Math.min(MAX, Math.max(MIN, v)) : fallback;
+  } catch { return fallback; }
 }
 
 /** Writes a split (in %) to the grid and to the separator's value. */
@@ -23,7 +26,11 @@ function writeSplit(main: HTMLElement | null, sep: HTMLElement | null, pct: numb
 // with a ±4px hit area. The drag tracks the pointer 1:1 by writing the
 // --split variable from a ref once per frame (no React render per
 // move), and is saved on release; arrow keys nudge it.
-export default function ColumnSplitter({ mainRef }: { mainRef: RefObject<HTMLElement | null> }) {
+export default function ColumnSplitter({ mainRef, wide = false }: {
+  mainRef: RefObject<HTMLElement | null>;
+  /** Start with more room for the table; a width the user set wins. */
+  wide?: boolean;
+}) {
   const self = useRef<HTMLDivElement>(null);
   const now = useRef(DEFAULT);
   const drag = useRef<{ frame: number; x: number } | null>(null);
@@ -37,9 +44,10 @@ export default function ColumnSplitter({ mainRef }: { mainRef: RefObject<HTMLEle
   };
   // The saved width is on the grid before the first paint.
   useLayoutEffect(() => {
-    now.current = savedSplit();
-    writeSplit(mainRef.current, self.current, now.current);
-  }, [mainRef]);
+    now.current = savedSplit(wide ? WIDE : DEFAULT);
+    // the parent element: a parent's ref is not set yet when this first runs
+    writeSplit(self.current?.closest("main") ?? null, self.current, now.current);
+  }, [wide]);
 
   const splitPct = (clientX: number) => {
     const r = mainRef.current!.getBoundingClientRect();

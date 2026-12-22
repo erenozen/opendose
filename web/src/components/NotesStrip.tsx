@@ -20,6 +20,9 @@ export default function NotesStrip({ analysisId, table, options, result }: {
   options: unknown;
   result: unknown;
 }) {
+  // Simple view: a closed fold says nothing, so what it holds is not
+  // "said elsewhere" and stays here.
+  const [folded, setFolded] = useState(false);
   const notes = useMemo(() => {
     if (result == null) return null;
     const n = dataNotes({ analysisId, table, options, result });
@@ -28,13 +31,13 @@ export default function NotesStrip({ analysisId, table, options, result }: {
     // and its sources), and the withheld P in the "No P value" banner.
     const r = result as { withheld?: { text?: unknown } };
     const there = [
-      ...(analysisId === ANALYSIS_SURVIVAL
+      ...(analysisId === ANALYSIS_SURVIVAL && !folded
         ? survivalWarnings(result as Parameters<typeof survivalWarnings>[0]) : []),
       ...(typeof r.withheld?.text === "string" ? [r.withheld.text] : []),
     ].map((w) => w.trim()).filter(Boolean);
     if (!there.length) return n;
     return { ...n, notes: n.notes.filter((x) => x.from !== "engine" || !there.some((w) => x.text.endsWith(w))) };
-  }, [analysisId, table, options, result]);
+  }, [analysisId, table, options, result, folded]);
   // Engine notes another block of the pane prints in full (a comparisons
   // table's note, a panel's warnings) are said once, there.
   const self = useRef<HTMLElement>(null);
@@ -48,7 +51,9 @@ export default function NotesStrip({ analysisId, table, options, result }: {
     const check = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const elsewhere = [...pane.children].filter((c) => c !== self.current)
+        const closed = "details.fold:not([open])";
+        setFolded(!!pane.querySelector(closed));
+        const elsewhere = [...pane.children].filter((c) => c !== self.current && !c.matches(closed))
           .map((c) => c.textContent ?? "").join(" ");
         const next = saidElsewhere(engineTexts, elsewhere);
         setHidden((prev) => (prev.size === next.size && [...next].every((i) => prev.has(i)) ? prev : next));
@@ -56,7 +61,8 @@ export default function NotesStrip({ analysisId, table, options, result }: {
     };
     check();
     const mo = new MutationObserver(check);
-    mo.observe(pane, { childList: true, subtree: true, characterData: true });
+    mo.observe(pane, { childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ["open"] });
     return () => { mo.disconnect(); cancelAnimationFrame(frame); };
   }, [engineTexts]);
   const shown = (notes?.notes ?? []).filter((_, i) => !hidden.has(i));

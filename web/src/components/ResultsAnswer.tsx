@@ -115,13 +115,15 @@ function Item({ item }: { item: KeyItem }) {
   );
 }
 
-export default function ResultsAnswer({ sheet, data, result, options, status, readOnly }: {
+export default function ResultsAnswer({ sheet, data, result, options, status, readOnly, waiting }: {
   sheet: ResultsSheet;
   data: DataSheet;
   result: unknown;
   options: unknown;
   status: AnalysisStatus;
   readOnly: boolean;
+  /** Nothing typed into the table yet: say what to do, not what failed. */
+  waiting?: boolean;
 }) {
   const { engineReady, engineError, results } = useProject();
   const titleId = useId();
@@ -152,7 +154,9 @@ export default function ResultsAnswer({ sheet, data, result, options, status, re
           <p className="answer-provenance">{provenance({ engineReady, failed: !!engineError,
             hasResult, live: status.live })}</p>
         </div>
-        {!hasResult ? (
+        {waiting ? (
+          <p className="answer-next">Type or paste your numbers into the table. The result and the graph appear here as you go.</p>
+        ) : !hasResult ? (
           // The shape of the headline and its reading, so their arrival
           // moves nothing below them. Never while the engine failed to
           // load: the provenance line says so, and no result is coming.

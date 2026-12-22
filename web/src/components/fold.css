@@ -1,0 +1,28 @@
+/* Folds of the Simple view (Fold.tsx): one quiet row in the pane. */
+.fold > summary {
+  position: relative; cursor: pointer; list-style: none; user-select: none;
+  display: flex; align-items: center; gap: var(--space-8); min-height: 32px;
+  font-size: var(--text-body-s); color: var(--ink);
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before {
+  content: ""; flex: none; width: 0; height: 0;
+  border-left: 5px solid var(--muted);
+  border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+  transition: transform var(--dur-enter) var(--ease-out);
+}
+.fold[open] > summary::before { transform: rotate(90deg); }
+.fold-title { flex: none; font-weight: var(--weight-semibold); }
+.fold-detail {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted);
+}
+.fold[open] > summary { margin-bottom: var(--space-8); }
+.export-panel > .fold { flex-basis: 100%; min-width: 0; }
+/* Phone: the import fold follows the table, as it does on a wide screen. */
+@media (max-width: 760px) { .is-simple .pane-import { order: 2; } }
+.pane-methods .fold .report-card { margin-bottom: var(--space-16); }
+/* The one-line engine status of the Simple view. */
+.engine-boot-slim { padding: var(--space-4) var(--space-16); }
+@media (pointer: coarse) { .fold > summary { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .fold > summary::before { transition: none; } }
+@media print { .fold > summary { display: none; } }

@@ -25,7 +25,7 @@
 // Run against the production build with its headers:
 //   npm run build && node scripts/serve-dist.mjs 5300 &
 //   node scripts/e2e-privacy.mjs http://127.0.0.1:5300/
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { createServer, request as httpRequest } from "node:http";
 import { connect } from "node:net";
 import { dirname, join } from "node:path";

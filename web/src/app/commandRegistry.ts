@@ -14,6 +14,7 @@ import { printSheet } from "./usePrint";
 import { useCommands } from "./commands";
 import { canPickFiles } from "./fileSave";
 import { useProject } from "./context";
+import { setViewMode, useSimpleView } from "./simpleView";
 import { useUi } from "./ui";
 import { familyChildren, familyRootId, findSheet } from "../project/ops";
 import type { Sheet } from "../project/types";
@@ -73,7 +74,7 @@ export const modKey = (key: string) => (isMac ? `⌘${key}` : `Ctrl+${key}`);
 // ------------------------------------------------------------ the registry
 
 export type CommandGroup =
-  | "file" | "new" | "share" | "tools" | "theme" | "view" | "context";
+  | "file" | "new" | "share" | "tools" | "theme" | "detail" | "view" | "context";
 
 export interface Command {
   id: string;
@@ -85,7 +86,7 @@ export interface Command {
   /** More words the palette matches (not shown). */
   keywords?: string;
   disabled?: boolean;
-  /** Theme items: the checked one. */
+  /** Theme and detail items: the checked one. */
   checked?: boolean;
   /** Context commands: the sheet they act on, for the palette's hint. */
   about?: string;
@@ -108,6 +109,7 @@ export function useCommandRegistry(): Command[] {
   const cmd = useCommands();
   const ui = useUi();
   const { project, selectedId, select, prefs, setPrefs, readOnly } = api;
+  const simple = useSimpleView();
 
   return useMemo(() => {
     const selected = findSheet(project, selectedId);
@@ -147,6 +149,9 @@ export function useCommandRegistry(): Command[] {
       // ---- new
       { id: "new-table", label: "New data table…", group: "new",
         keywords: "add create sheet xy column grouped", disabled: readOnly, run: cmd.newTable },
+      { id: "assay", label: "Start an assay…", group: "new", disabled: readOnly,
+        keywords: "srb mtt mts cck-8 resazurin alamarblue celltiter-glo bca bradford elisa western qpcr luciferase flow scratch wound mic enzyme km kd binding",
+        run: ui.openAssays },
       { id: "describe", label: "Describe your experiment…", group: "new",
         keywords: "which table type design not sure", disabled: readOnly,
         run: () => requestShell("describe") },
@@ -239,6 +244,10 @@ export function useCommandRegistry(): Command[] {
         keywords: `theme colour color appearance ${t === "auto" ? "system match" : "mode"}`,
         run: () => setPrefs({ ...prefs, theme: t }),
       })),
+      { id: "view-simple", label: "Simple view", group: "detail", checked: simple,
+        keywords: "easy basic beginner fewer controls hide", run: () => setViewMode("simple") },
+      { id: "view-full", label: "Full view", group: "detail", checked: !simple,
+        keywords: "advanced expert every control show all", run: () => setViewMode("full") },
       { id: "help", label: "Help and tour", group: "view", shortcut: modKey("/"),
         keywords: "explainers shortcuts keyboard tour", run: () => requestShell("help") },
       { id: "find", label: "Find a command or sheet…", group: "view", shortcut: modKey("K"),
@@ -250,7 +259,7 @@ export function useCommandRegistry(): Command[] {
     ];
     list.push(...contextCommands(project, selected, { ...cmd, select }, readOnly));
     return list;
-  }, [project, selectedId, select, prefs, setPrefs, readOnly, cmd, ui]);
+  }, [project, selectedId, select, prefs, setPrefs, readOnly, cmd, ui, simple]);
 }
 
 /** Commands for the sheet on screen and its family: the palette ranks

@@ -9,7 +9,7 @@
 // Usage: node scripts/e2e-primitives.mjs http://localhost:5173/
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 

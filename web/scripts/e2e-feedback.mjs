@@ -4,7 +4,7 @@
 // Simulate dialog's busy button and late validation.
 //
 // Usage: node scripts/e2e-feedback.mjs http://localhost:5173/
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { mkdtempSync, writeFileSync } from "node:fs";

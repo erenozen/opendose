@@ -29,6 +29,7 @@ import { SchildResults } from "./SchildCard";
 import { dropPoints, normalizeXYGraph } from "./fitGraph";
 import { fitCaption } from "./fitLegend";
 import { concentrationUnit, displayOf } from "./rangeReport";
+import { openFoldAround } from "../../components/openFold";
 import { CompareFitsLinks } from "../../components/ResultsLinks";
 import "./xy.css";
 import { Button } from "../../components/ui";
@@ -39,6 +40,7 @@ function openModelPicker() {
   requestAnimationFrame(() => {
     const btn = document.querySelector<HTMLButtonElement>(".pane-controls .mp-button");
     if (!btn) return;
+    openFoldAround(btn);
     btn.scrollIntoView({ block: "nearest" });
     if (btn.getAttribute("aria-expanded") !== "true") btn.click();
     else btn.focus();

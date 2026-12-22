@@ -8,7 +8,8 @@
    anywhere else, so OS-dark and toggled-dark cannot drift apart.
 
    Surface direction "Instrument" (docs/design/DECISIONS.md section 2):
-   OKLCH neutrals on hue 255 with chroma <= 0.012, accent = plot series 1,
+   warm paper neutrals in light (hue 85, chroma <= 0.01, charcoal ink),
+   hue 255 in dark, accent = plot series 1,
    neutral ink focus ring. Contrast (WCAG 2): ink >= 14:1 and muted
    >= 5.4:1 on every surface (docs/design/tokens.md). */
 
@@ -18,21 +19,21 @@
 
 :root {
   /* ---- neutrals */
-  --page: light-dark(oklch(0.935 0.006 255), oklch(0.15 0.008 255));
-  --surface: light-dark(oklch(0.995 0.002 255), oklch(0.2 0.01 255));
+  --page: light-dark(oklch(0.957 0.009 85), oklch(0.15 0.008 255));
+  --surface: light-dark(oklch(0.99 0.004 85), oklch(0.2 0.01 255));
   --float: light-dark(oklch(1 0 0), oklch(0.25 0.01 255));
-  --inset: light-dark(oklch(0.955 0.005 255), oklch(0.245 0.01 255));
-  --line: light-dark(oklch(0.2 0.012 255 / 0.1), oklch(1 0 0 / 0.09));     /* soft divider, any surface */
-  --line-solid: light-dark(oklch(0.86 0.008 255), oklch(0.29 0.01 255));    /* seams, data separators */
-  --line-strong: light-dark(oklch(0.82 0.008 255), oklch(0.43 0.01 255));   /* keycap and chip edges */
+  --inset: light-dark(oklch(0.966 0.007 85), oklch(0.245 0.01 255));
+  --line: light-dark(oklch(0.25 0.012 255 / 0.1), oklch(1 0 0 / 0.09));     /* soft divider, any surface */
+  --line-solid: light-dark(oklch(0.88 0.009 85), oklch(0.29 0.01 255));    /* seams, data separators */
+  --line-strong: light-dark(oklch(0.83 0.01 85), oklch(0.43 0.01 255));   /* keycap and chip edges */
   /* text field and select edges: 3:1 on --surface and --float (WCAG 1.4.11) */
-  --line-control: light-dark(oklch(0.6 0.01 255), oklch(0.56 0.01 255));
-  --grid: light-dark(oklch(0.9 0.006 255), oklch(0.29 0.01 255));
-  --axis: light-dark(oklch(0.8 0.008 255), oklch(0.43 0.01 255));
-  --ink: light-dark(oklch(0.2 0.012 255), oklch(0.96 0.004 255));
-  --ink-2: light-dark(oklch(0.36 0.012 255), oklch(0.84 0.008 255));
+  --line-control: light-dark(oklch(0.6 0.01 85), oklch(0.56 0.01 255));
+  --grid: light-dark(oklch(0.91 0.006 85), oklch(0.29 0.01 255));
+  --axis: light-dark(oklch(0.8 0.009 85), oklch(0.43 0.01 255));
+  --ink: light-dark(oklch(0.25 0.012 255), oklch(0.96 0.004 255));
+  --ink-2: light-dark(oklch(0.38 0.012 255), oklch(0.84 0.008 255));
   --muted: light-dark(oklch(0.48 0.012 255), oklch(0.74 0.01 255));
-  --faint: light-dark(oklch(0.6 0.01 255), oklch(0.56 0.01 255));          /* placeholders, decoration */
+  --faint: light-dark(oklch(0.6 0.01 85), oklch(0.56 0.01 255));          /* placeholders, decoration */
 
   /* ---- accent: plot series 1's hue, marks state only */
   --accent: light-dark(oklch(0.5 0.18 258), oklch(0.73 0.14 258));         /* text, links */
@@ -189,20 +190,20 @@
 @supports not (color: light-dark(white, black)) {
   :root, :root[data-theme] { color-scheme: light; }
   :root {
-    --page: oklch(0.935 0.006 255);
-    --surface: oklch(0.995 0.002 255);
+    --page: oklch(0.957 0.009 85);
+    --surface: oklch(0.99 0.004 85);
     --float: oklch(1 0 0);
-    --inset: oklch(0.955 0.005 255);
-    --line: oklch(0.2 0.012 255 / 0.1);
-    --line-solid: oklch(0.86 0.008 255);
-    --line-strong: oklch(0.82 0.008 255);
-    --line-control: oklch(0.6 0.01 255);
-    --grid: oklch(0.9 0.006 255);
-    --axis: oklch(0.8 0.008 255);
-    --ink: oklch(0.2 0.012 255);
-    --ink-2: oklch(0.36 0.012 255);
+    --inset: oklch(0.966 0.007 85);
+    --line: oklch(0.25 0.012 255 / 0.1);
+    --line-solid: oklch(0.88 0.009 85);
+    --line-strong: oklch(0.83 0.01 85);
+    --line-control: oklch(0.6 0.01 85);
+    --grid: oklch(0.91 0.006 85);
+    --axis: oklch(0.8 0.009 85);
+    --ink: oklch(0.25 0.012 255);
+    --ink-2: oklch(0.38 0.012 255);
     --muted: oklch(0.48 0.012 255);
-    --faint: oklch(0.6 0.01 255);
+    --faint: oklch(0.6 0.01 85);
     --accent: oklch(0.5 0.18 258);
     --accent-fill: oklch(0.5 0.18 258);
     --accent-fill-hover: oklch(0.45 0.17 258);

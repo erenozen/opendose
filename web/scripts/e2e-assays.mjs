@@ -25,7 +25,7 @@
 //   the AIC comparison of four covariance structures, the group-means
 //   graph, AUC per mouse and a 60-120 min window summary.
 // Usage: node scripts/e2e-assays.mjs http://localhost:5196/
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 

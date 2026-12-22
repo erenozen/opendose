@@ -53,7 +53,7 @@
 // Also: the "What this means" line under results (t test, survival, Cox)
 // and large data (100,000 pasted rows in a virtualised grid, a WebGL graph
 // and its SVG export, a t test on them, the Limits explainer).
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

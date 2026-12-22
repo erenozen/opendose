@@ -6,6 +6,8 @@ import type { ToastOptions } from "../components/ui/Toast.store";
 export interface UiApi {
   confirm: (o: ConfirmOptions) => Promise<boolean>;
   openNewTable: () => void;
+  /** "Start an assay…": the assays by their bench names. */
+  openAssays: () => void;
   openDuplicateFamily: (sheetId: string) => void;
   /** Save a family (of any of its sheets) as a template. */
   openSaveTemplate: (sheetId: string) => void;

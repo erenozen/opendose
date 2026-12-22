@@ -2,7 +2,7 @@
 // parses the downloaded file back byte by byte. The TIFF container is
 // hand-written (no browser can encode one), so this asserts the header,
 // the IFD tags, and the resolution actually match what was asked for.
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { readFileSync, mkdtempSync } from "node:fs";

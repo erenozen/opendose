@@ -1,0 +1,21 @@
+/* "What did you run?" (AssayStarts.tsx): the assays by name, across the
+   top of the workbench on a first visit and in File, Start an assay…. */
+.assay-starts {
+  grid-column: 1 / -1;
+  padding: var(--space-12) var(--space-16) var(--space-4);
+  background: var(--surface); border-bottom: 1px solid var(--line-solid);
+}
+.assay-starts-head h2 { margin: 0; font-size: var(--text-title); font-weight: var(--weight-semibold); color: var(--ink); }
+.assay-starts-head p { margin: var(--space-4) 0 var(--space-8); font-size: var(--text-body); color: var(--ink-2); }
+.assay-starts-head .btn { margin-left: var(--space-4); }
+.assay-groups { columns: 260px 4; column-gap: var(--space-24); }
+.assay-group { break-inside: avoid; padding-bottom: var(--space-12); }
+.assay-group h3 {
+  margin: 0 0 var(--space-6); font-size: var(--text-label); font-weight: var(--weight-semibold); color: var(--ink-2);
+}
+.assay-buttons { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+.assay-buttons .btn[aria-pressed="true"] {
+  background: var(--accent-fill); color: var(--accent-ink);
+}
+@media (pointer: coarse) { .assay-buttons { gap: var(--space-16) var(--space-8); } }
+@media print { .assay-starts { display: none; } }

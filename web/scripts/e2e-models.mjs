@@ -6,7 +6,7 @@
 // Each number asserted here is pinned in the engine tests from an
 // independent reference (engine/tests/reference/).
 // Usage: node scripts/e2e-models.mjs [http://localhost:5173/]
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

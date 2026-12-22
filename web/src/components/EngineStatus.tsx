@@ -80,7 +80,7 @@ function SameHeight({ shown, items }: { shown: number; items: ReactNode[] }) {
  *  at the same height, so the plot and the results below do not jump
  *  while they are read. Shown only when the workspace opened before the
  *  engine was ready; gone on the next family. */
-export function EngineBootBanner({ engine, ready, live, hasResult, fitted, onRetry }: {
+export function EngineBootBanner({ engine, ready, live, hasResult, fitted, slim, onRetry }: {
   engine: EngineState;
   /** The workspace's own "engine is up" (results are recomputed). */
   ready: boolean;
@@ -90,6 +90,8 @@ export function EngineBootBanner({ engine, ready, live, hasResult, fitted, onRet
   hasResult: boolean;
   /** The table's analysis is a curve fit ("Nothing could be fitted"). */
   fitted?: boolean;
+  /** One line (the simple view); a failure still gets the whole banner. */
+  slim?: boolean;
   onRetry: () => void;
 }) {
   const [booting] = useState(!ready);
@@ -99,6 +101,13 @@ export function EngineBootBanner({ engine, ready, live, hasResult, fitted, onRet
   if (!booting) return null;
   const failed = !ready && engine.phase === "failed";
   const stopped = engineBytes(engine);
+  if (slim && !failed) {
+    return (
+      <div className="pane pane-boot engine-boot-slim">
+        <EngineSlot engine={engine} />
+      </div>
+    );
+  }
   // Dismissable in every phase, so the dismiss button's column is there
   // from the start and the swap to "Results are live" rewraps nothing.
   // The banner is the pane itself, so dismissing it leaves no empty pane.

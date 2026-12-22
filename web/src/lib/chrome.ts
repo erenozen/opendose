@@ -26,12 +26,12 @@ export interface Chrome {
 /** --surface, --ink, --ink-2, --muted, --grid, --axis, --accent-soft and
  *  --danger in the light theme. */
 export const SCREEN_CHROME_LIGHT: Chrome = {
-  surface: "#fcfdff",
-  ink: "#12161b",
-  inkSecondary: "#393e43",
+  surface: "#fdfcf9",
+  ink: "#1e2227",
+  inkSecondary: "#3e4349",
   muted: "#595e64",
-  grid: "#dbdee2",
-  axis: "#babec3",
+  grid: "#e3e1dd",
+  axis: "#c0bdb7",
   accentSoft: "rgba(8,93,199,0.08)",
   danger: "#c2181d",
 };
@@ -75,4 +75,4 @@ export const EXPORT_CHROME_DARK: Chrome = {
 
 /** The header background per scheme (--surface), for the theme-color
  *  meta tags that colour the browser chrome. */
-export const THEME_COLOR = { light: "#fcfdff", dark: "#13161b" } as const;
+export const THEME_COLOR = { light: "#fdfcf9", dark: "#13161b" } as const;

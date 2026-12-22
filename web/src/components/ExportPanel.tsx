@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useProject } from "../app/context";
+import { useSimpleView } from "../app/simpleView";
 import { currentSavedWith } from "../app/reproduceCheck";
 import { useBatchExport } from "../export/BatchExport";
 import { canCopySvg, copyGraphImage } from "../export/clipboard";
@@ -23,6 +24,7 @@ import { DENSE_POINTS, hasWebglTraces } from "../graph/dense";
 import { isDarkMode, type SchemeId } from "../lib/palette";
 import type { ExportFormat, ExportPrefs } from "../project/types";
 import { Button, Field, notify, Num, NumberField, SwapLabel, useLabelSwap } from "./ui";
+import { MaybeFold } from "./Fold";
 import Popover from "./ui/Popover";
 import { belowStickyHeader } from "./ui/Popover.anchor";
 
@@ -59,6 +61,7 @@ export default function ExportPanel({
   const [height, setHeight] = useState(() => String(toUnit(s.height, s.unit)));
   const [dpi, setDpi] = useState(() => String(s.dpi));
   const [busy, setBusy] = useState(false);
+  const simple = useSimpleView();
   const [note, setNote] = useState("");
   const [open, setOpen] = useState(false);
   const [onePdf, setOnePdf] = useState(true);
@@ -383,6 +386,8 @@ export default function ExportPanel({
           </Popover.Content>
         </Popover>
       </div>
+      <MaybeFold on={simple} title="File format and size"
+        detail={`${s.format.toUpperCase()}, ${width} × ${height} ${s.unit}${vector ? "" : `, ${dpi} DPI`}`}>
       <div className="export-fields" role="group" aria-label="Export graph">
         <span className="export-title" aria-hidden="true">Export</span>
         <select value={s.format} aria-label="Export format"
@@ -398,6 +403,7 @@ export default function ExportPanel({
             onValueChange={setDpi} fieldClassName="export-num" />
         )}
       </div>
+      </MaybeFold>
       <div className="export-notes">
         <span className="export-hint">
           {vector ? physicalLabel(eff.width, eff.height)

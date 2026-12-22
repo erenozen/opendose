@@ -45,7 +45,9 @@ regenerate the results shown before the engine loads:
 
 Each e2e suite drives the real app in headless Chromium (Playwright),
 finds controls by role and accessible name, and takes the dev server's
-URL as its first argument (default `http://localhost:5173/`). Run them
+URL as its first argument (default `http://localhost:5173/`). They take
+Playwright from `full-view.mjs`, which starts every page in Full view (new
+visitors get Simple view). Run them
 one at a time: each boots its own engine.
 
 | Script | What it checks |

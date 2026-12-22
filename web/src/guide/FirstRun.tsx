@@ -23,11 +23,15 @@ const PASTE_LINE = "Paste a block from Excel anywhere on this page. Doses in the
 
 /** The top of the data pane on first run: the example's banner, or the
  *  banner of the paste that made this table. */
-export function FirstRunBanner({ data }: { data: DataSheet }) {
+export function FirstRunBanner({ data, pasteOnly }: {
+  data: DataSheet;
+  /** The example is introduced elsewhere (AssayStarts.tsx). */
+  pasteOnly?: boolean;
+}) {
   const { project } = useProject();
   const fr = useFirstRun();
   if (fr.paste?.dataId === data.id) return <PasteBanner note={fr.paste} />;
-  if (fr.exampleIds.has(data.id) && isExampleProject(project, fr.exampleIds)) {
+  if (!pasteOnly && fr.exampleIds.has(data.id) && isExampleProject(project, fr.exampleIds)) {
     return <ExampleBanner data={data} ids={fr.exampleIds} />;
   }
   return null;

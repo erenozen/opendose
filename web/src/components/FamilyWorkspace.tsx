@@ -1,6 +1,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { resolveOptions } from "../app/analysis";
 import { useCommands } from "../app/commands";
+import { awaitingNumbers } from "../app/assayStarts";
+import { useSimpleView } from "../app/simpleView";
+import { isAssayTable } from "../sheets/common/compactColumns";
+import { ANALYSIS_ASSAY_STDCURVE } from "../sheets/assays/stdcurve";
 import { useProject } from "../app/context";
 import { useAnalysisResult } from "../app/useAnalysisResult";
 import { renameForOptions } from "../app/resultsName";
@@ -8,9 +12,10 @@ import {
   findSheet, updateResultsOptions, updateSheet, updateTable,
 } from "../project/ops";
 import { withExclusionsBlanked } from "../project/table";
+import { excludedValues } from "../project/exclusions";
 import { analysisTable } from "../project/leftOut";
 import type {
-  DataSheet, DataTableModel, GraphSheet, Project, ResultsSheet, Sheet,
+  DataSheet, DataTableModel, GraphSheet, Project, ProjectPrefs, ResultsSheet, Sheet,
 } from "../project/types";
 import { analysisDef, graphDef, tableDef } from "../sheets/registry";
 import PlaceholderPanel from "../sheets/common/PlaceholderPanel";
@@ -18,7 +23,7 @@ import OriginNote from "../sheets/manipulate/OriginNote";
 import ResultsExport from "../sheets/common/ResultsExport";
 import { useLocalizedNumbers } from "../sheets/common/localizedNumbers";
 import { withYUnitTitle } from "../project/units";
-import type { AsideProps, TableEdit } from "../sheets/types";
+import type { AnalysisDef, AsideProps, TableEdit } from "../sheets/types";
 import type { SchemeId } from "../lib/palette";
 import { fileStem } from "../export/settings";
 import { isDefaultFormat, readFormat, type GraphFormat } from "../graph";
@@ -31,7 +36,10 @@ import { alsoPlotted, onOpenDataSets, withDataSets } from "../graph/dataSets";
 import { DataSetsDialog, DataSetsList } from "../graph/DataSetsDialog";
 
 import ColumnSplitter from "./ColumnSplitter";
+import { keyFacts } from "./answer/keyFacts";
 import ExportPanel from "./ExportPanel";
+import AssayStarts from "./AssayStarts";
+import { MaybeFold } from "./Fold";
 import GraphSettings from "./GraphSettings";
 import { GenericMethodsText } from "./MethodsText";
 import HSplitter from "./HSplitter";
@@ -46,6 +54,7 @@ import EntryGuide from "../guide/EntryGuide";
 import { DifferNote } from "../guide/ResultsGuide";
 import EffectSizeCard from "../report/EffectSizeCard";
 import GraphLegend from "../report/GraphLegend";
+import { meaningOf } from "../report/meaning";
 import ReportCard from "../report/ReportCard";
 import StatsMethodsCard from "../report/StatsMethodsCard";
 import ExclusionsCard from "../report/ExclusionsCard";
@@ -72,6 +81,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
   const cmd = useCommands();
   const guide = useGuideOptional();
   const mainRef = useRef<HTMLElement>(null);
+  const simple = useSimpleView();
   // The answer, graph legend, results and methods in the project's
   // decimal mark (P-80); the data table keeps what was typed.
   const rightRef = useRef<HTMLDivElement>(null);
@@ -152,24 +162,53 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
   const answerData = useMemo(() => (settledATable === graphData.table ? graphData
     : { ...graphData, table: settledATable }), [graphData, settledATable]);
 
+  // Simple view: the settings fold names the analysis and says when its
+  // options are not the defaults; the full table starts open when the
+  // answer pane has neither key figures nor a reading of it.
+  const settingsDetail = useMemo(() => (aDef && resSheet ? `${aDef.tabLabel?.(options) ?? aDef.short}${
+    changedOptions(aDef, options, data.table, project.prefs) ? ", changed from the defaults" : ""}` : ""),
+  [aDef, resSheet, options, data.table, project.prefs]);
+  const facts = useMemo(() => (simple ? keyFacts(result) : null), [simple, result]);
+  // A standard curve's answer is its samples' concentrations: in the table.
+  const waiting = simple && awaitingNumbers(data.table);
+  const tableIsAnswer = useMemo(() => simple && !waiting && result != null && facts?.kind !== "figures"
+    && (resSheet?.analysis === ANALYSIS_ASSAY_STDCURVE || !meaningOf({ analysisId: resSheet?.analysis ?? "", table: data.table, options, result })),
+  [simple, waiting, result, facts, resSheet?.analysis, data.table, options]);
+  // Nothing excluded: the way to leave values out waits under the table.
+  const excluded = useMemo(() => excludedValues(settledATable).length > 0, [settledATable]);
+
+  const importPane = Aside && !readOnly && (
+    <div className="pane pane-import">
+      {/* the plate importer is a fold of its own */}
+      <MaybeFold on={simple && data.table.type === "survival"} title="Time unit and survival data entry">
+        <Aside sheet={data} table={data.table} readOnly={readOnly}
+          onChange={onTableChange} editFamily={editFamily} />
+      </MaybeFold>
+    </div>
+  );
+  const exclusions = resSheet && (
+    <ExclusionsCard sheet={resSheet} table={data.table} analysed={aTable} options={options}
+      result={result} />
+  );
+  const differs = resSheet && (
+    <DifferNote analysisId={resSheet.analysis} tableType={data.table.type}
+      table={settledATable} options={options} result={result} />
+  );
+  const report = resSheet && (
+    <ReportCard sheet={resSheet} table={settledATable} options={options} result={result} />
+  );
+
   return (
-    <main ref={mainRef} className="workspace">
+    <main ref={mainRef} className={`workspace${simple ? " is-simple" : ""}`}>
+      {simple && <AssayStarts />}
       {/* The engine runs in a worker: the editor works while it loads and
           while it computes; analyses queue until it is ready. */}
       <div className="left">
-        {Aside && !readOnly && (
-          <>
-            <div className="pane pane-import">
-              <Aside sheet={data} table={data.table} readOnly={readOnly}
-                onChange={onTableChange} editFamily={editFamily} />
-            </div>
-            <HSplitter />
-          </>
-        )}
+        {!simple && importPane && <>{importPane}<HSplitter /></>}
         <div className={`pane pane-table${largeTable ? " large-table" : ""}`}>
           {/* First run: "Example data" with the paste line, or what a
               paste was read as (DECISIONS 4). */}
-          <FirstRunBanner data={data} />
+          <FirstRunBanner data={data} pasteOnly={simple} />
           {data.frozen && (
             <FrozenNote what="data table" onUnfreeze={() => cmd.toggleFreeze(data.id)} />
           )}
@@ -177,6 +216,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
           {!readOnly && <EntryGuide data={data} />}
           {editor}
         </div>
+        {simple && importPane && <><HSplitter />{importPane}</>}
         {!entryOnly && (
           <>
             <HSplitter />
@@ -199,6 +239,8 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
                   )}
                   {/* Frozen or shared: the settings stay readable (and
                       Advanced still opens), but nothing can be changed. */}
+                  <MaybeFold on={simple} title="Analysis settings" detail={settingsDetail}
+                    startOpen={!waiting && facts?.kind === "error"}>
                   <fieldset className="controls-wrap" disabled={!!resSheet.frozen || shared}>
                     <PaneBoundary resetKey={resSheet.id}>
                       <Suspense fallback={<Pending />}>
@@ -215,6 +257,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
                       </Suspense>
                     </PaneBoundary>
                   </fieldset>
+                  </MaybeFold>
                 </>
               ) : (
                 <div className="controls">
@@ -233,7 +276,8 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
           </>
         )}
       </div>
-      <ColumnSplitter mainRef={mainRef} />
+      <ColumnSplitter mainRef={mainRef}
+        wide={simple && data.table.type === "multivariable" && isAssayTable(project, data.id)} />
       <div className="right" ref={rightRef}>
         {/* Saved (or bundled example) results show at once; the live
             engine replaces them when it is up. Without any, the panes keep
@@ -242,7 +286,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
             saved results stay visible, relabelled, if the engine fails. */}
         <EngineBootBanner engine={engine} ready={engineReady} live={resStatus.live}
           hasResult={result != null && !(engineError && (result as { error?: unknown }).error)}
-          fitted={data.table.type === "xy"} onRetry={bootEngine} />
+          slim={simple} fitted={data.table.type === "xy"} onRetry={bootEngine} />
         {/* An exercise link (P-126): the task in place of the results
             until the student commits answers in Help me choose. */}
         {withheld && resSheet && Results
@@ -252,7 +296,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
         {resSheet && Results && !withheld && (
           <>
             <ResultsAnswer sheet={resSheet} data={answerData} result={result} options={options}
-              status={resStatus} readOnly={readOnly} />
+              status={resStatus} readOnly={readOnly} waiting={waiting} />
             <HSplitter />
           </>
         )}
@@ -274,6 +318,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
             {/* The full results (the headline and the guidance are in the
                 answer pane above the graph); what was analysed under
                 them; then the exclusions and the sentence. */}
+            <MaybeFold on={simple} title="Full results table" startOpen={tableIsAnswer}>
             <ResultsExport name={resSheet.name}>
               {result == null ? (engineError
                 ? <p className="empty-hint result-card">No results: the analysis engine did not load.</p>
@@ -287,21 +332,24 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
               {/* Effect sizes of every comparison (src/report). */}
               <EffectSizeCard result={result} />
             </ResultsExport>
+            {simple && differs}
+            {simple && !excluded && exclusions}
+            </MaybeFold>
             {/* The readers below pass over the whole table: they follow
                 edits once they pause, as the graph does. */}
             <NotesStrip analysisId={resSheet.analysis} table={settledATable} options={options}
               result={result} />
-            <DifferNote analysisId={resSheet.analysis} tableType={data.table.type}
-              table={settledATable} options={options} result={result} />
-            <ExclusionsCard sheet={resSheet} table={data.table} analysed={aTable} options={options}
-              result={result} />
-            <ReportCard sheet={resSheet} table={settledATable} options={options} result={result} />
+            {!simple && differs}
+            {(!simple || excluded) && exclusions}
+            {!simple && report}
           </div>
         )}
         {resSheet && Methods && !withheld && (
           <>
             <HSplitter />
             <div className="pane pane-methods">
+              <MaybeFold on={simple} title="Text for your paper" detail="Result sentence, legend, methods, citation">
+              {simple && report}
               <PaneBoundary resetKey={result}>
                 <Suspense fallback={null}>
                   <Methods sheet={resSheet} table={aTable} options={options} result={result} />
@@ -309,6 +357,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
               </PaneBoundary>
 
               <StatsMethodsCard sheet={resSheet} result={result} />
+              </MaybeFold>
             </div>
           </>
         )}
@@ -327,6 +376,14 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
       </div>
     </main>
   );
+}
+
+/** Whether an analysis runs with options other than a new sheet's. How
+ *  the first fit was started (autoFit) is not a setting. */
+function changedOptions(def: AnalysisDef, options: unknown, table: DataTableModel, prefs: ProjectPrefs): boolean {
+  const flat = (o: unknown) => JSON.stringify(Object.entries((o ?? {}) as Record<string, unknown>)
+    .filter(([k, v]) => k !== "autoFit" && v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return flat(options) !== flat(resolveOptions(def, def.defaultOptions({ table, prefs }), table, prefs));
 }
 
 /** Cells beyond which a table counts as large (graph settles slower,

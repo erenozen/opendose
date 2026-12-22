@@ -19,7 +19,7 @@
 // NIST reference datasets open as projects that reproduce the certified
 // values (P-127).
 // Run with the dev server up: node scripts/e2e-share.mjs http://localhost:5193/
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";

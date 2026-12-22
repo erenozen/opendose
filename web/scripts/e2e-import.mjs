@@ -25,7 +25,7 @@
 //   with the same constants and notes.
 //
 // Usage: node scripts/e2e-import.mjs http://localhost:5173/
-import { chromium } from "playwright";
+import { chromium } from "./full-view.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { readFileSync } from "node:fs";
