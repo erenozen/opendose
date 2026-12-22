@@ -44,8 +44,8 @@ from scipy import stats
 
 BASES = {"log10": 10.0, "ln": math.e, "log2": 2.0}
 
-SOURCE = ("GraphPad statistics guide, 'Advice: When to transform data to "
-          "logarithms' and 'The lognormal distribution'; Bland & Altman "
+SOURCE = ("Limpert & Stahel 2011, PLoS ONE 6:e21403 (the log-normal "
+          "distribution); Keene 1995, Stat Med 14:811; Bland & Altman "
           "1996, BMJ 312:770 ('Transforming data') and BMJ 312:1153")
 
 
@@ -279,5 +279,5 @@ def scale_check_from_stats(groups, all_positive: bool, *,
             "rule": {"r_threshold": r_threshold, "min_groups_for_r": 3,
                      "sd_ratio_threshold_two_groups": sd_ratio_threshold},
             "source": ("Bland & Altman 1996, BMJ 312:770 ('Transforming "
-                       "data'); GraphPad statistics guide, 'Advice: When to "
-                       "transform data to logarithms'")}
+                       "data'); Keene 1995, Stat Med 14:811 ('The log "
+                       "transformation is special')")}

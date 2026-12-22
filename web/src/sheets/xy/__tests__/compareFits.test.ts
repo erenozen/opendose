@@ -172,7 +172,7 @@ test("nesting sentences say when the F test applies", () => {
   assert.equal(nestingSentence({ status: "nested", simpler: 1,
     reason: "noncompetitive inhibition is mixed-model inhibition with Alpha = 1" }),
   "Nested: noncompetitive inhibition is mixed-model inhibition with Alpha = 1, so the F test "
-    + "applies (GraphPad curve-fitting guide, “Comparing models”).");
+    + "applies (Motulsky & Christopoulos 2004, Fitting Models to Biological Data, ch. 21–23).");
   assert.match(nestingSentence({ status: "not_nested", simpler: null, reason: "x" }),
     /^Not nested: x\. The F test does not apply; compare the models by AICc/);
   assert.match(nestingSentence({ status: "unknown", simpler: null, reason: "y." }),

@@ -9,7 +9,7 @@ import type { DataTableModel } from "../../project/types";
 import { interpolationTable } from "./interpolation";
 import { withUnit } from "../../project/units";
 
-const SOURCES = [SRC.gpInterpolate, SRC.greenwell2014];
+const SOURCES = [SRC.greenwell2014];
 
 export function InterpolationCard({ result, table, xUnit }: {
   result: unknown; table: DataTableModel; xUnit: string;

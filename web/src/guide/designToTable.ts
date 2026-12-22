@@ -93,14 +93,14 @@ export function recommendTable(a: DesignAnswers): TableRecommendation {
         layout: "The same subjects classified twice: rows = the outcome the first time, columns = the "
           + "outcome the second time, each cell a count of subjects (not percentages).",
         analyses: "McNemar's test for the paired proportions.",
-        sources: [SRC.gpContingency, SRC.gpChooseTest],
+        sources: [SRC.hbsFisher, SRC.hbsChooseTest],
       } : {
         type: "contingency", init: { datasets: 2, rows: 2 },
         title: "Contingency table",
         layout: "Rows = groups (or exposures), columns = outcomes; each cell is a count of subjects, "
           + "never a percentage or a mean.",
         analyses: "Fisher's exact or chi-square test, relative risk and odds ratio.",
-        sources: [SRC.gpContingency, SRC.gpChooseTest],
+        sources: [SRC.hbsFisher, SRC.hbsChooseTest],
       };
     case "time-to-event":
       return {
@@ -109,7 +109,7 @@ export function recommendTable(a: DesignAnswers): TableRecommendation {
         layout: "One row per subject: the time, then 1 if the event happened or 0 if the subject was "
           + "censored (left the study or still event-free at the end); one data set per group.",
         analyses: "Kaplan-Meier curves, log-rank test, hazard ratio, Cox regression.",
-        sources: [SRC.gpSurvival, SRC.gpChooseTest],
+        sources: [SRC.clark2003, SRC.hbsChooseTest],
       };
     case "variables":
       return {
@@ -118,7 +118,7 @@ export function recommendTable(a: DesignAnswers): TableRecommendation {
         layout: "One row per subject, one column per variable; mark each variable continuous or "
           + "categorical.",
         analyses: "Correlation matrix, multiple linear or logistic regression, PCA.",
-        sources: [SRC.gpChooseTest],
+        sources: [SRC.hbsChooseTest],
       };
     case "fraction":
       return {
@@ -127,7 +127,7 @@ export function recommendTable(a: DesignAnswers): TableRecommendation {
         layout: "One row per category, its value in the column; OpenDose computes each fraction of the "
           + "total.",
         analyses: "Fraction of total, chi-square goodness of fit against expected fractions.",
-        sources: [SRC.gpChooseTest],
+        sources: [SRC.hbsChooseTest],
       };
     default:
       return measurement(a);
@@ -143,7 +143,7 @@ function measurement(a: DesignAnswers): TableRecommendation {
         + "same subcolumn at every X (one data set per group).",
       analyses: "Curve fit per subject or of the means, area under the curve per subject, or a "
         + "mixed model over time; not a separate test at each X.",
-      sources: [SRC.gpRmAnova, SRC.gpChooseTest],
+      sources: [SRC.osbWithin, SRC.hbsChooseTest],
     } : {
       type: "xy", init: { datasets: 1, subcolumns: 3, rows: 9 },
       title: "XY table",
@@ -153,7 +153,7 @@ function measurement(a: DesignAnswers): TableRecommendation {
           + "enter each sample's mean as one replicate." : ""),
       analyses: "Nonlinear regression (dose-response, binding, kinetics) or linear regression, and "
         + "comparing curves.",
-      sources: a.repeats === "nested" ? [SRC.gpNested, SRC.lord2020] : [SRC.gpChooseTest],
+      sources: a.repeats === "nested" ? [SRC.hbsNested, SRC.lord2020] : [SRC.hbsChooseTest],
     };
   }
   if (a.factors === "two") {
@@ -164,7 +164,7 @@ function measurement(a: DesignAnswers): TableRecommendation {
         layout: "Rows = the repeated factor (e.g. the 4 times), data sets = the groups (e.g. WT and KO), "
           + "one subcolumn per subject: the same subject in the same subcolumn on every row.",
         analyses: "Two-way repeated-measures ANOVA (a mixed-effects model when values are missing).",
-        sources: [SRC.gpRmAnova, SRC.gpMixed],
+        sources: [SRC.osbWithin, SRC.krueger2004],
       };
     }
     return {
@@ -175,7 +175,7 @@ function measurement(a: DesignAnswers): TableRecommendation {
         + (a.repeats === "nested" ? " Technical replicates are not independent: enter one value "
           + "(the mean) per subject." : ""),
       analyses: "Two-way ANOVA with multiple comparisons.",
-      sources: a.repeats === "nested" ? [SRC.gpTwoWay, SRC.gpNested, SRC.lord2020] : [SRC.gpTwoWay],
+      sources: a.repeats === "nested" ? [SRC.hbsTwoWay, SRC.hbsNested, SRC.lord2020] : [SRC.hbsTwoWay],
     };
   }
   if (a.repeats === "repeated") {
@@ -190,7 +190,7 @@ function measurement(a: DesignAnswers): TableRecommendation {
         + "treatment? Then the question is whether the groups differ after treatment, not whether "
         + "the two times differ: use a Multiple variables table with Group, Baseline and Follow-up "
         + "columns and compare the follow-up adjusted for the baseline (ANCOVA).",
-      sources: [SRC.gpPairedT, SRC.gpRmAnova, SRC.vickersAltman2001],
+      sources: [SRC.hbsPairedT, SRC.osbWithin, SRC.vickersAltman2001],
     };
   }
   if (a.repeats === "nested") {
@@ -201,7 +201,7 @@ function measurement(a: DesignAnswers): TableRecommendation {
         + "values (cells, wells, fields) down the rows.",
       analyses: "Nested t test or nested one-way ANOVA, which use the subjects as the experimental "
         + "unit.",
-      sources: [SRC.gpNested, SRC.lord2020],
+      sources: [SRC.hbsNested, SRC.lord2020],
     };
   }
   return {
@@ -210,6 +210,6 @@ function measurement(a: DesignAnswers): TableRecommendation {
     layout: "One column per group, its values down the rows; groups may have different numbers of "
       + "values.",
     analyses: "Unpaired (Welch) t test, Mann-Whitney test, one-way ANOVA or Kruskal-Wallis.",
-    sources: [SRC.gpChooseT, SRC.gpChooseAnova],
+    sources: [SRC.hbsPairedT, SRC.delacre2019],
   };
 }

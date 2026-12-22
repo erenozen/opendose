@@ -325,7 +325,7 @@ function sphericityChip(r: R | null): Chip | null {
       + "correction: P is Geisser-Greenhouse corrected either way. Huynh-Feldt ε with "
       + "Lecoutre's correction, as R car and afex."
     : "";
-  const sources = lines.length ? [SRC.gpSphericity, SRC.mauchly1940, SRC.lecoutre1991] : undefined;
+  const sources = lines.length ? [SRC.kim2015Rm, SRC.mauchly1940, SRC.lecoutre1991] : undefined;
   return eps < 0.75
     ? { id: "sphericity", label: `Sphericity: ε = ${fmt(eps)}`, state: "warn",
       detail: `Geisser-Greenhouse ε = ${fmt(eps)} (1.0 = sphericity holds): the data depart `

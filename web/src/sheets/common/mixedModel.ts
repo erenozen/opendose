@@ -27,12 +27,10 @@ export const MIXED_SRC = {
   lazic2010: SRC.lazic2010,
   lme4: { label: "Bates et al. 2015, Fitting linear mixed-effects models using lme4, J Stat Softw 67(1)",
     url: "https://doi.org/10.18637/jss.v067.i01" },
-  gpNested: SRC.gpNested,
-  gpMixedRm: { label: "GraphPad Statistics Guide: The mixed model approach to analyzing repeated measures data",
-    url: "https://www.graphpad.com/guides/prism/latest/statistics/stat_anova-approach-vs_-mixed-model.htm" },
+  hbsNested: SRC.hbsNested,
+  krueger2004: SRC.krueger2004,
   pinheiroBates: { label: "Pinheiro & Bates 2000, Mixed-Effects Models in S and S-PLUS, Springer, ch. 5",
     url: "https://doi.org/10.1007/b98882" },
-  littell2006: { label: "Littell et al. 2006, SAS for Mixed Models, 2nd ed., SAS Institute, ch. 5", url: "" },
 } satisfies Record<string, Source>;
 
 // ------------------------------------------------------------ options

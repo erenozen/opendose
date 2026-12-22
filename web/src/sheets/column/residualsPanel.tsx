@@ -20,13 +20,12 @@ import { useDarkMode } from "../../graph/useDarkMode";
 import { CHROME_DARK, CHROME_LIGHT, PLOT_FONT, seriesStyle } from "../../lib/palette";
 import { pLabel } from "../../report/pformat";
 import { formatSig } from "../../types";
+import { SRC } from "../../guide/sources";
 import "./residuals.css";
 import { residualCaptions, rowsFromOne } from "./residualsText";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = Record<string, any>;
-
-const NORMALITY_GUIDE ="https://www.graphpad.com/guides/prism/latest/statistics/using_a_normality_test_to_choo.htm";
 
 /** One small Plotly chart (no graph-format layer: a diagnostic, not a figure). */
 function DiagnosticPlot({ traces, layout, label, testId }: {
@@ -193,8 +192,7 @@ export default function ResidualsSection({ data, title, makeGraph }: {
                 {String(advice.text)}{" "}
                 <span className="source-line">
                   Source: {String(advice.source ?? "")}
-                  {!fit && <>{" "}(<a href={NORMALITY_GUIDE} target="_blank" rel="noreferrer">GraphPad
-                    statistics guide: don&apos;t automate the decision to use a nonparametric test</a>)</>}.
+                  {!fit && <>{" "}(<a href={SRC.ghasemi2012.url} target="_blank" rel="noreferrer">{SRC.ghasemi2012.label}</a>)</>}.
                 </span>
               </p>
             )}

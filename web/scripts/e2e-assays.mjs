@@ -809,8 +809,8 @@ await page.keyboard.press("Escape");
   expect("covariance comparison: one best (unstructured, AIC 421.4), compound symmetry AIC 445.5",
     aic.filter((r) => r.includes("Best (lowest AIC)")).length === 1 && /^Unstructured[^]*421\.[45][^]*Best/.test(aic[0])
     && aic.some((r) => /^Compound symmetry[^]*445\.5/.test(r)), aic.join(" | ").replace(/\s+/g, " "));
-  expect("the covariance choice cites Littell 2006 and Pinheiro & Bates 2000",
-    /Littell et al\. 2006[^]*Pinheiro & Bates 2000/.test(await textOf(".pane-results")));
+  expect("the covariance choice cites Pinheiro & Bates 2000",
+    /Pinheiro & Bates 2000/.test(await textOf(".pane-results")));
   const traces = await page.evaluate(() => (document.querySelector(".plot-card .plot")?.data ?? [])
     .filter((t) => t.meta?.odTag?.role === "points").map((t) => ({ mode: t.mode, err: !!t.error_y?.visible, n: t.x.length })));
   expect("group-means graph: 2 line traces with CI error bars at 6 times",

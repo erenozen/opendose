@@ -377,7 +377,7 @@ def parse_equation(text: str) -> ParsedEquation:
             if len(disp) > MAX_NAME:
                 ln, col = _where(lg, off + pos)
                 warnings.append({"message": f"'{disp}' is longer than "
-                                 f"{MAX_NAME} characters (Prism's limit)",
+                                 f"{MAX_NAME} characters, the limit in some programs",
                                  "line": ln, "column": col})
 
     def parameters_only(lg, part, off, refs, allow_x, what):
@@ -511,8 +511,8 @@ def parse_equation(text: str) -> ParsedEquation:
             "implicit equation (Y on both sides); this equation is not "
             "implicit", brackets[0].line, 1)
     if not uses_x and kind != "differential":
-        warnings.append({"message": "the equation does not use X (Prism "
-                         "requires X; write e.g. Y = Mean + 0*X)",
+        warnings.append({"message": "the equation does not use X (some "
+                         "programs require X; write e.g. Y = Mean + 0*X)",
                          "line": None, "column": None})
     return ParsedEquation(str(text), lines, params, upper, intermediates,
                           uses_x, any(ln.datasets is not None for ln in lines),

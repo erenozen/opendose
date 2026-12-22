@@ -3336,7 +3336,7 @@ const axeOn = async (pg, sel) => {
   expect("n = 1 per group: 'one value per group allows description only' with the replication needed",
     whBanner.includes("No P value: one value per group allows description only")
     && whBanner.includes("17 to detect d = 1, 9 to detect d = 1.5, 6 to detect d = 2")
-    && whBanner.includes("The need for independent samples"), whBanner.slice(0, 300));
+    && whBanner.includes("Handbook of Biological Statistics: Independence"), whBanner.slice(0, 300));
   const whSentence = await page.locator(".report-sentence p").innerText().catch(() => "");
   const whLegend = await page.locator(".report-legend p").innerText().catch(() => "");
   expect("results sentence and legend say exploratory (one value per group), no P",
@@ -3354,9 +3354,9 @@ const axeOn = async (pg, sel) => {
     await page.locator(".guide-chips").innerText().catch(() => ""));
   await openChecks();
   await page.locator(".guide-chip", { hasText: "can detect only" }).click();
-  expect("the detectable-effect chip offers the power tool and cites FAQ 1710",
+  expect("the detectable-effect chip offers the power tool and cites Zhang et al. 2019",
     await page.locator(".guide-chip-detail").getByRole("button", { name: /power tool/ }).count() === 1
-    && (await page.locator(".guide-chip-detail").innerText()).includes("FAQ 1710"));
+    && (await page.locator(".guide-chip-detail").innerText()).includes("Zhang et al. 2019"));
 
   // (c) triplicate wells from three experiments: asked before any P
   await newColumnPaste("Control\tTreated\n10\t12\n11\t13\n12\t14\n20\t23\n21\t24\n22\t25\n30\t33\n31\t34\n32\t35\n");
@@ -3577,8 +3577,8 @@ const axeOn = async (pg, sel) => {
   expect("the pilot SD is filled in as the common SD",
     await pw.getByLabel("SD (common)").first().inputValue().catch(() => "") === "0.825"
     || await pw.locator('input[aria-label="SD (common)"]').first().inputValue() === "0.825");
-  expect("no observed (post hoc) power: the note cites GraphPad FAQ 1710",
-    await pw.getByRole("link", { name: /FAQ 1710/ }).count() === 1);
+  expect("no observed (post hoc) power: the note cites Zhang et al. 2019",
+    await pw.getByRole("link", { name: /Zhang et al\. \(2019\)/ }).count() === 1);
   await pw.getByLabel("Difference to detect").fill("1");
   const just = await page.waitForFunction(() => {
     const t = document.querySelector("dialog.power-dialog .power-sentence")?.textContent ?? "";

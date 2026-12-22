@@ -122,7 +122,7 @@ function FlagNote({ flags, parameter }: { flags: MidpointFlag[]; parameter: stri
           {f.name}: the {f.label} lies {f.relation === ">" ? "above" : "below"} the concentrations
           tested ({f.text}, not reached), so its fitted {parameter} is an extrapolation and
           the {linearName(parameter)} ratio is undefined. Report it as {f.text}, or extend the
-          concentration range (GraphPad Curve Fitting Guide, “Incomplete dose-response curves”).
+          concentration range (Sebaugh 2011, Pharm Stat 10:128).
         </p>
       ))}
     </div>

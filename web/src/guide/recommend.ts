@@ -265,7 +265,7 @@ function postHocFor(d: Design, kind: "ordinary" | "welch" | "rank" | "twoway" | 
       const big = (minN ?? 0) >= 50;
       return { family: fam, method: big ? "Games-Howell" : "Dunnett's T3",
         why: "Without assuming equal SDs: Games-Howell for large samples, Dunnett's T3 when "
-          + "groups have fewer than 50 values (GraphPad's advice)." };
+          + "groups have fewer than 50 values (a common rule of thumb)." };
     }
     return { family: fam, method: "Tukey",
       why: "Tukey's test is designed for comparing every mean with every other mean and "
@@ -410,7 +410,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
       alternatives: [{ test: "Two-way ANOVA on a subset",
         when: "when one factor is only a nuisance (e.g. experiment day) or has a single "
           + "level of interest" }],
-      postHoc: postHocFor(d, "ordinary"), sources: src("gpThreeWay", "gpChooseTest"),
+      postHoc: postHocFor(d, "ordinary"), sources: src("osbFactorial", "hbsChooseTest"),
       explainers: ["posthoc", "exact-adjusted"] };
   }
 
@@ -437,7 +437,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
         alternatives: [{ test: "Two-way ANOVA on the unit means", when: "equivalent when every "
           + "unit has the same number of values: average each animal first and enter one value per animal",
         target: { ...target, options: { design: "none", comparisons: cmp, direction: "columns_within_rows" } } }],
-        postHoc: postHocFor(d, "nested"), sources: src("gpNested", "lazic2010", "lord2020"),
+        postHoc: postHocFor(d, "nested"), sources: src("hbsNested", "lazic2010", "lord2020"),
         explainers: ["replicates", "superplots"] };
     }
     if (nested) {
@@ -490,7 +490,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
             + "levels compared (ART-C); the ANOVA's own aligned ranks are only valid for its F tests.",
           inOpenDose: "The results compare the levels of one factor, or every cell, as differences "
             + "of mean aligned ranks." },
-        sources: src("wobbrock2011", "elkin2021", "gpTwoWay"),
+        sources: src("wobbrock2011", "elkin2021", "hbsTwoWay"),
         explainers: ["exact-adjusted"] };
     }
     return { ...base,
@@ -507,7 +507,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           + "values: two-way ANOVA tests each factor and their interaction, i.e. whether "
           + "the effect of one factor depends on the level of the other.",
       target, alternatives: alts, postHoc: postHocFor(d, "twoway"),
-      sources: src("gpTwoWay", "gpTwoWayMc", ...(rm ? ["gpSphericity", "gpMixed"] as const : [])),
+      sources: src("hbsTwoWay", "osbTukey", ...(rm ? ["kim2015Rm", "krueger2004"] as const : [])),
       explainers: rm ? ["sphericity", "posthoc", "exact-adjusted"] : ["posthoc", "exact-adjusted"] };
   }
 
@@ -540,7 +540,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           { test: "Ratio paired t test on the raw values", when: "if you still have the "
             + "un-normalised control and treated values: it keeps the control's variability" },
         ],
-        postHoc: null, sources: src("gpRatioT", "gpNormalizeFaq", "gpOneSample"),
+        postHoc: null, sources: src("keene1995", "curtis2018", "hbsOneSampleT"),
         explainers: ["normalised-control", "sd-sem-ci", "tails"] };
     }
     if (rank.use) {
@@ -552,7 +552,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           options: { analysis: "column_statistics", hypothetical: hv }, layout: LAYOUT.column },
         alternatives: [{ test: `One-sample t test against ${hv}`,
           when: "if the values are roughly Gaussian (the results show both)" }],
-        postHoc: null, sources: src("gpNonparametric", "gpOneSample"),
+        postHoc: null, sources: src("nahm2016", "hbsOneSampleT"),
         explainers: ["tails"] };
     }
     return { ...base, rule: "one_sample_t", test: `One-sample t test against ${hv}`,
@@ -568,7 +568,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
         { test: "One-sample t test on the logs", when: "if the values are ratios or skewed "
           + "positive values" },
       ],
-      postHoc: null, sources: src("gpOneSample", "gpChooseTest"), explainers: ["tails", "sd-sem-ci"] };
+      postHoc: null, sources: src("hbsOneSampleT", "hbsChooseTest"), explainers: ["tails", "sd-sem-ci"] };
   }
 
   if (nested && !d.paired) {
@@ -589,7 +589,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
             + "unit, then test the means (a SuperPlot shows both levels)" },
       ],
       postHoc: two ? null : postHocFor(d, "nested"),
-      sources: src("gpNested", "lord2020"), explainers: ["replicates", "superplots"] };
+      sources: src("hbsNested", "lord2020"), explainers: ["replicates", "superplots"] };
   }
 
   if (d.groups === "two") {
@@ -611,7 +611,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           layout: LAYOUT.column },
         alternatives: [{ test: "Ratio paired t test on the raw values",
           when: "if you have the un-normalised control and treated values" }],
-        postHoc: null, sources: src("gpRatioT", "gpNormalizeFaq"),
+        postHoc: null, sources: src("keene1995", "curtis2018"),
         explainers: ["normalised-control"] };
       }
       if (d.ratioEffect || d.distribution === "lognormal") {
@@ -626,7 +626,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
             + "are consistent across pairs" },
           { test: "Wilcoxon matched-pairs signed-rank test", when: "for ordinal or clearly "
             + "non-Gaussian differences with 6 or more pairs" }],
-          postHoc: null, sources: src("gpRatioPaired", "gpChooseT"), explainers: ["tails"] };
+          postHoc: null, sources: src("blandAltmanTransform1996", "hbsPairedT"), explainers: ["tails"] };
       }
       if (rank.use) {
         return { ...base, rule: "wilcoxon_pairs", test: "Wilcoxon matched-pairs signed-rank test",
@@ -636,7 +636,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
             options: { analysis: "ttest", ttestKind: "wilcoxon" }, layout: LAYOUT.columnPaired },
           alternatives: [{ test: "Paired t test", when: "if the differences are roughly Gaussian" },
             { test: "Ratio paired t test", when: "if the effect is a consistent ratio" }],
-          postHoc: null, sources: src("gpNonparametric", "gpChooseT"), explainers: ["tails"] };
+          postHoc: null, sources: src("nahm2016", "hbsPairedT"), explainers: ["tails"] };
       }
       return { ...base, rule: "paired_t", test: "Paired t test",
         reason: "The two measurements come in pairs (before/after, left/right, the same "
@@ -650,7 +650,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           { test: "Wilcoxon matched-pairs signed-rank test", when: "for ordinal or clearly "
             + "non-Gaussian differences with 6 or more pairs" },
         ],
-        postHoc: null, sources: src("gpChooseT", "gpPairedT"), explainers: ["tails", "sd-sem-ci"] };
+        postHoc: null, sources: src("hbsPairedT"), explainers: ["tails", "sd-sem-ci"] };
     }
     if (normalised) {
       return { ...base, rule: "unpaired_normalised",
@@ -665,7 +665,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           layout: LAYOUT.column },
         alternatives: [{ test: "Welch's t test on the raw values",
           when: "if you have the un-normalised measurements" }],
-        postHoc: null, sources: src("gpRatioT", "gpNormalizeFaq"), explainers: ["normalised-control"] };
+        postHoc: null, sources: src("keene1995", "curtis2018"), explainers: ["normalised-control"] };
     }
     if (d.distribution === "lognormal") {
       notes.push("Lognormal data: transform Y = log(Y) (Analyze › Transform) and run this test "
@@ -684,7 +684,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           { test: "Kolmogorov-Smirnov test", when: "if any difference in distribution shape "
             + "matters, not only location" },
         ],
-        postHoc: null, sources: src("gpNonparametric", "gpNormalityChoice", "gpChooseT"), explainers: ["tails"] };
+        postHoc: null, sources: src("nahm2016", "ghasemi2012", "hbsPairedT"), explainers: ["tails"] };
     }
     if (d.equalSD === "equal") {
       return { ...base, rule: "unpaired_t", test: "Unpaired t test",
@@ -697,7 +697,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           + "equal; it loses almost nothing when they are" },
         { test: "Mann-Whitney test", when: "for ordinal or clearly non-Gaussian data with 4 "
           + "or more per group" }],
-        postHoc: null, sources: src("gpChooseT", "gpWelch"), explainers: ["tails", "sd-sem-ci"] };
+        postHoc: null, sources: src("hbsPairedT", "delacre2017"), explainers: ["tails", "sd-sem-ci"] };
     }
     return { ...base, rule: "welch_t", test: "Unpaired t test with Welch's correction",
       reason: "Two independent groups. Welch's t test does not assume the two populations "
@@ -713,7 +713,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
         { test: "Paired t test", when: "if each value in one group is matched with one in "
           + "the other (same subject, same experiment)" },
       ],
-      postHoc: null, sources: src("gpWelch", "gpWelchQa", "gpChooseT"), explainers: ["tails", "sd-sem-ci"] };
+      postHoc: null, sources: src("delacre2017", "hbsPairedT"), explainers: ["tails", "sd-sem-ci"] };
   }
 
   // three or more groups, one factor
@@ -736,7 +736,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           options: { analysis: "rm_anova", rmKind: "nonparametric" }, layout: LAYOUT.columnPaired },
         alternatives: [{ test: "Repeated-measures one-way ANOVA", when: "if the values are "
           + "roughly Gaussian" }],
-        postHoc: postHocFor(d, "rank"), sources: src("gpNonparametric", "gpRmAnova"),
+        postHoc: postHocFor(d, "rank"), sources: src("nahm2016", "osbWithin"),
         explainers: ["posthoc", "exact-adjusted"] };
     }
     return { ...base, rule: checks?.missing ? "rm_one_way_missing" : "rm_one_way",
@@ -754,7 +754,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
         { test: "Friedman test", when: "for ordinal or clearly non-Gaussian data" },
         { test: "Mixed-effects model", when: "when some subjects miss a measurement" },
       ],
-      postHoc: postHocFor(d, "rm"), sources: src("gpRmAnova", "gpSphericity", "gpMixed"),
+      postHoc: postHocFor(d, "rm"), sources: src("osbWithin", "kim2015Rm", "krueger2004"),
       explainers: ["sphericity", "posthoc"] };
   }
   if (normalised) {
@@ -774,7 +774,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
         layout: LAYOUT.column },
       alternatives: [{ test: "Repeated-measures one-way ANOVA on the raw values",
         when: "if each experiment contributed one control and one value per treatment" }],
-      postHoc: null, sources: src("gpRatioT", "gpNormalizeFaq"), explainers: ["normalised-control"] };
+      postHoc: null, sources: src("keene1995", "curtis2018"), explainers: ["normalised-control"] };
   }
   if (rank.use) {
     const ph = postHocFor(d, "rank");
@@ -790,7 +790,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
           + "log transform)" },
         { test: "Welch's ANOVA", when: "if the data are Gaussian but the SDs differ" },
       ],
-      postHoc: ph, sources: src("gpNonparametric", "gpNormalityChoice", "gpChooseAnova"),
+      postHoc: ph, sources: src("nahm2016", "ghasemi2012", "delacre2019"),
       explainers: ["posthoc", "exact-adjusted"] };
   }
   // Equal SDs are a design decision, not something to test on the data
@@ -818,7 +818,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
         { test: "Ordinary one-way ANOVA", when: "if the SDs are similar" },
         { test: "Kruskal-Wallis test", when: "for ordinal or clearly non-Gaussian data" },
       ],
-      postHoc: ph, sources: src("gpChooseAnova", "gpWelchAnova"),
+      postHoc: ph, sources: src("delacre2019"),
       explainers: ["posthoc", "exact-adjusted"] };
   }
   return { ...base, rule: "one_way_anova", test: "Ordinary one-way ANOVA",
@@ -839,7 +839,7 @@ function draft(d: Design, checks: DataChecks | null): Draft {
       { test: "Repeated-measures ANOVA", when: "if the same subjects were measured in every "
         + "group" },
     ],
-    postHoc: postHocFor(d, "ordinary"), sources: src("gpChooseAnova", "gpMultipleComparisons", "gpMcHowTo"),
+    postHoc: postHocFor(d, "ordinary"), sources: src("hbsOneWay", "delacre2019", "leeLee2018", "kim2015PostHoc"),
     explainers: ["posthoc", "exact-adjusted"] };
 }
 
@@ -912,7 +912,7 @@ function scores(d: Design, base: Base): Draft {
           : { analysis: "anova", anovaKind: "nonparametric", dunnCorrected: true },
         layout: LAYOUT.column } },
     ],
-    postHoc: null, sources: src("mccullagh1980", "christensenOrdinal", "gpNonparametric"), explainers: [] };
+    postHoc: null, sources: src("mccullagh1980", "christensenOrdinal", "nahm2016"), explainers: [] };
 }
 
 function counts(d: Design, base: Base): Draft {
@@ -964,7 +964,7 @@ function counts(d: Design, base: Base): Draft {
           + "its proportion." },
       alternatives: [{ test: "Cochran-Mantel-Haenszel test", when: "for 2×2 tables repeated "
         + "in each experiment, keeping experiments as strata" }],
-      postHoc: null, sources: src("lord2020", "gpContingency"), explainers: ["replicates"] };
+      postHoc: null, sources: src("lord2020", "hbsFisher"), explainers: ["replicates"] };
   }
   if (d.groups === "one") {
     if (d.twoOutcomes) {
@@ -974,7 +974,7 @@ function counts(d: Design, base: Base): Draft {
         target: { tableType: "contingency", analysisId: "proportions", options: {},
           layout: "Contingency table: one row, two columns (successes, failures)." },
         alternatives: [{ test: "Chi-square goodness of fit", when: "for three or more categories" }],
-        postHoc: null, sources: src("gpContingency"), explainers: [] };
+        postHoc: null, sources: src("hbsFisher"), explainers: [] };
     }
     return { ...base, rule: "chisq_gof", test: "Chi-square goodness of fit",
       reason: "Counts in three or more categories compared with expected proportions (for "
@@ -982,7 +982,7 @@ function counts(d: Design, base: Base): Draft {
       target: { tableType: "partsofwhole", analysisId: "chisq_goodness_of_fit", options: {},
         layout: LAYOUT.pow },
       alternatives: [{ test: "Binomial test", when: "for two categories" }],
-      postHoc: null, sources: src("gpContingency"), explainers: [] };
+      postHoc: null, sources: src("hbsFisher"), explainers: [] };
   }
   if (d.paired) {
     return { ...base, rule: "mcnemar", test: "McNemar's test",
@@ -993,7 +993,7 @@ function counts(d: Design, base: Base): Draft {
         layout: "Contingency table 2×2: rows = outcome of the first test, columns = outcome of "
           + "the second; each cell counts pairs." },
       alternatives: [{ test: "Cohen's kappa", when: "to measure agreement rather than test a change" }],
-      postHoc: null, sources: src("gpContingency"), explainers: [] };
+      postHoc: null, sources: src("hbsFisher"), explainers: [] };
   }
   if (d.stratified) {
     return { ...base, rule: "cmh", test: "Cochran-Mantel-Haenszel test",
@@ -1003,7 +1003,7 @@ function counts(d: Design, base: Base): Draft {
       target: { tableType: "contingency", analysisId: "cmh", options: {},
         layout: "Contingency table: two outcome columns, two consecutive rows per stratum." },
       alternatives: [{ test: "Fisher's exact test per stratum", when: "to look at each stratum alone" }],
-      postHoc: null, sources: src("gpContingency"), explainers: [] };
+      postHoc: null, sources: src("hbsFisher"), explainers: [] };
   }
   if (d.groups === "two" && d.twoOutcomes) {
     return { ...base, rule: "fisher", test: "Fisher's exact test",
@@ -1015,7 +1015,7 @@ function counts(d: Design, base: Base): Draft {
         layout: LAYOUT.contingency },
       alternatives: [{ test: "Chi-square test", when: "for large counts it gives nearly the same "
         + "P value" }, { test: "McNemar's test", when: "if the data are paired" }],
-      postHoc: null, sources: src("gpContingency"), explainers: [] };
+      postHoc: null, sources: src("hbsFisher"), explainers: [] };
   }
   if (d.ordered && d.twoOutcomes) {
     return { ...base, rule: "chisq_trend", test: "Chi-square test for trend",
@@ -1025,7 +1025,7 @@ function counts(d: Design, base: Base): Draft {
       target: { tableType: "contingency", analysisId: "contingency", options: { trend: true },
         layout: LAYOUT.contingency },
       alternatives: [{ test: "Chi-square test", when: "if the groups have no natural order" }],
-      postHoc: null, sources: src("gpContingency"), explainers: [] };
+      postHoc: null, sources: src("hbsFisher"), explainers: [] };
   }
   return { ...base, rule: "chisq", test: "Chi-square test",
     reason: "A table larger than 2×2 of independent counts: the chi-square test asks whether "
@@ -1035,7 +1035,7 @@ function counts(d: Design, base: Base): Draft {
       layout: LAYOUT.contingency },
     alternatives: [{ test: "Chi-square test for trend", when: "if the groups are ordered and "
       + "there are two outcomes" }],
-    postHoc: null, sources: src("gpContingency"), explainers: [] };
+    postHoc: null, sources: src("hbsFisher"), explainers: [] };
 }
 
 function survival(d: Design, base: Base): Draft {
@@ -1045,7 +1045,7 @@ function survival(d: Design, base: Base): Draft {
     return { ...base, rule: "km", test: "Kaplan-Meier survival curve",
       reason: "One group followed over time with censoring: the Kaplan-Meier estimate gives "
         + "the survival curve and the median survival with its confidence interval.",
-      target, alternatives: [], postHoc: null, sources: src("gpMedianSurvival", "gpSurvival"),
+      target, alternatives: [], postHoc: null, sources: src("clark2003"),
       explainers: ["survival"] };
   }
   return { ...base, rule: d.groups === "two" ? "logrank" : "logrank_multi",
@@ -1074,9 +1074,8 @@ function survival(d: Design, base: Base): Draft {
       + "for the size of the family (all pairs, or each group vs the control).",
     inOpenDose: "The survival results list the pairwise table under “Pairwise comparisons "
       + "(log-rank)”, where the family and the correction can be changed." },
-    sources: src("gpLogrankGehan", "gpHazardRatio", "gpSurvival",
-      ...(d.groups === "two" ? [] : ["gpSurvivalPairwise"] as const),
-      ...(d.ordered && d.groups !== "two" ? ["gpLogrankTrend"] as const : [])),
+    sources: src("blandAltman2004", "li2015", "spruance2004", "clark2003",
+      ...(d.groups === "two" ? [] : ["logan2005"] as const)),
     explainers: ["survival"] };
 }
 
@@ -1095,7 +1094,7 @@ function curve(d: Design, base: Base): Draft {
       alternatives: [{ test: "Asymmetric 5PL", when: "when the top and bottom approach the "
         + "plateaus differently (common in ELISA)" },
       { test: "Linear regression", when: "only within a range where the response is linear" }],
-      postHoc: null, sources: src("gpInterpolate", "gpR2"), explainers: ["r2", "ambiguous"] };
+      postHoc: null, sources: src("greenwell2014", "spiess2010"), explainers: ["r2", "ambiguous"] };
   }
   if (d.curveGoal === "compare") {
     if (d.replicates !== "independent" || d.paired) {
@@ -1111,7 +1110,7 @@ function curve(d: Design, base: Base): Draft {
             + "LogIC50." },
         alternatives: [{ test: "Global fit with a shared LogIC50", when: "when all the points "
           + "come from one experiment" }],
-        postHoc: null, sources: src("gpCompareCurves", "gpRelAbsIc50"),
+        postHoc: null, sources: src("ritz2015", "sebaugh2011"),
         explainers: ["relative-absolute-ic50", "replicates"] };
     }
     return { ...base, rule: "compare_curves_global",
@@ -1123,7 +1122,7 @@ function curve(d: Design, base: Base): Draft {
       target: { tableType: "xy", analysisId: "nonlin", options: { model }, layout: LAYOUT.xy },
       alternatives: [{ test: "t test on LogIC50 values", when: "when you have three or more "
         + "independent experiments per condition" }],
-      postHoc: null, sources: src("gpCompareCurves", "gpGlobalFit"),
+      postHoc: null, sources: src("ritz2015", "spiess2010"),
       explainers: ["relative-absolute-ic50", "ambiguous"] };
   }
   if (d.curveGoal === "other") {
@@ -1133,7 +1132,7 @@ function curve(d: Design, base: Base): Draft {
         + "defined (no 'ambiguous' flag) and the residuals show no pattern.",
       target: { tableType: "xy", analysisId: "nonlin", options: {}, layout: LAYOUT.xy },
       alternatives: [{ test: "Linear regression", when: "when theory predicts a straight line" }],
-      postHoc: null, sources: src("gpR2", "gpAmbiguous"), explainers: ["r2", "ambiguous"] };
+      postHoc: null, sources: src("spiess2010", "raue2009"), explainers: ["r2", "ambiguous"] };
   }
   return { ...base, rule: d.agonist ? "ec50" : "ic50",
     test: `Nonlinear regression: ${name}`,
@@ -1150,6 +1149,6 @@ function curve(d: Design, base: Base): Draft {
       { test: "Asymmetric 5PL", when: "when the curve is clearly asymmetric and you have many "
         + "points" },
     ],
-    postHoc: null, sources: src("gpRelAbsIc50", "gpAmbiguous", "gpR2"),
+    postHoc: null, sources: src("sebaugh2011", "raue2009", "spiess2010"),
     explainers: ["relative-absolute-ic50", "ambiguous", "r2"] };
 }

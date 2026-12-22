@@ -266,7 +266,7 @@ test("statistical-analysis paragraph", () => {
   const p = statsMethodsParagraph(R("anova_tukey"), DEFAULT_REPORT,
     { unit: "mice", experiments: 2, exclusions: "none", sampleSize: "pilot data" });
   assert.match(p, /ordinary one-way ANOVA \(two-tailed\), followed by Tukey's multiple comparisons test \(Tukey adjustment/);
-  assert.match(p, /down to P < 0\.0001 \(GraphPad style\)/);
+  assert.match(p, /down to P < 0\.0001 \(Standard style\)/);
   assert.match(p, /Effect sizes are reported as η² with 95% confidence intervals/);
   assert.match(p, /n is the number of mice, from 2 independent experiments\./);
   assert.match(p, /Exclusions: none\. Sample size: pilot data\./);

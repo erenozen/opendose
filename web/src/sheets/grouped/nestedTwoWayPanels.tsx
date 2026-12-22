@@ -24,7 +24,7 @@ export function NestedTwoWayControls({ sheet, table, options: o, onChange }:
         <p className="hint-block">
           Cells (or wells, slices, repeated reads) nested in animals in a two-factor design:
           the factors are tested against the variation between animals, without writing a
-          formula (<Cite src={MIXED_SRC.gpNested} />; <Cite src={MIXED_SRC.aarts2014} />).
+          formula (<Cite src={MIXED_SRC.hbsNested} />; <Cite src={MIXED_SRC.aarts2014} />).
         </p>
         <label className="check-row">
           <span>Row factor</span>

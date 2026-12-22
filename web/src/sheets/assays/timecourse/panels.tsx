@@ -159,7 +159,7 @@ export function TcControls({ sheet, table, options, onChange, readOnly }: Contro
               options={(Object.keys(COVARIANCE_LABELS) as Covariance[]).map((k) => [k, COVARIANCE_LABELS[k]] as const)}
               onChange={(covariance) => set({ covariance })}
               hint={<>Compound symmetry (every pair of times equally correlated) is the model of
-                the <Cite src={MIXED_SRC.gpMixedRm} />; AR(1), unstructured and random slopes go
+                the <Cite src={MIXED_SRC.krueger2004} />; AR(1), unstructured and random slopes go
                 beyond it. Compare them by AIC from the results.</>} />
             <Select label="Time enters as" value={m.timeAs}
               options={[["factor", "Categories (a mean at each time)"], ["linear", "A straight line (slopes compared)"]]}
@@ -257,8 +257,7 @@ function ModelComparison({ result, set, options }: { result: R; set: ((p: R) => 
         Fitted: {String(result.covariance?.label ?? "")}. Choose the structure with the smallest
         AIC among those that make sense for the design (times far apart less correlated: AR(1);
         subjects on their own trend: random slopes); a difference under 2 is no real preference,
-        and then the simpler structure is the safer one (<Cite src={MIXED_SRC.littell2006} />;
-        {" "}<Cite src={MIXED_SRC.pinheiroBates} />).
+        and then the simpler structure is the safer one (<Cite src={MIXED_SRC.pinheiroBates} />).
       </p>
       {set && (
         <div className="mixed-actions">
@@ -372,7 +371,7 @@ export function TcMixedResults({ sheet, table, options, result }: ResultsProps<T
           ["AIC / BIC", `${f(result.fit?.aic)} / ${f(result.fit?.bic)}`],
           ["Covariance parameters", String(result.fit?.n_covariance_parameters ?? "")],
         ]} />
-        <Sources list={[MIXED_SRC.gpMixedRm, MIXED_SRC.pinheiroBates, MIXED_SRC.littell2006]} />
+        <Sources list={[MIXED_SRC.krueger2004, MIXED_SRC.pinheiroBates]} />
       </Card>
     </>
   );

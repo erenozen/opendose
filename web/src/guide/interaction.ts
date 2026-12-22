@@ -72,7 +72,7 @@ export function interactionRecommendation(d: Design,
       why: "After the interaction, compare the treatments within each group, correcting for the "
         + "number of groups. Read these simple effects as description, not as the answer to "
         + "whether the effects differ." },
-    sources: [SRC.gpTwoWayResults, SRC.gelmanStern2006, SRC.nieuwenhuis2011],
+    sources: [SRC.hbsTwoWay, SRC.gelmanStern2006, SRC.nieuwenhuis2011],
     explainers: ["interaction"] };
 }
 
@@ -137,7 +137,7 @@ export function separateTestsChip(f: SeparateTests): Chip {
         + "“Yes” to “Are you asking whether the treatment effect differs between groups?”." : ""),
     explainer: "interaction",
     action: f.kind === "rows" ? "interaction" : undefined,
-    sources: [SRC.gelmanStern2006, SRC.nieuwenhuis2011, SRC.gpTwoWayResults],
+    sources: [SRC.gelmanStern2006, SRC.nieuwenhuis2011, SRC.hbsTwoWay],
   };
 }
 

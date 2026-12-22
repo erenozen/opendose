@@ -88,8 +88,8 @@ export default function UnitQuestion({ dataId }: { dataId: string }) {
           <p className="unit-q-hint">
             n must count independent units: wells or cells from one experiment are not
             independent, so they are averaged per experiment before a test.{" "}
-            <a href={SRC.gpIndependent.url} target="_blank" rel="noreferrer" className="guide-source">
-              {SRC.gpIndependent.label}</a>
+            <a href={SRC.hbsIndependence.url} target="_blank" rel="noreferrer" className="guide-source">
+              {SRC.hbsIndependence.label}</a>
           </p>
         </>
       ) : (

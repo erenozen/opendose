@@ -320,7 +320,7 @@ test("factorial ANOVA (P-130): one F per term with partial η², Tukey on a fact
     + "effect of Diet at each level of Genotype rather than averaged over it. With 15 tests in one table, about one term "
     + "in 20 with no real effect reaches P < 0.05 by chance.");
   assert.match(m.test!, /^4-way factorial ANOVA: splits the variation into 4 factors and every interaction among them \(15 terms/);
-  cites(m, SRC.gpThreeWay, SRC.greenland2016);
+  cites(m, SRC.osbFactorial, SRC.greenland2016);
   const none = clone(r);
   none.anova.forEach((t: any) => { if (t.term.includes(" × ")) t.p = 0.5; });
   assert.match(mean(none).sentence, /^The data do not show that any factor's effect depends on another \(smallest interaction .*, P = 0\.5000\); averaged over the others, the main effects are Sex P < 0\.0001, Genotype P < 0\.0001, Diet P < 0\.0001 and Dose P < 0\.0001\.$/);

@@ -109,7 +109,7 @@ THEORETICAL_METHOD = (
     "Technometrics 17:111-117.")
 
 ADVICE_SOURCE = (
-    "GraphPad statistics guide, 'Interpreting results: Normality tests'; "
+    "Ghasemi & Zahediasl 2012, Int J Endocrinol Metab 10:486; "
     "Motulsky H, Intuitive Biostatistics, ch. 24 'Normality tests'; "
     "Gierlinski M, University of Dundee Data Analysis Group statistics "
     "lecture 9 'ANOVA' (dag.compbio.dundee.ac.uk). Thresholds (20 and "
@@ -384,8 +384,8 @@ def column_residuals(groups, names=None, *, paired: bool = False) -> dict:
 # ------------------------------------------------- regression and curve fits
 
 FIT_ADVICE_SOURCE = (
-    "GraphPad curve fitting guide, 'Residual plot' and 'Normality of "
-    "residuals'; Motulsky H & Christopoulos A (2004) Fitting Models to "
+    "NIST/SEMATECH e-Handbook of Statistical Methods, section 4.4.4 "
+    "(residual plots); Motulsky H & Christopoulos A (2004) Fitting Models to "
     "Biological Data using Linear and Nonlinear Regression, ch. 9 'How to "
     "evaluate a fit' (Oxford University Press).")
 

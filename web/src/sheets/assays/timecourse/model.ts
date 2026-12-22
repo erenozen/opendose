@@ -66,9 +66,9 @@ export interface TcMixedOptions extends TumourBase {
 
 export type TcDdf = "kenward_roger" | "satterthwaite" | "between_within";
 export const TC_DDF_LABELS: Record<TcDdf, string> = {
-  kenward_roger: "Kenward-Roger (Prism 11.2 default for mixed models)",
+  kenward_roger: "Kenward-Roger",
   satterthwaite: "Satterthwaite",
-  between_within: "Between-within (SAS's default for repeated measures)",
+  between_within: "Between-within",
 };
 const ddfOfTc = (v: unknown): TcDdf =>
   (v === "kenward_roger" || v === "satterthwaite" ? v : "between_within");
@@ -297,7 +297,7 @@ export function dfNote(r: Record<string, unknown>): string {
     + `between subjects (${r.n_subjects} subjects − ${groups} groups)`
     + (un ? "; with an unstructured covariance every term uses the between-subject df"
       : `, Time and Group × Time on ${df.within_subjects} df within subjects`)
-    + ". Kenward-Roger or Satterthwaite df (R lmerTest, SAS DDFM=KR) can differ when the "
+    + ". Kenward-Roger or Satterthwaite df (as in R's lmerTest) can differ when the "
     + "covariance is not compound symmetry.";
 }
 

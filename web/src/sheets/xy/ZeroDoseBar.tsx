@@ -17,7 +17,7 @@ import { zeroDosePlan, ZERO_DOSE_REASON, type ZeroDosePlan } from "./zeroDose";
 const plateauWord = (p: "Top" | "Bottom") => (p === "Top" ? "upper" : "lower");
 
 function Sources() {
-  const src = [SRC.gpRelAbsIc50];
+  const src = [SRC.sebaugh2011];
   return (
     <p className="guide-chip-sources">
       {src.map((s) => (

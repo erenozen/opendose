@@ -139,7 +139,7 @@ export default function ColumnControls({ options, datasetNames, onChange, summar
               aria-label="Percentile method"
               onChange={(e) => set({ percentileMethod: e.target.value as "linear" | "prism" })}>
               <option value="linear">Interpolate between ranks (n − 1)p + 1</option>
-              <option value="prism">Rank (n + 1)p, the statistics guide&apos;s method</option>
+              <option value="prism">Rank (n + 1)p, the NIST handbook&apos;s method</option>
             </select>
           </label>
           <label className="check-row">
@@ -392,7 +392,7 @@ export default function ColumnControls({ options, datasetNames, onChange, summar
           <p className="hint-block">
             A value on the border between two bins goes into the higher bin; values below the first bin
             are left out and counted. No bin goes past the upper limit: a value exactly on the limit is
-            also left out when the limit is a bin edge (as in Prism). The guide recommends the cumulative fit, which needs no bin width.
+            also left out when the limit is a bin edge. Fitting the cumulative distribution needs no bin width.
           </p>
         </section>
       )}

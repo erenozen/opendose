@@ -49,7 +49,7 @@ export function blockedRecommendation(matched: Recommendation): Recommendation {
     ],
     notes: [...matched.notes, "Enter one row per experiment (day) and one column per "
       + "condition; the results show how much day-to-day variation the matching removed."],
-    sources: [...matched.sources, SRC.gpRmChecklist, SRC.festing2014],
+    sources: [...matched.sources, SRC.festing2014],
   };
 }
 
@@ -98,7 +98,7 @@ export function pairedBlockBanner(result: unknown): Banner | null {
       + "days differed: the higher it is, the more the pairing gained over an unpaired test."
       + (pc.r <= 0 ? " Here it is not positive: the days did not differ much, so say why the "
         + "design is paired rather than relying on this number." : ""),
-    fixes: [], sources: [SRC.gpPairedT, SRC.festing2014],
+    fixes: [], sources: [SRC.hbsPairedT, SRC.festing2014],
   };
 }
 
@@ -119,6 +119,6 @@ export function blockBanner(b: BlockRemoved, byExperiment: boolean): Banner {
         + "say why the design is matched rather than relying on this number."
         : "The more of the variation the blocks account for, the more power matching gains."),
     fixes: [],
-    sources: [SRC.gpRmChecklist, SRC.festing2014],
+    sources: [SRC.festing2014],
   };
 }

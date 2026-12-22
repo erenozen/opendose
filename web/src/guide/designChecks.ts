@@ -59,20 +59,20 @@ export function designChecks(d: Design, a: PlanAnswers): DesignCheck[] {
         + "independent units, so no test or confidence interval is possible (OpenDose "
         + "withholds the P value). Measure each animal separately, or make several pools per "
         + "group from different animals: each pool is then one unit.",
-      sources: [SRC.lazic2010, SRC.gpIndependent] });
+      sources: [SRC.lazic2010, SRC.hbsIndependence] });
   } else if (units === 1) {
     out.push({ id: "n1", state: "bad", title: "One independent unit per group gives n = 1",
       detail: "With a single animal, culture or experiment per group there is no variation "
         + "between independent units to compare the groups against: any P value would come from "
         + "repeated measurements of the same unit. Plan at least three independent units per "
         + "group, and use the power tool for how many you need.",
-      sources: [SRC.gpIndependent, SRC.lazic2010], action: "power" });
+      sources: [SRC.hbsIndependence, SRC.lazic2010], action: "power" });
   } else if (units !== null && units >= 2 && units <= 3) {
     out.push({ id: "tiny", state: "warn", title: `n = ${units} per group detects only very large effects`,
       detail: `With ${units} independent units per group a test can only reach P < 0.05 for very `
         + "large effects, and a rank test cannot reach it at all with 3 per group. Use the power "
         + "tool to find the n for the smallest difference that matters.",
-      sources: [SRC.gpNonparametric], action: "power" });
+      sources: [SRC.nahm2016], action: "power" });
   }
   if (a.shared) {
     out.push({ id: "shared", state: "warn", title: "The cage, tank or dish is the experimental unit",
@@ -121,7 +121,7 @@ export function designChecks(d: Design, a: PlanAnswers): DesignCheck[] {
       detail: "A one-tailed P is only legitimate when the direction is written down before the "
         + "data are collected. Save the analysis plan to record it; two-tailed P values remain "
         + "the default.",
-      sources: [SRC.gpTails, SRC.gpDontPHack] });
+      sources: [SRC.hbsTails, SRC.simmons2011] });
   }
   if (!out.some((c) => c.state === "bad" || c.state === "warn")) {
     out.unshift({ id: "ok", state: "ok", title: "No design problem found in these answers",

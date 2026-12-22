@@ -51,7 +51,7 @@ test("standard curve: accepted by its back-calculated standards (ICH M10), and t
     + "within the limits (7 of 8 levels), so concentrations from 15.63 to 1000 pg/mL (LLOQ to ULOQ) can be reported. "
     + "2 of 12 unknowns fall outside that range and are not quantified.");
   assert.match(m.misreading!, /^a high R² as an accurate curve/);
-  cites(m, SRC.ichM10, SRC.gpInterpolate);
+  cites(m, SRC.ichM10, SRC.greenwell2014);
   // a rejected curve says so and why, and asks not to report
   const r = clone(c.result);
   Object.assign(r.plates[0].res.acceptance, { accepted: false, n_pass: 9, reasons: ["fewer than 75% of the standards pass"] });
@@ -85,7 +85,7 @@ test("densitometry: the ratio paired t test's ratio with its CI, blots as the un
   assert.equal(m.sentence, "The normalised target signal in Drug was 2.427 times that in Control (95% CI 1.99 to 2.96; "
     + "4 blots); a ratio this far from 1 would be unusual (P = 0.0008) if the treatment did not change it.");
   assert.match(m.test!, /^Ratio paired t test, blot as the pairing unit/);
-  cites(m, SRC.degasperi2014, SRC.gpRatioPaired, SRC.greenland2016);
+  cites(m, SRC.degasperi2014, SRC.blandAltmanTransform1996, SRC.greenland2016);
   // P above 0.05: never "no change"; the CI includes 1
   const r = clone(c.result);
   Object.assign(r.statistics, { geometric_mean_ratio: 1.2, ci_ratio: [0.8, 1.8], p_two_tailed: 0.31 });
@@ -102,7 +102,7 @@ test("luciferase: the first comparison with the control, experiments as the unit
     + "3 experiments; first comparison with the control shown, P adjusted for the comparisons); a ratio this far from 1 "
     + "would be unusual (P < 0.0001) if the treatment did not change it.");
   assert.match(m.misreading!, /assumes the treatment leaves Renilla unchanged/);
-  cites(m, SRC.gpRatioPaired, SRC.lazic2010);
+  cites(m, SRC.blandAltmanTransform1996, SRC.lazic2010);
 });
 
 test("growth: the doubling time with its CI, early in growth", () => {
@@ -166,7 +166,7 @@ test("area under the curve: each area with its CI and the comparison", () => {
   assert.equal(m.sentence, "The area under the curve is Chow 20480 (95% CI 18710 to 22260) and High-fat diet 33110 "
     + "(95% CI 29580 to 36650), each the mean of one area per experiment; the areas differ (Chow − High-fat diet = −12630, "
     + "unpaired t test, P < 0.0001).");
-  cites(m, SRC.gpAuc, SRC.bailer1988);
+  cites(m, SRC.matthews1990, SRC.bailer1988);
   const r = clone(c.result);
   r.comparison.p = 0.2;
   assert.match(mean(c, r).sentence, /; the data do not show that the areas differ \(Chow − High-fat diet = −12630, unpaired t test, P = 0\.2000\)\.$/);

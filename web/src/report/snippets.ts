@@ -179,7 +179,7 @@ function oneWaySnippet(r: R, d: Data): Snippet {
     return {
       r: `${lf.r}\nkruskal.test(value ~ group, data = d)\nFSA::dunnTest(value ~ group, data = d, method = "${corrected ? "bonferroni" : "none"}")\nrstatix::kruskal_effsize(d, value ~ group)`,
       python: `${PY_HEAD}\n${vs.py.join("\n")}\nprint(stats.kruskal(${vs.ids.join(", ")}))\n${lf.py}\nimport scikit_posthocs as sp\nprint(sp.posthoc_dunn(df, val_col="value", group_col="group", p_adjust=${corrected ? "\"bonferroni\"" : "None"}))`,
-      caveats: ["Dunn's test here corrects with the Bonferroni-type method of the GraphPad guide; FSA reports the same with method = \"bonferroni\"."],
+      caveats: ["Dunn's test here corrects with a Bonferroni-type method; FSA reports the same with method = \"bonferroni\"."],
     };
   }
   const mc = r.multiple_comparisons;
@@ -380,7 +380,7 @@ export function snippetsFor(result: unknown, options: unknown, table: DataTableM
         return {
           r: `${vs.r.join("\n")}\n${vs.ids.map((id) => `summary(${id}); sd(${id}); shapiro.test(${id})${mu !== undefined ? `; t.test(${id}, mu = ${mu})` : ""}`).join("\n")}`,
           python: `${PY_HEAD}\n${vs.py.join("\n")}\n${vs.ids.map((id) => `print(stats.describe(${id}), stats.shapiro(${id})${mu !== undefined ? `, stats.ttest_1samp(${id}, ${mu})` : ""})`).join("\n")}`,
-          caveats: ["Percentiles: R's quantile type 7 (and NumPy's default) match the \"linear\" method here; GraphPad-style percentiles are type 6."],
+          caveats: ["Percentiles: R's quantile type 7 (and NumPy's default) match the \"linear\" method here; the rank (n + 1)p method is type 6."],
         };
       }
       case "dose_response": {

@@ -33,8 +33,8 @@ export default function WithheldResults({ result }: { result: unknown }) {
           <tr className="withheld-p">
             <th>P value</th>
             <td>withheld: {withheldPhrase(w)} gives no estimate of the variability within
-              groups, so no test was run (<a href={SRC.gpIndependent.url} target="_blank"
-                rel="noreferrer">{SRC.gpIndependent.label}</a>).</td>
+              groups, so no test was run (<a href={SRC.hbsIndependence.url} target="_blank"
+                rel="noreferrer">{SRC.hbsIndependence.label}</a>).</td>
           </tr>
         </tbody>
       </table>

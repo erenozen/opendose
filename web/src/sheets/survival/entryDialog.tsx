@@ -141,7 +141,7 @@ export default function SurvivalEntryDialog({ table, onApply, onClose, initialMo
           One row per subject, column titles in the first row: a group, the start date (or one
           start date for everyone), the date of the event or of the last follow-up, and whether
           the event happened (1/0, yes/no, dead/alive, death/censored, true/false; 1 = event,
-          0 = censored, as in the GraphPad statistics guide&apos;s survival tables).
+          0 = censored).
         </p>
       )}
       <label className="field">

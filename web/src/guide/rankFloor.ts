@@ -83,7 +83,7 @@ export function rankFloorBanner(result: unknown, tails?: unknown): Banner | null
       "For the next experiment, plan enough values per group for the test you intend to use.",
     ],
     explainer: "rank-floor",
-    sources: [SRC.gpNonparametric, SRC.gpRatioT],
+    sources: [SRC.nahm2016, SRC.keene1995],
     action: "open-power",
   };
 }

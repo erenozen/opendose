@@ -95,7 +95,7 @@ export function MedianNotes({ result, table }: { result: R | null; table: DataTa
             .join("; ")}), so more than half the subjects never had the event while they were
           followed and the median survival time is not known, only that it is later. Survival at
           a fixed time and the restricted mean survival time below describe these groups instead.{" "}
-          <Cite href={SRC.gpMedianSurvival.url}>{SRC.gpMedianSurvival.label}</Cite>
+          <Cite href={SRC.clark2003.url}>{SRC.clark2003.label}</Cite>
         </Note>
       )}
       {warnings.map((w) => <Note key={w} warn><span role="note">{w}</span></Note>)}
@@ -184,9 +184,9 @@ function PairwiseBlock({ result, options, set }: {
               : options.pairwiseCorrection === "holm" ? " by Holm's step-down method"
               : options.pairwiseCorrection === "bonferroni" ? " by Bonferroni (P × " + k + ")" : " (here: not adjusted)"}.
             The hazard ratio (Mantel-Haenszel) is of the first group relative to the second, its CI
-            not adjusted. Sources: GraphPad Statistics Guide, “Multiple comparisons of survival
-            curves”; Holm (1979) Scand J Statist 6:65–70;{" "}
-            <Cite href={SRC.gpAdjustedP.url}>{SRC.gpAdjustedP.label}</Cite>.
+            not adjusted. Sources: Logan, Wang and Zhang (2005) Stat Med
+            24:2509; Holm (1979) Scand J Statist 6:65–70;{" "}
+            <Cite href={SRC.chen2017.url}>{SRC.chen2017.label}</Cite>.
           </Method>
           <Check label="Groups are ordered (e.g. doses): log-rank test for trend"
             checked={options.trend} disabled={!set} onChange={(trend) => set?.({ trend })} />
@@ -205,7 +205,7 @@ function PairwiseBlock({ result, options, set }: {
                 the groups (scores {(trend.scores as number[] ?? []).map(fmtTime).join(", ")} for{" "}
                 {(trend.group_names as string[] ?? names).join(", ")}, in table order), one test
                 on 1 df, rather than whether any curves differ; put the groups in dose order. Sources:
-                GraphPad Statistics Guide, “Log-rank test for trend”; Collett (2015) Modelling
+                Bland and Altman (2004) BMJ 328:1073; Collett (2015) Modelling
                 Survival Data in Medical Research, 3rd ed., ch. 2.
               </Method>
             </div>
@@ -294,7 +294,7 @@ function AtTimeBlock({ result, table, options, set }: {
             Kaplan-Meier estimate at {atTimeLabel(t, unit)} (including events at that time), Greenwood
             standard error and {level} confidence interval on the log-log scale, as R&apos;s
             summary.survfit; not estimated after a group&apos;s last observed time.{" "}
-            <Cite href={SRC.gpMedianSurvival.url}>{SRC.gpMedianSurvival.label}</Cite>.
+            <Cite href={SRC.clark2003.url}>{SRC.clark2003.label}</Cite>.
             {diffs.length > 0 && <>{" "}Difference: each group minus {rowsAt[0]?.g.name}, in percentage points, with
               the Greenwood SE of the difference and a {level} linear confidence interval; P from the complementary
               log-log test of <Cite>Klein, Logan, Harhoff &amp; Andersen 2007, Analyzing survival curves at a fixed

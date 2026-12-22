@@ -201,7 +201,7 @@ export function sideMeta(o: CompareOptions, side: 1 | 2): ModelMeta {
  *  (compare_models.nesting). */
 export interface Nesting { status: "nested" | "not_nested" | "unknown"; simpler: 1 | 2 | null; reason: string }
 
-const NESTING_SOURCE = "GraphPad curve-fitting guide, “Comparing models”";
+const NESTING_SOURCE = "Motulsky & Christopoulos 2004, Fitting Models to Biological Data, ch. 21–23";
 
 /** Whether the F test applies, in one sentence for the results. */
 export function nestingSentence(n: Nesting): string {

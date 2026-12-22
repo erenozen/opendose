@@ -21,18 +21,15 @@ import {
 } from "../../project/types.ts";
 import { formatPValue, type PStyle } from "../../report/pformat.ts";
 import { formatSig } from "../../types.ts";
+import { SRC } from "../../guide/sources.ts";
 import type { ModelMeta } from "../../lib/modelLibrary.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Engine = { analyze: (p: any) => any };
 type R = Record<string, any>;
 
-/** The GraphPad page the method follows (cited in the results and methods). */
-export const COMPARE_PARAMETER_SOURCE = {
-  label: "GraphPad Curve Fitting Guide: Compare tab (do the best-fit values of selected "
-    + "parameters differ between data sets?)",
-  url: "https://www.graphpad.com/guides/prism/latest/curve-fitting/reg_comparing_models_tab.htm",
-};
+/** F tests of whether curves share a parameter (cited in the results). */
+export const COMPARE_PARAMETER_SOURCE = SRC.ritz2015;
 export const MOTULSKY_2004 = "Motulsky & Christopoulos 2004, Fitting Models to Biological Data "
   + "Using Linear and Nonlinear Regression, ch. 27–29";
 
@@ -384,7 +381,7 @@ export function compareParameterMethods(c: R, modelLabel: string): string {
       + `“${modelLabel}” model, once with a separate ${c.parameter} for each data set and once with one `
       + `${c.parameter} shared by all ${c.n_sets} (the other parameters separate in both fits); the two `
       + "fits were compared with the extra-sum-of-squares F test and with Akaike's information criterion "
-      + "corrected for small samples (AICc), as described in the GraphPad curve-fitting guide and by "
+      + "corrected for small samples (AICc), as described by "
       + `${MOTULSKY_2004}. As a follow-up, each pair's difference in ${c.parameter} was tested with t = `
       + "difference / √(SE_A² + SE_B²) on df_A + df_B degrees of freedom from the separate fits, with "
       + "P values adjusted for the number of pairs by Holm's method"
@@ -400,7 +397,7 @@ export function compareParameterMethods(c: R, modelLabel: string): string {
     + `with a separate ${c.parameter} for each data set and once with one ${c.parameter} shared by `
     + "both (the other parameters separate in both fits); the two fits were compared with the "
     + "extra-sum-of-squares F test and with Akaike's information criterion corrected for small "
-    + `samples (AICc), as described in the GraphPad curve-fitting guide and by ${MOTULSKY_2004}. `
+    + `samples (AICc), as described by ${MOTULSKY_2004}. `
     + `The difference in ${c.parameter} (${b} − ${a}) was tested with t = difference / √(SE_A² + `
     + `SE_B²) on df_A + df_B degrees of freedom from the separate fits.${ratio}`;
 }

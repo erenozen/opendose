@@ -72,7 +72,7 @@ test("three-way ANOVA: the highest-order interaction the data show comes first",
   assert.equal(m.sentence, "The effect of Time depended on Dose (Dose × Time interaction P < 0.0001); Sex and Dose also "
     + "interact (P = 0.0002); the data do not show a three-way interaction (P = 0.1047), so describe the effect "
     + "of Time at each level of Dose.");
-  cites(m, SRC.gpThreeWay, MEANING_SOURCES.gpInteraction);
+  cites(m, SRC.osbFactorial, SRC.hbsTwoWay);
   const r = clone(FX.three_way.result);
   r.sources["Sex x Dose x Time"].p = 0.003;
   assert.match(mean(r).sentence, /^How Dose × Time combine differs between levels of Sex \(three-way interaction P = 0\.0030\)/);

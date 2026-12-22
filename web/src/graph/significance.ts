@@ -57,7 +57,7 @@ export function formatP(p: number, prefix = "P = "): string {
 export type PStyle = ReportPStyle;
 
 export const P_STYLES: readonly (readonly [PStyle, string])[] = [
-  ["graphpad", "GraphPad (0.0123, < 0.0001, ****)"],
+  ["graphpad", "Standard (0.0123, < 0.0001, ****)"],
   ["apa", "APA (.012, < .001, ***)"],
   ["nejm", "NEJM (0.01, < 0.001, ***)"],
 ];

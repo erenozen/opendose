@@ -117,8 +117,8 @@ def km_curve(times, events, ci_level: float = 0.95) -> dict:
                 "censored": "censored at the time",
                 "survival": "Kaplan-Meier S(t)",
                 "se": "Greenwood SE of S(t) (std.err)",
-                "lower": f"{ci_level:.0%} CI, log-log transform (Prism)",
-                "upper": f"{ci_level:.0%} CI, log-log transform (Prism)",
+                "lower": f"{ci_level:.0%} CI, log-log transform",
+                "upper": f"{ci_level:.0%} CI, log-log transform",
                 "lower_log": f"{ci_level:.0%} CI, log transform (R "
                              "survfit's default; null where S = 0)",
                 "upper_log": f"{ci_level:.0%} CI, log transform (R "
@@ -226,10 +226,10 @@ def compare_survival(groups, names=None, *, ci_level: float = 0.95) -> dict:
         "group_names": list(names),
         "method": ("chi2 / p (= chi2_peto / p_peto): Peto form "
                    "sum((O-E)^2/E), the approximation the engine reports "
-                   "as documented in the GraphPad statistics guide; chi2_variance / p_variance: Mantel-Haenszel "
+                   "as in Bland & Altman 2004, BMJ 328:1073; chi2_variance / p_variance: Mantel-Haenszel "
                    "variance form U'V^-1U (hypergeometric variance), the "
-                   "exact log-rank statistic R's survdiff and SAS LIFETEST "
-                   "report and the Cox score test equals for two groups; "
+                   "exact log-rank statistic R's survdiff "
+                   "reports and the Cox score test equals for two groups; "
                    "df = groups - 1 for both. The Peto form is never "
                    "larger, so its P is never smaller.")}
 

@@ -4,6 +4,7 @@
 // tests that adjust a chosen family (Šídák, Bonferroni, Holm-Šídák, Holm,
 // Fisher's LSD). The correction then counts only that family.
 import type { ColumnOptionsState } from "../../types";
+import { SRC } from "../../guide/sources";
 import {
   allPairs, effectiveFamily, familySize, familyTarget, togglePair, validPairs,
   type ComparisonsFamily,
@@ -76,9 +77,8 @@ export default function ComparisonsPicker({ options, datasetNames, onChange, sum
         {lead}{uncorrected ? "" : " for"} {what}. Choose the family before looking at the results: a family picked
         after seeing which pairs differ is not a planned comparison.{" "}
         <span className="source-line">
-          Sources: GraphPad statistics guide,{" "}
-          <a href="https://www.graphpad.com/guides/prism/latest/statistics/stat_options_tab_1wayanova.htm"
-            target="_blank" rel="noreferrer">Options tab, multiple comparisons (one-way ANOVA)</a>
+          Sources:{" "}
+          <a href={SRC.leeLee2018.url} target="_blank" rel="noreferrer">{SRC.leeLee2018.label}</a>
           {target === "dunn" ? "; Dunn OJ (1964), Multiple comparisons using rank sums, Technometrics 6:241-252." : "."}
         </span>
       </p>

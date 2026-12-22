@@ -217,7 +217,7 @@ test("preferences: the open project's are kept and differences listed", () => {
   const labels = r.conflicts.filter((c) => c.kind === "preference").map((c) => [c.label, c.here, c.there]);
   assert.deepEqual(labels, [
     ["Significant digits in results", "4", "6"],
-    ["P-value style", "GraphPad (P = 0.0321, P < 0.0001)", "APA 7 (p = .032, p < .001)"],
+    ["P-value style", "Standard (P = 0.0321, P < 0.0001)", "APA 7 (p = .032, p < .001)"],
   ]);
 });
 

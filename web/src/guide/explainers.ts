@@ -33,7 +33,7 @@ export const EXPLAINERS: Explainer[] = [
         + "mean. To show precision, plot the CI. With small samples, plot every point. "
         + "Whatever you choose, say in the legend which error bar it is and what n is.",
     ],
-    sources: [SRC.gpSdSem, SRC.weissgerber2015, SRC.sampl],
+    sources: [SRC.altmanBland2005, SRC.cumming2007, SRC.weissgerber2015, SRC.sampl],
     keywords: "error bar standard deviation standard error confidence interval legend",
   },
   {
@@ -53,7 +53,7 @@ export const EXPLAINERS: Explainer[] = [
       "Fit against log concentration: the EC50's uncertainty is symmetric on the log scale, "
         + "so its CI is asymmetric in concentration units.",
     ],
-    sources: [SRC.gpRelAbsIc50, SRC.gpNormalizing, SRC.gpLogEc50Ci],
+    sources: [SRC.sebaugh2011, SRC.weimer2012, SRC.christopoulos1998],
     keywords: "ec50 gi50 dose response normalize normalise constrain top bottom plateau",
   },
   {
@@ -73,7 +73,7 @@ export const EXPLAINERS: Explainer[] = [
       "After two-way ANOVA, decide what one family is (for example, treatment vs control "
         + "within each time point) rather than comparing every cell with every other.",
     ],
-    sources: [SRC.gpMcHowTo, SRC.gpMultipleComparisons, SRC.gpMcSummary, SRC.gpTwoWay],
+    sources: [SRC.kim2015PostHoc, SRC.leeLee2018, SRC.hbsTwoWay],
     keywords: "post hoc post test tukey dunnett sidak bonferroni games-howell dunn family",
   },
   {
@@ -93,7 +93,7 @@ export const EXPLAINERS: Explainer[] = [
       "Median survival is the time at which the curve crosses 50%. It is undefined when "
         + "more than half the subjects survive to the end; the log-rank P is still valid.",
     ],
-    sources: [SRC.gpLogrankGehan, SRC.gpHazardRatio, SRC.gpMedianSurvival],
+    sources: [SRC.blandAltman2004, SRC.li2015, SRC.spruance2004, SRC.clark2003],
     keywords: "kaplan meier mantel cox gehan breslow wilcoxon hazard ratio median crossing curves",
   },
   {
@@ -111,7 +111,7 @@ export const EXPLAINERS: Explainer[] = [
         + "reasonably narrow, that the fit is not flagged ambiguous, and that the residuals "
         + "scatter randomly around the curve (the runs test and residual plots help).",
     ],
-    sources: [SRC.gpR2, SRC.gpAmbiguous],
+    sources: [SRC.spiess2010, SRC.raue2009],
     keywords: "r squared goodness of fit model selection residuals",
   },
   {
@@ -133,7 +133,7 @@ export const EXPLAINERS: Explainer[] = [
         + "and each experiment's mean as a large point. Journals ask for n as a number with "
         + "its unit (\"n = 4 mice\").",
     ],
-    sources: [SRC.lord2020, SRC.gpNested, SRC.natureSummary],
+    sources: [SRC.lord2020, SRC.hbsNested, SRC.natureSummary],
     keywords: "superplots pseudoreplication nested technical biological cells animals n",
   },
   {
@@ -152,7 +152,7 @@ export const EXPLAINERS: Explainer[] = [
         + "used.",
       "OpenDose reports two-tailed P values throughout.",
     ],
-    sources: [SRC.gpTails, SRC.gpTwoTailed, SRC.sampl],
+    sources: [SRC.hbsTails, SRC.sampl],
     keywords: "one-sided two-sided one tail two tail directional hypothesis",
   },
   {
@@ -170,7 +170,7 @@ export const EXPLAINERS: Explainer[] = [
       "Avoid calling either an \"exact\" P value; write \"multiplicity-adjusted P\" or "
         + "\"P not corrected for multiple comparisons\", and name the method and the family.",
     ],
-    sources: [SRC.gpAdjustedP, SRC.gpExactP],
+    sources: [SRC.chen2017],
     keywords: "multiplicity adjusted familywise uncorrected fisher lsd false discovery",
   },
   {
@@ -189,7 +189,7 @@ export const EXPLAINERS: Explainer[] = [
         + "range, share the parameter with other data sets in a global fit, or use a "
         + "simpler model (for example fix the Hill slope).",
     ],
-    sources: [SRC.gpAmbiguous, SRC.gpWideCi, SRC.gpNotConverged],
+    sources: [SRC.raue2009, SRC.sebaugh2011, SRC.nistNonlinear],
     keywords: "dependency unstable very wide plateau constrain global fit",
   },
   {
@@ -213,7 +213,7 @@ export const EXPLAINERS: Explainer[] = [
       "A mixed-effects model fits the same design without dropping subjects that miss a "
         + "measurement.",
     ],
-    sources: [SRC.gpSphericity, SRC.gpEpsilon, SRC.gpChooseAnova, SRC.mauchly1940, SRC.lecoutre1991],
+    sources: [SRC.kim2015Rm, SRC.armstrong2017, SRC.mauchly1940, SRC.lecoutre1991],
     keywords: "repeated measures epsilon greenhouse geisser compound symmetry huynh feldt mauchly",
   },
   {
@@ -232,7 +232,7 @@ export const EXPLAINERS: Explainer[] = [
       "If you still have the raw control and treated values from each experiment, a ratio "
         + "paired t test on them keeps the control's variability.",
     ],
-    sources: [SRC.gpNormalizeFaq, SRC.gpRatioT, SRC.gpRatioPaired],
+    sources: [SRC.curtis2018, SRC.keene1995, SRC.blandAltmanTransform1996],
     keywords: "fold change western blot qpcr ratio t test sd zero normalised normalized",
   },
   {
@@ -252,7 +252,7 @@ export const EXPLAINERS: Explainer[] = [
       "Shapiro-Wilk works from n = 3 (without ties); D'Agostino-Pearson and Anderson-Darling "
         + "need n ≥ 8.",
     ],
-    sources: [SRC.gpNormalityChoice, SRC.gpNonparametric, SRC.gpNormalityQa],
+    sources: [SRC.ghasemi2012, SRC.nahm2016, SRC.hbsNormality],
     keywords: "gaussian shapiro wilk dagostino nonparametric mann whitney lognormal",
   },
   {
@@ -270,7 +270,7 @@ export const EXPLAINERS: Explainer[] = [
         + "what you know about the measurement when you plan the experiment: switching test after "
         + "seeing a result distorts its P value.",
     ],
-    sources: [SRC.gpNonparametric, SRC.gpRatioT, SRC.gpNormalityChoice],
+    sources: [SRC.nahm2016, SRC.keene1995, SRC.ghasemi2012],
     keywords: "mann whitney wilcoxon kruskal friedman small sample smallest p minimum attainable log t test lognormal power",
   },
   {
@@ -288,7 +288,7 @@ export const EXPLAINERS: Explainer[] = [
         + "P value. For three or more groups, Welch's ANOVA (with Games-Howell or Dunnett's "
         + "T3 comparisons) is the counterpart. Kruskal-Wallis is not a fix for unequal SDs.",
     ],
-    sources: [SRC.gpWelch, SRC.gpWelchQa, SRC.gpChooseAnova],
+    sources: [SRC.delacre2017, SRC.delacre2019],
     keywords: "variance welch brown-forsythe bartlett unequal sd heteroscedasticity",
   },
   {
@@ -306,7 +306,7 @@ export const EXPLAINERS: Explainer[] = [
         + "subjects dropped out because of the treatment (for example animals removed at "
         + "late time points), no analysis can fully correct that bias: report it.",
     ],
-    sources: [SRC.gpMixed, SRC.gpRmAnova],
+    sources: [SRC.krueger2004, SRC.osbWithin],
     keywords: "mixed effects model missing data dropout repeated measures",
   },
   {
@@ -323,7 +323,7 @@ export const EXPLAINERS: Explainer[] = [
         + "the table (they stay visible, struck through) rather than deleting them, and report "
         + "how many were excluded and why.",
     ],
-    sources: [SRC.gpChecklists, SRC.sampl],
+    sources: [SRC.nistOutliers, SRC.curtis2018, SRC.sampl],
     keywords: "rout grubbs exclude exclusion outlier",
   },
   {
@@ -341,7 +341,7 @@ export const EXPLAINERS: Explainer[] = [
         + "tested as if it were measured. Normalising is optional for curve fitting; "
         + "weighting is not appropriate on normalised data.",
     ],
-    sources: [SRC.gpNormalizing, SRC.gpNormalizeFaq],
+    sources: [SRC.weimer2012, SRC.curtis2018],
     keywords: "normalize normalise percent of control rescale",
   },
   {
@@ -360,7 +360,7 @@ export const EXPLAINERS: Explainer[] = [
       "If you have summary data only, choose \"Mean, SD, N\" (or SEM / CV) under \"Y values "
         + "entered as\" when you create the table.",
     ],
-    sources: [SRC.gpChooseTest],
+    sources: [SRC.hbsChooseTest],
     keywords: "indexed long format wide format unstack subcolumns data entry layout",
   },
   {
@@ -398,7 +398,7 @@ export const EXPLAINERS: Explainer[] = [
         + "it actually used, so you can match them in another program (for example Dunn's "
         + "test P values in R's dunn.test are one-sided by default).",
     ],
-    sources: [SRC.gpPercentiles, SRC.gpAdjustedP, SRC.gpLogEc50Ci],
+    sources: [SRC.nistPercentiles, SRC.chen2017, SRC.christopoulos1998],
     keywords: "reproduce match r spss python excel prism defaults quantile type 6 type 7",
   },
   {
@@ -419,7 +419,7 @@ export const EXPLAINERS: Explainer[] = [
         + "as the correct one. If the interaction's CI is wide, the honest conclusion is that "
         + "the experiment cannot tell whether the effects differ.",
     ],
-    sources: [SRC.gelmanStern2006, SRC.nieuwenhuis2011, SRC.gpTwoWayResults],
+    sources: [SRC.gelmanStern2006, SRC.nieuwenhuis2011, SRC.hbsTwoWay],
     keywords: "interaction difference of differences two-way anova genotype treatment wt ko "
       + "effect differs between groups separate t tests gelman stern nieuwenhuis",
   },

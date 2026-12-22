@@ -302,13 +302,13 @@ def pairwise_logrank(groups, names=None, *, family="all", control=0,
         trend = logrank_trend(groups, names, scores=trend_scores)
 
     stat_text = ("chi2 / p_unadjusted use the Peto form sum((O-E)^2/E) "
-                 "(the form the engine's survival result reports, as the "
-                 "GraphPad statistics guide documents)" if statistic == "peto" else
+                 "(the form the engine's survival result reports, as "
+                 "in Bland & Altman 2004, BMJ 328:1073)" if statistic == "peto" else
                  "chi2 / p_unadjusted use the Mantel-Haenszel variance "
                  "form U^2/V (R's survdiff)")
     method = ("Each pair of groups analysed by its own two-group log-rank "
-              "test (only the two groups' subjects; GraphPad guide "
-              "'Multiple comparisons of survival curves'), then the P "
+              "test (only the two groups' subjects; Logan, Wang & "
+              "Zhang 2005, Stat Med 24:2509), then the P "
               f"values corrected for the family of K = {m} comparisons ("
               f"{fam_label}): {_CORRECTION_TEXT[correction]}. {stat_text}; "
               "both forms are reported (the Peto form is never larger). "
@@ -358,8 +358,8 @@ def logrank_trend(groups, names=None, *, scores=None):
         "U": U, "variance": _f(var),
         "observed": [float(v) for v in O], "expected": [float(v) for v in E],
         "method": (
-            "Log-rank test for trend (GraphPad guide 'Log-rank test for "
-            "trend'; Collett 2015, Modelling Survival Data in Medical "
+            "Log-rank test for trend (Bland & Altman 2004, BMJ "
+            "328:1073; Collett 2015, Modelling Survival Data in Medical "
             "Research, ch. 2): groups ordered as given with scores w "
             f"({', '.join(_fmt(v) for v in w)}); U = sum w_k (O_k - E_k); "
             "chi2 = U^2 / V with V = w'Vw, V the hypergeometric covariance "

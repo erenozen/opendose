@@ -43,8 +43,8 @@ from itertools import combinations
 
 from scipy import stats
 
-SOURCE = ("GraphPad statistics guide, 'Interpreting results: Two-way "
-          "ANOVA' (interaction); Gelman & Stern 2006, Am Stat 60:328; "
+SOURCE = ("McDonald, Handbook of Biological Statistics, 'Two-way anova' "
+          "(interaction); Gelman & Stern 2006, Am Stat 60:328; "
           "Maxwell & Delaney 2004, ch. 7 (interaction contrasts, simple "
           "effects)")
 

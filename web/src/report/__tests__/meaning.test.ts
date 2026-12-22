@@ -111,7 +111,7 @@ test("survival: the hazard ratio in the user's groups, the CI including 1, media
   assert.match(m.sentence, /the CI includes 1, so the data do not show a difference in risk \(log-rank P = 0\.1781\)/);
   assert.match(m.sentence, /median survival Control 37 days and Treated 46 days\.$/);
   assert.match(m.misreading ?? "", /median survival times/);
-  assert.ok(m.sources.some((s) => /hazard_ratio/.test(s.url)));
+  assert.ok(m.sources.some((s) => /Hazard ratio in clinical trials/.test(s.label)));
   // a hazard ratio below 1 reads as a percentage of the other group's
   const low = meaningOf({ result: { ...FX.survival.result, hazard_ratio: { value: 0.45, ci: [0.25, 0.81] } } });
   assert.match(low?.sentence ?? "", /Control's rate of the event \(hazard\) was 45% of Treated's \(hazard ratio 0\.45, 95% CI 0\.25 to 0\.81\)/);

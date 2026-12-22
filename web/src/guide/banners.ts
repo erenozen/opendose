@@ -50,7 +50,7 @@ function fitBanners(ctx: ResultContext, r: R): Banner[] {
         "Constrain the plateau the data don't reach (Bottom = 0 or Top = 100 after normalising, or the control mean).",
         "Try a simpler model: fix the Hill slope (3-parameter model).",
       ],
-      explainer: "ambiguous", sources: [SRC.gpNotConverged] });
+      explainer: "ambiguous", sources: [SRC.nistNonlinear] });
   }
   const amb = sets.filter((d) => fitAmbiguous(d.fit));
   if (amb.length) {
@@ -68,7 +68,7 @@ function fitBanners(ctx: ResultContext, r: R): Banner[] {
         "Share the poorly defined parameter across data sets (global fit) if it should be the same.",
         "Use a simpler model: fix the Hill slope to -1 (inhibitor) or 1 (agonist).",
       ],
-      explainer: "ambiguous", sources: [SRC.gpAmbiguous] });
+      explainer: "ambiguous", sources: [SRC.raue2009, SRC.assayGuidance] });
   }
   // an IC50 the fit reports as "> top dose" has its own block with the
   // option and sources (sheets/xy/rangeFlags.tsx): not repeated here
@@ -84,7 +84,7 @@ function fitBanners(ctx: ResultContext, r: R): Banner[] {
         "If the plateaus are known from controls, constrain them; then say the IC50 is extrapolated.",
         "Report it as \"> highest dose\" (or \"< lowest dose\") rather than as a number.",
       ],
-      explainer: "relative-absolute-ic50", sources: [SRC.gpRelAbsIc50, SRC.gpWideCi] });
+      explainer: "relative-absolute-ic50", sources: [SRC.sebaugh2011] });
   }
   const wide = sets.filter((d) => d.fit && !fitAmbiguous(d.fit) && wideParams(d.fit).length);
   if (wide.length) {
@@ -97,7 +97,7 @@ function fitBanners(ctx: ResultContext, r: R): Banner[] {
         "Constrain parameters known from controls, or share them across data sets.",
         "Choose profile-likelihood confidence intervals in the fit options: they are asymmetric and show open limits honestly.",
       ],
-      explainer: "ambiguous", sources: [SRC.gpWideCi] });
+      explainer: "ambiguous", sources: [SRC.raue2009] });
   }
   const hits = hitConstraints(o, sets);
   if (hits.length) {
@@ -111,7 +111,7 @@ function fitBanners(ctx: ResultContext, r: R): Banner[] {
         "If the limit is a known value, make it a constant instead of a range.",
         "Otherwise remove the range constraint and see whether the data define the parameter.",
       ],
-      sources: [SRC.gpHitConstraint] });
+      sources: [SRC.ritz2015] });
   }
   if (o.normalize?.enabled) out.push(normalizeBanner(o.normalize));
   return out;
@@ -152,7 +152,7 @@ function normalizeBanner(n: R): Banner {
       + (sep ? " Replicates were normalised separately, so the reference rows have SD 0: "
         + "don't test other rows against them as if they were measured." : ""),
     fixes: sep ? ["To compare with the 100% reference, use a one-sample t test against 100."] : [],
-    explainer: "normalize-sd", sources: [SRC.gpNormalizing] };
+    explainer: "normalize-sd", sources: [SRC.weimer2012] };
 }
 
 interface Omnibus { label: string; p: number }
@@ -211,7 +211,7 @@ function disagreementBanner(kind: string, r: R): Banner | null {
         two ? "Plot the cell means: the interaction is the difference between the lines' shapes."
           : "Look at the confidence intervals of the differences, not just the stars.",
       ],
-      explainer: "posthoc", sources: [SRC.gpTwoWayMc, SRC.gpAdjustedP] };
+      explainer: "posthoc", sources: [SRC.osbTukey, SRC.chen2017] };
   }
   if (!sigOmni.length && anyPair) {
     return { id: "pairs-no-omnibus", tone: "info",
@@ -222,7 +222,7 @@ function disagreementBanner(kind: string, r: R): Banner | null {
         + "without a significant overall test, but a single significant pair among many, with "
         + "a non-significant ANOVA, is weak evidence: treat it as a lead to confirm.",
       fixes: ["Report the overall P together with the comparison and its confidence interval."],
-      explainer: "posthoc", sources: [SRC.gpTwoWayMc] };
+      explainer: "posthoc", sources: [SRC.osbTukey] };
   }
   return null;
 }
@@ -272,7 +272,7 @@ export function resultBanners(ctx: ResultContext): Banner[] {
         `Test the treated groups against ${v} instead: Column statistics with the one-sample test against ${v} and "ratio t test" (the logs) ticked.`,
         "If you have the raw values per experiment, run a ratio paired t test on them.",
       ],
-      explainer: "normalised-control", sources: [SRC.gpNormalizeFaq, SRC.gpRatioT] });
+      explainer: "normalised-control", sources: [SRC.curtis2018, SRC.keene1995] });
   }
   if (kind === "grouped_two_way" && r.missing && r.analysis === "mixed_rm_two_way") {
     out.push({ id: "mixed-switch", tone: "info",
@@ -283,7 +283,7 @@ export function resultBanners(ctx: ResultContext): Banner[] {
         + "the same results as RM ANOVA when nothing is missing and keeps the incomplete "
         + "subjects. This is valid if values are missing for reasons unrelated to the outcome.",
       fixes: ["If subjects dropped out because of the treatment, report that: no analysis fully corrects it."],
-      explainer: "missing-values", sources: [SRC.gpMixed] });
+      explainer: "missing-values", sources: [SRC.krueger2004] });
   }
   if ((kind === "rm_anova" || kind === "friedman") && r.analysis !== "mixed_rm_one_way") {
     const m = missingInRows(ctx.table, true);
@@ -294,7 +294,7 @@ export function resultBanners(ctx: ResultContext): Banner[] {
           + "condition has a value, so these rows were dropped.",
         fixes: ["Report how many subjects were excluded.",
           "A mixed-effects model keeps incomplete subjects: tick \"Keep the subjects with missing values\" in the RM one-way ANOVA options, or use a Grouped table for two-factor designs."],
-        explainer: "missing-values", sources: [SRC.gpMixed] });
+        explainer: "missing-values", sources: [SRC.krueger2004] });
     }
   }
   return out;

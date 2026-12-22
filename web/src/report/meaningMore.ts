@@ -76,7 +76,7 @@ function stdcurveMeaning(r: R): Meaning | null {
     ? `The standard curve${more} meets the ICH M10 acceptance criteria${counts}${range}.${outT}`
     : `The standard curve${more} does not meet the ICH M10 acceptance criteria${counts}${Array.isArray(acc.reasons)
       && acc.reasons.length ? ` (${acc.reasons.map(String).join("; ").replace(/\.$/, "")})` : ""}, so its concentrations should not be reported.`;
-  return mk(sentence, [SRC.ichM10, SRC.gpInterpolate],
+  return mk(sentence, [SRC.ichM10, SRC.greenwell2014],
     "a high R² as an accurate curve. ICH M10 judges a standard curve by how close each standard back-calculates to its nominal concentration, not by R²; and a concentration read beyond the lowest or highest accepted standard is an extrapolation, not a measurement.",
     `Standard curve (${String(res.fit?.label ?? res.model ?? "fitted model")}): unknowns are read off the curve at their measured signal.`);
 }
@@ -275,7 +275,7 @@ function aucMeaning(r: R, style: PStyle): Meaning | null {
   }
   return mk(`The area under the curve is ${list(shown)}${exp ? ", each the mean of one area per experiment" : ""}`
     + `${ok.length > 4 ? " (first four data sets shown)" : ""}${cmpT}.`,
-  [SRC.gpAuc, SRC.bailer1988, ...(num(p) ? sigSources(p) : [])],
+  [SRC.matthews1990, SRC.bailer1988, ...(num(p) ? sigSources(p) : [])],
   "equal areas as equal curves. The area sums the whole curve above the baseline: an early high peak and a late low plateau can give the same area, and another baseline gives another area.",
   "Area under the curve by the trapezoid rule; its SE and CI from the replicates.");
 }
@@ -334,11 +334,11 @@ export function assayMeaning(analysisId: string | undefined, r: R, o: R, t: Mean
     case "assay_plate": return plateMeaning(r);
     case "assay_flow": return flowMeaning(r);
     case "assay_densitometry":
-      return ratioMeaning(r, "The normalised target signal", "blot", [SRC.degasperi2014, SRC.gpRatioPaired], style,
+      return ratioMeaning(r, "The normalised target signal", "blot", [SRC.degasperi2014, SRC.blandAltmanTransform1996], style,
         "a fold change of band intensity as a fold change in protein. It assumes the bands are in the linear range of detection and that the loading reference does not change with treatment.");
     case "assay_luciferase":
       return ratioMeaning(r, "The firefly / Renilla ratio", r.unit === "experiment" ? "experiment" : "well",
-        [SRC.gpRatioPaired, SRC.lazic2010], style,
+        [SRC.blandAltmanTransform1996, SRC.lazic2010], style,
         "a reporter ratio as promoter activity in the cell's own chromatin. It measures the transfected construct, normalised to the co-transfected Renilla control, which assumes the treatment leaves Renilla unchanged.");
     case "growth_curves": return growthMeaning(r, t);
     case "assay_wound_healing": return woundMeaning(r, t, style);
@@ -368,7 +368,7 @@ function relPotencyMeaning(r: R, style: PStyle): Meaning | null {
     : `; the data do not show that the curves differ in shape (F test of parallelism ${P(F.p, style)})`) : "";
   return mk(`${tst} is ${fmt(pot.ratio)} times as potent as ${ref} (the ${lin} of ${ref} divided by the ${lin} of ${tst}`
     + `${ci ? `; ${ciText(ci, pot.ci_level, "Fieller CI")}` : ""})${par}.`,
-  [SRC.fieller1954, SRC.ritz2015, SRC.gpGlobalFit, ...(F && num(F.p) ? sigSources(F.p) : [])],
+  [SRC.fieller1954, SRC.ritz2015, ...(F && num(F.p) ? sigSources(F.p) : [])],
   "a relative potency from curves that are not parallel. One ratio needs the curves to be horizontal shifts of each other; and a parallelism P above 0.05 does not prove they are, since a test on few points rarely rejects.",
   `Relative potency: ${String(r.label ?? "the model")} fitted to both curves with ${Array.isArray(r.parallel_fit?.shared) ? list(r.parallel_fit.shared.map(String)) : "the shape parameters"} shared.`);
 }
@@ -386,12 +386,12 @@ function globalCompareMeaning(r: R, style: PStyle): Meaning | null {
     const s = F.p < ALPHA
       ? `${complex} fits better than ${simple} (F(${F.dfn}, ${F.dfd}) = ${fmt(F.F)}, ${P(F.p, style)}): a reduction in scatter this large would be unusual if the simpler model were right.`
       : `The data do not show that ${complex} fits better than ${simple} (F(${F.dfn}, ${F.dfd}) = ${fmt(F.F)}, ${P(F.p, style)}), so the simpler model is kept.`;
-    return mk(`${s}${aiccT}`, [SRC.gpCompareCurves, SRC.gpGlobalFit, ...sigSources(F.p)], mis, test);
+    return mk(`${s}${aiccT}`, [SRC.ritz2015, SRC.spiess2010, ...sigSources(F.p)], mis, test);
   }
   if (!prefer) return null;
   return mk(`AICc prefers ${prefer} (difference ${fmt(aicc.delta)}${num(aicc.probability_1) && num(aicc.probability_2)
     ? `; probability ${fmt(aicc.prefer === 1 ? aicc.probability_1 : aicc.probability_2)} that it is the better of the two` : ""}); the models are not nested, so there is no F test.`,
-  [SRC.gpCompareCurves, SRC.gpGlobalFit], mis);
+  [SRC.ritz2015, SRC.spiess2010], mis);
 }
 
 /** Precision study: repeatability, within-laboratory CV and recovery. */

@@ -776,7 +776,7 @@ def mixed_timecourse(data, options=None) -> dict:
                         "covariance parameters with caution.")
     if kind == "cs" and fit["params"]["subject_variance"] < 0:
         warnings.append("The between-subject variance is estimated as "
-                        "negative (kept, Prism's 'analyze as usual'; "
+                        "negative (kept; "
                         "negative_variance='zero' bounds it at zero).")
     if kind == "random_slope" and fit["params"]["slope_variance"] < \
             1e-8 * max(fit["sigma2"], 1e-300):
@@ -801,8 +801,8 @@ def mixed_timecourse(data, options=None) -> dict:
                 "programs' (R lmerTest); Kenward-Roger df are not affected.")
     elif kind != "cs":
         warnings.append("Denominator df by the between-within method; "
-                        "Kenward-Roger or Satterthwaite df (R lmerTest, "
-                        "SAS DDFM=KR) would differ for this covariance "
+                        "Kenward-Roger or Satterthwaite df (as in "
+                        "R's lmerTest) would differ for this covariance "
                         "structure.")
 
     anova = []
@@ -908,7 +908,7 @@ def mixed_timecourse(data, options=None) -> dict:
         "n_missing": int(n_cells - d["y"].size),
         "df": {"between_subjects": int(df_b), "within_subjects": int(df_w)},
         "ddf": ddf,
-        "df_method": (("between-within (SAS DDFM=BETWITHIN)"
+        "df_method": (("between-within"
                        + ("; unstructured: between-subject df for every term"
                           if kind == "unstructured" else ""))
                       if D is None else ddfm.LABELS[ddf]),

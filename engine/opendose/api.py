@@ -981,10 +981,9 @@ def _incomplete_warning(incomplete, what="pair"):
 
 
 SMALL_N_SOURCE = (
-    "GraphPad statistics guide, 'The essential concepts of statistics' / "
-    "'Statistical tests with n = 1' (a P value needs at least two "
-    "independent values per group to estimate scatter); Motulsky, "
-    "Intuitive Biostatistics, 4th ed., ch. 22 and 26 (sample size, power)")
+    "Motulsky, Intuitive Biostatistics, 4th ed., ch. 22 and 26 (sample "
+    "size, power); a P value needs at least two independent values per "
+    "group to estimate scatter")
 
 
 def _withheld_two_groups(kind, names, a, b, paired=False, warnings=None):

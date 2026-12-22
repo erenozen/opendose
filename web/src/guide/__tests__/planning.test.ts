@@ -29,7 +29,7 @@ test("acceptance: one pooled sample per group is told n = 1 before the experimen
   assert.equal(cs[0].state, "bad");
   assert.equal(cs[0].title, "One pooled sample per group gives n = 1");
   assert.match(cs[0].detail, /n = 1, however many animals went into the pool/);
-  assert.deepEqual(cs[0].sources.map((s) => s.label.slice(0, 10)), ["Lazic 2010", "GraphPad S"]);
+  assert.deepEqual(cs[0].sources.map((s) => s.label.slice(0, 10)), ["Lazic 2010", "McDonald, "]);
 });
 
 test("one unit per group, a shared cage, technical repeats, no control, no randomisation or blinding", () => {
@@ -137,8 +137,8 @@ test("survival with three groups points to the pairwise log-rank table (Holm-Š�
   assert.match(r.reason, /pairwise log-rank table .* adjusted for the number of comparisons by Holm-Šídák/);
   assert.doesNotMatch(r.reason, /need correcting/);
   assert.equal(r.postHoc?.method, "Pairwise log-rank tests, Holm-Šídák adjusted");
-  assert.ok(r.sources.some((s) => /Multiple comparisons of survival curves/.test(s.label)));
+  assert.ok(r.sources.some((s) => /Pairwise multiple comparison adjustment in survival analysis/.test(s.label)));
   const ordered = recommend(d({ outcome: "survival", groups: "three_plus", ordered: true }));
-  assert.ok(ordered.sources.some((s) => /logrank test for trend/.test(s.label)));
+  assert.ok(ordered.sources.some((s) => /The logrank test/.test(s.label)));
   assert.equal(recommend(d({ outcome: "survival" })).postHoc, null);
 });

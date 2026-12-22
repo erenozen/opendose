@@ -72,8 +72,8 @@ export default function NotesStrip({ analysisId, table, options, result }: {
   if (!notes.analysed && !shown.length) return <section ref={self} className="notes-strip" hidden />;
   const kind = analysisPlan(analysisId, table, options).kind;
   // The rules the Analysed line follows, with their sources.
-  const sources: Source[] = kind === "pairs" ? [SRC.gpPairedT, SRC.sampl]
-    : kind === "subjects" ? [SRC.gpMixed, SRC.sampl] : notes.analysed ? [SRC.sampl] : [];
+  const sources: Source[] = kind === "pairs" ? [SRC.hbsPairedT, SRC.sampl]
+    : kind === "subjects" ? [SRC.krueger2004, SRC.sampl] : notes.analysed ? [SRC.sampl] : [];
   const warn = shown.some((n) => n.tone === "warn");
   return (
     <section ref={self} className={`notes-strip${warn ? " has-warn" : ""}`} aria-label="Notes on the data analysed">

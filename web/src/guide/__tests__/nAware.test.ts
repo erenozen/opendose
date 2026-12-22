@@ -102,7 +102,7 @@ test("withheld: banner with the replication needed, no assumption chips", () => 
   assert.equal(b[0].id, "p-withheld");
   assert.equal(b[0].title, "No P value: one value per group allows description only");
   assert.ok(b[0].fixes.some((f) => f.includes("17 to detect d = 1, 9 to detect d = 1.5, 6 to detect d = 2")));
-  assert.ok(b[0].sources.some((s) => s.label.includes("The need for independent samples")));
+  assert.ok(b[0].sources.some((s) => s.label.includes("Handbook of Biological Statistics: Independence")));
   assert.equal(b[0].action, "open-power");
   assert.deepEqual(resultChips(ctx(t, o as unknown as Record<string, unknown>, r)), []);
   assert.equal(withheldBanner(withheldInfo(r)!, null).fixes.length, 2);
@@ -157,7 +157,7 @@ test("multiplicity: three t tests against one control on a table", () => {
   assert.equal(multiplicityLabel(f), "3 t tests on this table: familywise error ≈ 1−0.95³ = 14% (Bonferroni bound 15%)");
   const chip = multiplicityChip(f);
   assert.match(chip.detail, /Dunnett's test against Control/);
-  assert.ok(chip.sources?.some((s) => s.label.includes("multiple comparisons problem")));
+  assert.ok(chip.sources?.some((s) => s.label.includes("Handbook of Biological Statistics: Multiple comparisons")));
   assert.deepEqual(anovaOptionsFor(f), { analysis: "anova", anovaKind: "parametric", anovaSd: "equal",
     comparisons: "dunnett", controlIndex: 0 });
   assert.equal(existingAnova(threeTests(), f), null);
@@ -170,7 +170,7 @@ test("multiplicity: three t tests against one control on a table", () => {
   // two tests: nothing to say
   const two = makeProject(PREFS, threeTests().sheets.filter((s) => s.id !== "r3"));
   assert.equal(multiplicityFacts(two, "d"), null);
-  assert.ok(Math.abs(familywise(13) - 0.4867) < 1e-3, "13 comparisons ≈ 50% (GraphPad)");
+  assert.ok(Math.abs(familywise(13) - 0.4867) < 1e-3, "13 comparisons ≈ 50%");
 });
 
 // ------------------------------------------------------------ blocking

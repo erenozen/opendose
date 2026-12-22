@@ -6,14 +6,14 @@
 // The intercept test is said to be meaningful only when the slopes are
 // not shown to differ, next to its P. Pure; unit-tested.
 import { formatSig } from "../../types.ts";
+import { SRC } from "../../guide/sources.ts";
 import { pLabel, formatPValue } from "../../report/pformat.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = Record<string, any>;
 
 export const COMPARE_LINES_SOURCES = [
-  { label: "GraphPad Curve Fitting Guide: Comparing slopes and intercepts",
-    url: "https://www.graphpad.com/guides/prism/latest/curve-fitting/reg_comparingslopesandintercepts.htm" },
+  SRC.hbsAncova,
 ];
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);

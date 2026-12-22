@@ -35,8 +35,7 @@ from scipy import stats
 
 from . import equations, nlfit
 
-SOURCE = ("GraphPad curve-fitting guide, 'Comparing fits: compare one "
-          "parameter'; Motulsky & Christopoulos 2004, Fitting Models to "
+SOURCE = ("Motulsky & Christopoulos 2004, Fitting Models to "
           "Biological Data, ch. 27-29; Fieller 1954 (ratio CI)")
 
 _LOG_ALIASES = ("logec50", "logic50", "logxmid", "log_ec50", "log_ic50",

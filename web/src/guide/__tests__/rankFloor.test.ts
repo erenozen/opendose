@@ -17,7 +17,7 @@ test("Mann-Whitney 3 vs 3: the acceptance wording", () => {
   assert.match(b.body, /property of the design, fixed before any data were collected/);
   assert.match(b.fixes[0], /t test on the log of the values/);
   assert.match(b.fixes[0], /not from this result/);
-  assert.ok(b.sources.some((s) => /Nonparametric tests with small and large samples/.test(s.label)));
+  assert.ok(b.sources.some((s) => /^Nahm 2016/.test(s.label)));
 });
 
 test("a one-tailed P asked for as well: the note adds its floor", () => {

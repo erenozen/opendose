@@ -563,8 +563,8 @@ def min_p_block(p_min: float | None, method: str, ns, *, alpha: float = 0.05,
             "p_one_sided": None if one_sided is None else float(one_sided),
             "alpha": alpha, "method": method, "n": [int(n) for n in ns],
             "reachable": None if p_min is None else bool(p_min < alpha),
-            "source": ("GraphPad statistics guide, 'Nonparametric tests "
-                       "with small and large samples'")}
+            "source": ("Nahm 2016, Korean J Anesthesiol 69:8 (rank tests "
+                       "have less power with small samples)")}
 
 
 # ------------------------------------- studentized maximum modulus (T3)

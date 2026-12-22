@@ -35,8 +35,8 @@ export interface PStyleInfo {
 
 export const P_STYLES: Record<PStyle, PStyleInfo> = {
   graphpad: {
-    label: "GraphPad", floor: 0.0001,
-    source: "GraphPad Prism user guide: P value format (0.1234, < 0.0001) and asterisks FAQ",
+    label: "Standard", floor: 0.0001,
+    source: "Four decimals (0.1234), P < 0.0001 below that; asterisks from * (P ≤ 0.05) to **** (P ≤ 0.0001)",
   },
   apa: {
     label: "APA 7", floor: 0.001,

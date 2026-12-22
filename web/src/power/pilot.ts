@@ -149,9 +149,8 @@ export function withEffect(form: PowerForm, p: PilotData, choice: EffectChoice):
 /** Why the tool plans from a chosen effect and never reports power for
  *  the effect observed (cited under "Plan next experiment"). */
 export const POST_HOC_SOURCES = [
-  { label: "GraphPad FAQ 1710: Why is post-hoc power analysis futile?",
-    url: "https://www.graphpad.com/support/faq/why-it-is-not-helpful-to-compute-the-power-of-an-"
-      + "experiment-to-detect-the-difference-actually-observed-why-is-post-hoc-power-analysis-futile/" },
+  { label: "Zhang et al. (2019), Post hoc power analysis: is it an informative and meaningful analysis?, "
+    + "Gen Psychiatr 32:e100069", url: "https://doi.org/10.1136/gpsych-2019-100069" },
   { label: "Hoenig & Heisey (2001), The abuse of power, The American Statistician 55:19–24",
     url: "https://doi.org/10.1198/000313001300339897" },
   { label: "Albers & Lakens (2018), When power analyses based on pilot data are biased, "

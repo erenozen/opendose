@@ -46,7 +46,7 @@ export const DEFAULT_REPORT: ReportPrefs = {
 };
 
 export const P_STYLE_LABELS: Record<PStyle, string> = {
-  graphpad: "GraphPad (P = 0.0321, P < 0.0001)",
+  graphpad: "Standard (P = 0.0321, P < 0.0001)",
   apa: "APA 7 (p = .032, p < .001)",
   nejm: "NEJM (P=0.03, P<0.001)",
 };

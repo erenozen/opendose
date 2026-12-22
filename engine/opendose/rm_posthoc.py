@@ -48,8 +48,8 @@ from .repeated import _complete_matrix, _gg_epsilon
 METHODS = ("tukey", "dunnett", "sidak", "bonferroni", "holm", "holm_sidak",
            "fisher_lsd")
 
-SOURCE = ("GraphPad statistics guide, 'Multiple comparisons after repeated "
-          "measures ANOVA'; Maxwell & Delaney 2004, pp. 552-555")
+SOURCE = ("Boik 1981, Psychometrika 46:241 (separate error terms); "
+          "Maxwell & Delaney 2004, pp. 552-555")
 
 
 def _family_pairs(k, method, family, control, pairs):

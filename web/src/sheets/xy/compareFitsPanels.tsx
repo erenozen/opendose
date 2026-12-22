@@ -503,7 +503,7 @@ export function CompareMethods({ options, result }: ResultsProps<CompareOptions,
     if (m !== "f" && r.aicc) parts.push(`ΔAICc = ${formatSig(r.aicc.delta)}`);
     return `${r.name}: ${parts.join("; ")}`;
   }).join("; ");
-  const text = `${what}; ${how}, as described in the GraphPad Prism curve-fitting guide and by `
+  const text = `${what}; ${how}, as described by `
     + `Motulsky and Christopoulos (Fitting models to biological data using linear and nonlinear `
     + `regression, 2004).${nest} ${each}. ${withSpace(compareWeightingSentence(options))}`
     + `${softwareSentence(getRuntimeVersions())}`;

@@ -33,8 +33,6 @@ export const EXCLUSION_SOURCES = [
     url: "https://arriveguidelines.org/arrive-guidelines/inclusion-and-exclusion-criteria" },
   { label: "Curtis et al. 2018, Br J Pharmacol design and analysis guidance: outliers stay in unless a predefined exclusion criterion applies",
     url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5843711/" },
-  { label: "GraphPad Prism User Guide: Excluding or highlighting values",
-    url: "https://www.graphpad.com/guides/prism/latest/user-guide/excluding_values.htm" },
 ] as const;
 
 /** A reason as stored: one line, trimmed, at most MAX_REASON_LENGTH. */

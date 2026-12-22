@@ -37,8 +37,7 @@ const specsFor = (tableName: string): SpecsFor<DensOptions> => (engine, table, o
 const RATIO_NOTE = "The ratio paired t test asks whether the treated / control ratio is consistently "
   + "different from 1 across blots: it is a paired t test on the logarithms, with each blot as its "
   + "own pair, so blot-to-blot differences in exposure and transfer cancel. It reports the geometric "
-  + "mean ratio with its confidence interval (GraphPad Prism statistics guide, “The ratio paired t "
-  + "test”).";
+  + "mean ratio with its confidence interval (Bland & Altman 1996, BMJ 312:1153).";
 
 const TRAP_NOTE = "Do not normalise the control to exactly 1 and then compare it with an unpaired t "
   + "test: the control column has SD 0, which the test misreads. Test the fold changes against 1 on "

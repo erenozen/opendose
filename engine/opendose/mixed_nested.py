@@ -379,8 +379,8 @@ def fit_unit_model(y, factors, units, *, unit_names=None,
         warnings.append(
             f"The variance between {unit_word} is estimated as negative "
             f"({var_u:.4g}): {unit_word} differ less than the scatter "
-            "within them predicts. It is kept (Prism's 'analyze as "
-            "usual', which reproduces the classical nested ANOVA); the "
+            "within them predicts. It is kept, which "
+            "reproduces the classical nested ANOVA; the "
             "ICC is reported as 0. Use negative_variance='zero' to bound "
             "it at zero as lme4 does.")
     m_bar = n / n_units

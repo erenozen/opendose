@@ -15,7 +15,6 @@ import {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const GP_INCOMPLETE = "https://www.graphpad.com/guides/prism/latest/curve-fitting/reg_50_of_what__relative_vs_absolu.htm";
 const SEBAUGH = "https://doi.org/10.1002/pst.426";
 
 /** The best-fit cell of a parameter row: "> 30 (not reached in the range
@@ -99,9 +98,7 @@ export function RangeFlagsBar({ sheet, result, options }: {
       <p className="hint-block">
         An {d.label} beyond the concentrations tested is read off the model&apos;s tail, so its
         value depends on the assumed plateaus. Widen the dose range, or constrain a plateau
-        known from controls. Sources: GraphPad curve fitting guide,{" "}
-        <a href={GP_INCOMPLETE} target="_blank" rel="noreferrer">50% of what? Relative vs.
-          absolute IC50</a> and &quot;Incomplete dose-response curves&quot;;{" "}
+        known from controls. Source:{" "}
         <a href={SEBAUGH} target="_blank" rel="noreferrer">Sebaugh (2011), Guidelines for
           accurate EC50/IC50 estimation, Pharm Stat 10:128</a>.
       </p>

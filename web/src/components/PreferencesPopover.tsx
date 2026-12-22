@@ -186,7 +186,7 @@ export default function PreferencesPopover({ open, onOpenChange, anchor }: {
           </label>
           <label className="field">
             <span>Smallest P written exactly{report.pStyle !== "graphpad"
-              ? " (GraphPad style only; APA and NEJM keep their own floor)" : ""}</span>
+              ? " (Standard style only; APA and NEJM keep their own floor)" : ""}</span>
             <select value={report.pFloor} disabled={report.pStyle !== "graphpad"}
               onChange={(e) => setReport({ pFloor: e.target.value as PFloor })}>
               {(Object.keys(P_FLOOR_LABELS) as PFloor[]).map((k) => (

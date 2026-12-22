@@ -1,8 +1,7 @@
 // Denominator degrees of freedom of the mixed-effects models (engine:
 // opendose/ddfm.py): Kenward-Roger, Satterthwaite or containment.
 //
-// Prism 11.2 made Kenward-Roger the default for mixed models and keeps
-// the containment method as "Legacy". New sheets start with
+// New sheets start with
 // Kenward-Roger; a sheet saved before the setting existed has no value
 // and keeps the containment df it was computed with. Pure: unit-tested
 // with node --test.
@@ -15,9 +14,9 @@ export const DDF_METHODS: DdfMethod[] = ["kenward_roger", "satterthwaite", "cont
 export const DDF_NEW_SHEET: DdfMethod = "kenward_roger";
 
 export const DDF_LABELS: Record<DdfMethod, string> = {
-  kenward_roger: "Kenward-Roger (Prism 11.2 default)",
+  kenward_roger: "Kenward-Roger (default for new sheets)",
   satterthwaite: "Satterthwaite",
-  containment: "Containment (Prism's Legacy; RM ANOVA df)",
+  containment: "Containment (RM ANOVA df)",
 };
 
 /** The stored setting; absent or unknown = containment (sheets saved

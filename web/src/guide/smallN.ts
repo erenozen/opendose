@@ -124,7 +124,7 @@ export function sensitivityChip(s: Sensitivity): Chip {
       + "is not evidence of no effect: report the confidence interval, treat the result as "
       + "preliminary and plan the replication from an effect worth detecting.",
     action: "open-power",
-    sources: [SRC.gpPostHocPower, SRC.weissgerber2015],
+    sources: [SRC.zhang2019, SRC.weissgerber2015],
   };
 }
 
@@ -150,7 +150,7 @@ export function withheldBanner(w: WithheldInfo, needed: NeededN[] | null): Banne
       ...(need ? [need] : []),
       "At least 2 independent values per group allow a P value; at n = 2–3 only very large effects can be detected.",
     ],
-    sources: [SRC.gpIndependent, SRC.lazic2010],
+    sources: [SRC.hbsIndependence, SRC.lazic2010],
     action: "open-power",
   };
 }

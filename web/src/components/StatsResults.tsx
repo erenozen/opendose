@@ -1112,7 +1112,7 @@ function mainResults(result: Record<string, unknown>, options: Props["options"],
           : <Correlation key={k} result={it} tails={options?.corrTails} />))}
         {result.replicates_averaged === true && (
           <p className="hint-block">Replicate Y values were averaged per row: each correlation uses one point per
-            row (X, mean Y), as Prism does with subcolumns.</p>
+            row (X, mean Y).</p>
         )}
         {result.comparison && <CorrelationComparison c={result.comparison} />}
       </>

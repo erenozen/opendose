@@ -1,149 +1,204 @@
 // Sources cited by the guidance (wizard, chips, banners, explainers).
 // Every URL was loaded and read on 2026-10-04; the comment after each
-// entry is the rule it supports. GraphPad pages are cited nominatively, as
-// the reference documentation users compare results against.
+// entry is the rule it supports. Cite papers and free handbooks, not the
+// guides of paid programs (guarded by sources.test.ts).
 
 export interface Source { label: string; url: string }
 
-const S = "https://www.graphpad.com/guides/prism/latest/statistics/";
-const C = "https://www.graphpad.com/guides/prism/latest/curve-fitting/";
+const HBS = "https://www.biostathandbook.com/";
+const NIST = "https://www.itl.nist.gov/div898/handbook/";
+const OSB = "https://onlinestatbook.com/2/";
 
 export const SRC = {
-  // Data type x goal table (Motulsky, Intuitive Biostatistics ch. 37).
-  gpChooseTest: { label: "GraphPad FAQ 1790: Choosing a statistical test",
-    url: "https://www.graphpad.com/support/faqid/1790/" },
-  // Paired vs unpaired by design; Welch as a default; ratio paired when
-  // the ratio is consistent.
-  gpChooseT: { label: "GraphPad Statistics Guide: Experimental design tab, t tests",
-    url: `${S}stat_choosing_a_t_test.htm` },
-  // "The Welch test is recommended to be the default test unless there is a
-  // compelling reason to use an equal variance test."
-  gpWelch: { label: "GraphPad Statistics Guide: The unequal variance (Welch) t test",
-    url: `${S}stat_the_unequal_variance_welch_t_t.htm` },
-  // Decide equal variances from the design, not by testing the data.
-  gpWelchQa: { label: "GraphPad Statistics Guide: Q&A, choosing a test to compare two groups",
-    url: `${S}stat_qa_choosing_a_test_to_compare_.htm` },
-  gpPairedT: { label: "GraphPad Statistics Guide: Paired or ratio paired t test",
-    url: `${S}stat_paired_or_ratio_t_test.htm` },
-  gpRatioPaired: { label: "GraphPad FAQ 1574: The ratio paired t test",
-    url: "https://www.graphpad.com/support/faq/the-ratio-paired-t-test/" },
-  gpOneSample: { label: "GraphPad Statistics Guide: One-sample t and Wilcoxon signed rank test",
-    url: `${S}stat_how_to_one-sample_t_test_and_w.htm` },
-  // One-sample t test of log(ratios) against 0 (ratio 1).
-  gpRatioT: { label: "GraphPad FAQ 1721: Analyzing ratios with logs",
-    url: "https://www.graphpad.com/support/faqid/1721/" },
-  // A control column of identical values is not data: delete it and run a
-  // one-sample t test against that value.
-  gpNormalizeFaq: { label: "GraphPad FAQ 1631: The unpaired t test when all values in one group are identical",
-    url: "https://www.graphpad.com/support/faq/the-unpaired-t-test-when-all-values-in-one-group-are-identical/" },
-  // Don't automate the switch to nonparametric from a normality test.
-  gpNormalityChoice: { label: "GraphPad Statistics Guide: Don't automate the decision to use a nonparametric test",
-    url: `${S}using_a_normality_test_to_choo.htm` },
-  // Small samples (< ~12): normality tests not very useful, rank tests
-  // have too little power; large samples: parametric tests are robust.
-  gpNonparametric: { label: "GraphPad Statistics Guide: Nonparametric tests with small and large samples",
-    url: `${S}choosing_parametric_vs__nonpar.htm` },
-  gpNormalityQa: { label: "GraphPad Statistics Guide: Q&A, normality tests",
-    url: `${S}stat_qa_normality_tests.htm` },
-  // Welch / Brown-Forsythe ANOVA when SDs are not assumed equal; do not
-  // assume sphericity if unsure.
-  gpChooseAnova: { label: "GraphPad Statistics Guide: Experimental design tab, one-way ANOVA",
-    url: `${S}stat_choosing_test_one-way_anova.htm` },
-  gpWelchAnova: { label: "GraphPad Statistics Guide: Interpreting Welch and Brown-Forsythe tests",
-    url: `${S}interpreting_welch_browne-forsythe_tests.htm` },
-  // Tukey for all pairs, Dunnett vs control, Šídák for selected pairs;
-  // Games-Howell (large n) or Dunnett T3 (n < 50) with unequal SDs.
-  gpMultipleComparisons: { label: "GraphPad Statistics Guide: Options tab, multiple comparisons (one-way ANOVA)",
-    url: `${S}stat_options_tab_1wayanova.htm` },
-  gpMcSummary: { label: "GraphPad Statistics Guide: Summary of multiple comparisons tests",
-    url: `${S}stat_summary_of_multiple_comparison.htm` },
-  gpMcHowTo: { label: "GraphPad Statistics Guide: How to choose multiple comparisons after ANOVA",
-    url: `${S}stat_how_to_multiple_comparisons_af.htm` },
-  gpTwoWay: { label: "GraphPad Statistics Guide: Multiple comparisons tab, two-way ANOVA",
-    url: `${S}stat_multiple_comparisons_tab_2way.htm` },
-  gpTwoWayMc: { label: "GraphPad Statistics Guide: Q&A, multiple comparisons after ANOVA",
-    url: `${S}stat_qa_multiple_comparisons_after_.htm` },
-  gpThreeWay: { label: "GraphPad Statistics Guide: What is three-way ANOVA used for?",
-    url: `${S}stat_what_is_three-way_anova_used_f.htm` },
-  gpSphericity: { label: "GraphPad Statistics Guide: Sphericity and compound symmetry",
-    url: `${S}stat_sphericity_and_compound_symmet.htm` },
-  gpEpsilon: { label: "GraphPad Statistics Guide: Geisser-Greenhouse epsilon",
-    url: `${S}stat_epsilon.htm` },
-  // RM ANOVA cannot use subjects with a missing value; mixed model can.
-  gpMixed: { label: "GraphPad Statistics Guide: Missing values in repeated measures",
-    url: `${S}stat_missing-values-in-repeated-mea.htm` },
-  gpRmAnova: { label: "GraphPad Statistics Guide: Repeated measures tab, one-way ANOVA",
-    url: `${S}stat_repeated-measures-tab1way.htm` },
-  // Technical replicates are pseudoreplicates: nested t / nested ANOVA.
-  gpNested: { label: "GraphPad Statistics Guide: Overview of nested t tests and ANOVA",
-    url: `${S}stat_overview-of-nested-t-tests.htm` },
-  gpContingency: { label: "GraphPad Statistics Guide: Options for contingency table analyses",
-    url: `${S}stat_chi-square_or_fishers_test.htm` },
-  // "If in doubt, report the logrank test."
-  gpLogrankGehan: { label: "GraphPad Statistics Guide: Analysis choices for survival analysis",
-    url: `${S}stat_analysis_choices_for_survival.htm` },
-  gpHazardRatio: { label: "GraphPad Statistics Guide: The hazard ratio",
-    url: `${S}stat_the_hazard_ratio.htm` },
-  gpSurvival: { label: "GraphPad Statistics Guide: Survival analysis checklist",
-    url: `${S}stat_checklist_survival_analyses.htm` },
-  gpMedianSurvival: { label: "GraphPad Statistics Guide: Median survival",
-    url: `${S}stat_interpreting_results_ratio_of_.htm` },
-  gpTails: { label: "GraphPad Statistics Guide: One-tail vs. two-tail P values",
-    url: `${S}one-tail_vs__two-tail_p_values.htm` },
-  gpTwoTailed: { label: "GraphPad Statistics Guide: Advice, use two-tailed P values",
-    url: `${S}stat_advice_use_two-tailed_p_values.htm` },
-  gpSdSem: { label: "GraphPad Statistics Guide: When to plot SD vs. SEM",
-    url: `${S}statwhentoplotsdvssem.htm` },
-  gpChecklists: { label: "GraphPad Statistics Guide: Analysis checklists",
-    url: `${S}analysis_checklists2.htm` },
-  gpAdjustedP: { label: "GraphPad Statistics Guide: Multiplicity adjusted P values",
-    url: `${S}stat_multiplicity_adjusted_p_values.htm` },
-  gpExactP: { label: "GraphPad Statistics Guide: Exact (uncorrected) P values from multiple comparisons",
-    url: `${S}stat_exact_p_values_from_multiple_c.htm` },
-  // Percentile rank P(n+1)/100 = Hyndman & Fan definition 6.
-  gpPercentiles: { label: "GraphPad Statistics Guide: Percentiles and the median",
-    url: `${S}stat_percentiles_and_the_median.htm` },
+  // Handbooks and papers checked on 2026-12-22 (the abstract where the
+  // paper is not free); the comment is what each one supports.
+  // Table of tests by the kind and number of variables.
+  hbsChooseTest: { label: "McDonald, Handbook of Biological Statistics: Choosing a statistical test",
+    url: `${HBS}testchoice.html` },
+  // Compares the means of two independent groups; Welch's version when the SDs
+  // or group sizes differ.
+  hbsTwoSampleT: { label: "McDonald, Handbook of Biological Statistics: Two-sample t-test",
+    url: `${HBS}twosamplettest.html` },
+  // Tests the differences within pairs; more powerful than the two-sample test
+  // when the two measurements are correlated.
+  hbsPairedT: { label: "McDonald, Handbook of Biological Statistics: Paired t-test",
+    url: `${HBS}pairedttest.html` },
+  // Compares the mean of one sample with a theoretical value.
+  hbsOneSampleT: { label: "McDonald, Handbook of Biological Statistics: One-sample t-test",
+    url: `${HBS}onesamplettest.html` },
+  // Parametric tests are not very sensitive to moderate non-normality; try a
+  // transformation first.
+  hbsNormality: { label: "McDonald, Handbook of Biological Statistics: Normality",
+    url: `${HBS}normality.html` },
+  // The alternative hypothesis is that the means are not all the same, not
+  // that each differs.
+  hbsOneWay: { label: "McDonald, Handbook of Biological Statistics: One-way anova",
+    url: `${HBS}onewayanova.html` },
+  // Subgroups (technical replicates, cells) are nested within the groups'
+  // units and are random effects.
+  hbsNested: { label: "McDonald, Handbook of Biological Statistics: Nested anova",
+    url: `${HBS}nestedanova.html` },
+  // Interaction: the effect of one factor depends on the level of the other;
+  // needs replication.
+  hbsTwoWay: { label: "McDonald, Handbook of Biological Statistics: Two-way anova",
+    url: `${HBS}twowayanova.html` },
+  // Many tests give some false positives by chance; familywise error rate and
+  // false discovery rate.
+  hbsMultiple: { label: "McDonald, Handbook of Biological Statistics: Multiple comparisons",
+    url: `${HBS}multiplecomparisons.html` },
+  // Non-independent observations give too many false positives.
+  hbsIndependence: { label: "McDonald, Handbook of Biological Statistics: Independence",
+    url: `${HBS}independence.html` },
+  // Decide between one and two tails before collecting the data; one tail only
+  // with a firm prediction.
+  hbsTails: { label: "McDonald, Handbook of Biological Statistics: Basic concepts of hypothesis testing",
+    url: `${HBS}hypothesistesting.html` },
+  // More accurate than the chi-square test when the expected numbers are
+  // small.
+  hbsFisher: { label: "McDonald, Handbook of Biological Statistics: Fisher's exact test of independence",
+    url: `${HBS}fishers.html` },
+  // b is the change in Y for a change of one unit in X; association is not
+  // causation, a third variable may affect both.
+  hbsRegression: { label: "McDonald, Handbook of Biological Statistics: Correlation and linear regression",
+    url: `${HBS}linearregression.html` },
+  // Each slope is the change in Y per unit of X if the other X variables could
+  // be kept constant.
+  hbsMultipleReg: { label: "McDonald, Handbook of Biological Statistics: Multiple regression",
+    url: `${HBS}multipleregression.html` },
+  // Tests whether the slopes are equal, then compares the intercepts only if
+  // they do not differ.
+  hbsAncova: { label: "McDonald, Handbook of Biological Statistics: Analysis of covariance",
+    url: `${HBS}ancova.html` },
+  // Percentile at rank p(N + 1), Hyndman & Fan definition 6.
+  nistPercentiles: { label: "NIST/SEMATECH e-Handbook of Statistical Methods: Percentiles",
+    url: `${NIST}prc/section2/prc262.htm` },
+  // Outlier tests assume approximately normal data; non-normality can look
+  // like an outlier.
+  nistOutliers: { label: "NIST/SEMATECH e-Handbook of Statistical Methods: Detection of outliers",
+    url: `${NIST}eda/section3/eda35h.htm` },
+  // Starting values must be reasonably close or the fit may not converge, or
+  // stop at a local minimum.
+  nistNonlinear: { label: "NIST/SEMATECH e-Handbook of Statistical Methods: Nonlinear least squares regression",
+    url: `${NIST}pmd/section1/pmd142.htm` },
+  // Within-subjects (repeated measures) ANOVA; violating sphericity inflates
+  // the Type I error rate.
+  osbWithin: { label: "Lane, Online Statistics Education: Within-subjects ANOVA",
+    url: `${OSB}analysis_of_variance/within-subjects.html` },
+  // Three-factor designs, main effects and the three-way interaction.
+  osbFactorial: { label: "Lane, Online Statistics Education: Multi-factor between-subjects designs",
+    url: `${OSB}analysis_of_variance/multiway.html` },
+  // Pairwise comparisons need not follow a significant ANOVA.
+  osbTukey: { label: "Lane, Online Statistics Education: All pairwise comparisons among means",
+    url: `${OSB}tests_of_means/pairwise.html` },
+  // Welch's t test as the default; do not choose the test from a test of equal
+  // variances.
+  delacre2017: { label: "Delacre, Lakens & Leys 2017, Why psychologists should by default use Welch's t-test instead of Student's t-test, Int Rev Soc Psychol 30:92",
+    url: "https://doi.org/10.5334/irsp.82" },
+  // Welch's ANOVA by default when comparing three or more means.
+  delacre2019: { label: "Delacre et al. 2019, Taking parametric assumptions seriously: arguments for the use of Welch's F-test in one-way ANOVA, Int Rev Soc Psychol 32:13",
+    url: "https://doi.org/10.5334/irsp.198" },
+  // Log-transformed analyses should often be preferred for positive continuous
+  // data; plan them in advance.
+  keene1995: { label: "Keene 1995, The log transformation is special, Stat Med 14:811",
+    url: "https://doi.org/10.1002/sim.4780140810" },
+  // A difference of mean logs is the log of a ratio of geometric means.
+  blandAltmanTransform1996: { label: "Bland & Altman 1996, The use of transformation when comparing two means, BMJ 312:1153",
+    url: "https://doi.org/10.1136/bmj.312.7039.1153" },
+  // Small samples most often pass normality tests; large samples fail them for
+  // deviations that do not matter.
+  ghasemi2012: { label: "Ghasemi & Zahediasl 2012, Normality tests for statistical analysis: a guide for non-statisticians, Int J Endocrinol Metab 10:486",
+    url: "https://doi.org/10.5812/ijem.3505" },
+  // Rank tests have less power with small samples; the right choice when
+  // normality is clearly violated.
+  nahm2016: { label: "Nahm 2016, Nonparametric statistical tests for the continuous data: the basic concept and the practical use, Korean J Anesthesiol 69:8",
+    url: "https://doi.org/10.4097/kjae.2016.69.1.8" },
+  // Tukey, Dunnett, Šídák, Bonferroni; Dunnett's T3 and Games-Howell with
+  // unequal variances.
+  leeLee2018: { label: "Lee & Lee 2018, What is the proper way to apply the multiple comparison test?, Korean J Anesthesiol 71:353",
+    url: "https://doi.org/10.4097/kja.d.18.00242" },
+  // Tukey for all pairs, Dunnett against one control.
+  kim2015PostHoc: { label: "Kim 2015, Statistical notes for clinical researchers: post-hoc multiple comparisons, Restor Dent Endod 40:172",
+    url: "https://doi.org/10.5395/rde.2015.40.2.172" },
+  // Sphericity: equal variances of the differences between all pairs of
+  // conditions; epsilon multiplies both df.
+  kim2015Rm: { label: "Kim 2015, Statistical notes for clinical researchers: a one-way repeated measures ANOVA, Restor Dent Endod 40:91",
+    url: "https://doi.org/10.5395/rde.2015.40.1.91" },
+  // Testing and correcting for sphericity; mixed models as the alternative.
+  armstrong2017: { label: "Armstrong 2017, Recommendations for analysis of repeated-measures designs, Ophthalmic Physiol Opt 37:585",
+    url: "https://doi.org/10.1111/opo.12399" },
+  // Under nonsphericity, use separate rather than pooled error terms for
+  // comparisons.
+  boik1981: { label: "Boik 1981, A priori tests in repeated measures designs: effects of nonsphericity, Psychometrika 46:241",
+    url: "https://doi.org/10.1007/BF02293733" },
+  // A mixed model accommodates missing data points that repeated measures
+  // ANOVA cannot.
+  krueger2004: { label: "Krueger & Tian 2004, A comparison of the general linear mixed model and repeated measures ANOVA, Biol Res Nurs 6:151",
+    url: "https://doi.org/10.1177/1099800404267682" },
+  // The log-rank test compares whole curves; unlikely to detect a difference
+  // when they cross; a test for trend exists for ordered groups.
+  blandAltman2004: { label: "Bland & Altman 2004, The logrank test, BMJ 328:1073",
+    url: "https://doi.org/10.1136/bmj.328.7447.1073" },
+  // Gehan-Wilcoxon is a weighted log-rank test; both lose power when the curves cross.
+  li2015: { label: "Li et al. 2015, Statistical inference methods for two crossing survival curves: a comparison of methods, PLoS ONE 10:e0116774",
+    url: "https://doi.org/10.1371/journal.pone.0116774" },
+  // The hazard ratio is not the ratio of median times.
+  spruance2004: { label: "Spruance et al. 2004, Hazard ratio in clinical trials, Antimicrob Agents Chemother 48:2787",
+    url: "https://doi.org/10.1128/AAC.48.8.2787-2792.2004" },
+  // Censoring, Kaplan-Meier curves, log-rank test; median survival is the time
+  // at which S(t) is 0.5.
+  clark2003: { label: "Clark et al. 2003, Survival analysis part I: basic concepts and first analyses, Br J Cancer 89:232",
+    url: "https://doi.org/10.1038/sj.bjc.6601118" },
+  // Comparing many pairs of survival curves inflates false significance:
+  // adjust for the number of pairs.
+  logan2005: { label: "Logan, Wang & Zhang 2005, Pairwise multiple comparison adjustment in survival analysis, Stat Med 24:2509",
+    url: "https://doi.org/10.1002/sim.2125" },
+  // SD describes the data, SE the precision of the estimate.
+  altmanBland2005: { label: "Altman & Bland 2005, Standard deviations and standard errors, BMJ 331:903",
+    url: "https://doi.org/10.1136/bmj.331.7521.903" },
+  // Legends must say what the error bars represent.
+  cumming2007: { label: "Cumming, Fidler & Vaux 2007, Error bars in experimental biology, J Cell Biol 177:7",
+    url: "https://doi.org/10.1083/jcb.200611141" },
+  // Adjusted P values are compared with the unchanged significance level.
+  chen2017: { label: "Chen, Feng & Yi 2017, A general introduction to adjustment for multiple comparisons, J Thorac Dis 9:1725",
+    url: "https://doi.org/10.21037/jtd.2017.05.34" },
+  // Non-identifiable parameters: functionally related, or not determined by
+  // the data; profile likelihood CIs show it.
+  raue2009: { label: "Raue et al. 2009, Structural and practical identifiability analysis of partially observed dynamical models by exploiting the profile likelihood, Bioinformatics 25:1923",
+    url: "https://doi.org/10.1093/bioinformatics/btp358" },
+  // R² is an inadequate measure for nonlinear models; AICc performs better.
+  spiess2010: { label: "Spiess & Neumeyer 2010, An evaluation of R² as an inadequate measure for nonlinear models in pharmacological and biochemical research, BMC Pharmacol 10:6",
+    url: "https://doi.org/10.1186/1471-2210-10-6" },
+  // A linear transformation leaves EC50 and Hill slope unchanged; fixing the
+  // range at 0 to 100% can bias them.
+  weimer2012: { label: "Weimer et al. 2012, The impact of data transformations on concentration-response modeling, Toxicol Lett 213:292",
+    url: "https://doi.org/10.1016/j.toxlet.2012.07.012" },
+  // Post hoc power is conceptually flawed and not informative.
+  zhang2019: { label: "Zhang et al. 2019, Post hoc power analysis: is it an informative and meaningful analysis?, Gen Psychiatr 32:e100069",
+    url: "https://doi.org/10.1136/gpsych-2019-100069" },
+  // Undisclosed flexibility in collecting and analysing data raises the false-
+  // positive rate; disclose it.
+  simmons2011: { label: "Simmons, Nelson & Simonsohn 2011, False-positive psychology, Psychol Sci 22:1359",
+    url: "https://doi.org/10.1177/0956797611417632" },
+  // Summarise each subject's series first (e.g. the area under the curve),
+  // then test the summaries.
+  matthews1990: { label: "Matthews et al. 1990, Analysis of serial measurements in medical research, BMJ 300:230",
+    url: "https://doi.org/10.1136/bmj.300.6719.230" },
+  // exp(β) of a continuous variable is the change in the odds per unit.
+  sperandei2014: { label: "Sperandei 2014, Understanding logistic regression analysis, Biochem Med 24:12",
+    url: "https://doi.org/10.11613/BM.2014.003" },
+  // Relative risk is a ratio of risks; the odds ratio is close to it only for
+  // rare outcomes.
+  ranganathan2015: { label: "Ranganathan, Aggarwal & Pramesh 2015, Common pitfalls in statistical analysis: odds versus risk, Perspect Clin Res 6:222",
+    url: "https://doi.org/10.4103/2229-3485.167092" },
+  // The odds ratio is the same whichever way round the table is read.
+  blandAltman2000: { label: "Bland & Altman 2000, The odds ratio, BMJ 320:1468",
+    url: "https://doi.org/10.1136/bmj.320.7247.1468" },
+  // The equivalence margin is set in advance; TOST and the matching confidence
+  // interval.
+  walker2011: { label: "Walker & Nowacki 2011, Understanding equivalence and noninferiority testing, J Gen Intern Med 26:192",
+    url: "https://doi.org/10.1007/s11606-010-1513-8" },
 
-  gpAmbiguous: { label: "GraphPad Curve Fitting Guide: Ambiguous fits",
-    url: `${C}reg_analysischeck_nonlin_ambiguous.htm` },
-  gpHitConstraint: { label: "GraphPad Curve Fitting Guide: Hit constraint",
-    url: `${C}reg_analysischeck_hitconstraint.htm` },
-  gpNotConverged: { label: "GraphPad Curve Fitting Guide: Not converged",
-    url: `${C}reg_analysischeck_nonlin_not_converged.htm` },
-  gpRelAbsIc50: { label: "GraphPad Curve Fitting Guide: 50% of what? Relative vs. absolute IC50",
-    url: `${C}reg_50_of_what__relative_vs_absolu.htm` },
-  gpR2: { label: "GraphPad Curve Fitting Guide: R squared",
-    url: `${C}reg_intepretingnonlinr2.htm` },
-  gpLogEc50Ci: { label: "GraphPad Curve Fitting Guide: Why fit the logEC50 rather than the EC50",
-    url: `${C}reg_why_prism_fits_the_logec50_rat.htm` },
-  gpNormalizing: { label: "GraphPad Curve Fitting Guide: Pros and cons of normalizing",
-    url: `${C}reg_pros_and_cons_of_normalizing.htm` },
-  gpWideCi: { label: "GraphPad Curve Fitting Guide: Standard errors and confidence intervals",
-    url: `${C}reg_standard_errors_and_confidence.htm` },
-  gpInterpolate: { label: "GraphPad Curve Fitting Guide: Interpolating from a standard curve",
-    url: `${C}reg_interpolating_from_a_standard_.htm` },
-  gpCompareCurves: { label: "GraphPad Curve Fitting Guide: Interpreting the extra sum-of-squares F test",
-    url: `${C}reg_interpreting_comparison_of_mod_2.htm` },
-  gpGlobalFit: { label: "GraphPad Curve Fitting Guide: Global nonlinear regression example",
-    url: `${C}reg_example_global_nonlin.htm` },
 
-  // Data are independent when a random factor affects only one value; an
-  // experiment done once in triplicate is one value, not three (small-n
-  // results, "What does each value represent?"). Read 2026-10-09.
-  gpIndependent: { label: "GraphPad Statistics Guide: The need for independent samples",
-    url: `${S}the_need_for_independent_samples.htm` },
-  // Three comparisons at 0.05 each: 14% chance of at least one false
-  // positive; 13 comparisons: about 50%. Read 2026-10-09.
-  gpMultipleProblem: { label: "GraphPad Statistics Guide: The multiple comparisons problem",
-    url: `${S}beware_of_multiple_comparisons.htm` },
-  // Matching removes subject-to-subject (block) variability; the F test
-  // for matching says whether it helped. Read 2026-10-09.
-  gpRmChecklist: { label: "GraphPad Statistics Guide: Repeated measures one-way ANOVA (analysis checklist)",
-    url: `${S}stat_checklist_1wayanova_rm.htm` },
-  // Not observed power: the power to detect an effect worth detecting,
-  // or the confidence interval. Read 2026-10-09.
-  gpPostHocPower: { label: "GraphPad FAQ 1710: Why post-hoc power analysis is futile",
-    url: "https://www.graphpad.com/support/faq/why-it-is-not-helpful-to-compute-the-power-of-an-experiment-to-detect-the-difference-actually-observed-why-is-post-hoc-power-analysis-futile/" },
   // Randomised block designs (day, batch, litter as the block) remove
   // between-block variation and raise power.
   festing2014: { label: "Festing 2014, Randomized block experimental designs can increase the power and reproducibility of laboratory animal experiments, ILAR J 55:472",
@@ -205,12 +260,6 @@ export const SRC = {
   sampl: { label: "Lang & Altman, SAMPL guidelines (EQUATOR Network)",
     url: "https://www.equator-network.org/reporting-guidelines/sampl/" },
 
-  // Wave 2 (needs preregistration-plan, design-stage-checks,
-  // interaction-question). Every URL loaded and read on 2026-10-09.
-  // The interaction asks whether the effect of one factor is the same at
-  // every level of the other; often the most important of the three tests.
-  gpTwoWayResults: { label: "GraphPad Statistics Guide: Interpreting results: Two-way ANOVA",
-    url: `${S}how_to_think_about_results_from_two-way_anova.htm` },
   // "Significant" vs "not significant" is not itself a significant
   // difference: test the difference of the effects.
   gelmanStern2006: { label: "Gelman & Stern 2006, The difference between “significant” and “not significant” is not itself statistically significant, Am Stat 60:328",
@@ -219,17 +268,6 @@ export const SRC = {
   // testing the interaction.
   nieuwenhuis2011: { label: "Nieuwenhuis, Forstmann & Wagenmakers 2011, Erroneous analyses of interactions in neuroscience: a problem of significance, Nat Neurosci 14:1105",
     url: "https://doi.org/10.1038/nn.2886" },
-  // Pairwise log-rank tests with a multiplicity correction; the log-rank
-  // test for trend for ordered groups.
-  gpSurvivalPairwise: { label: "GraphPad Statistics Guide: Interpreting results: Multiple comparisons of survival curves",
-    url: `${S}stat_multiple_comparisons_of_surviv.htm` },
-  gpLogrankTrend: { label: "GraphPad Statistics Guide: The logrank test for trend",
-    url: `${S}stat_the_logrank_test_for_trend_.htm` },
-  // Results are only interpretable at face value when every analysis
-  // choice was made as planned; one-tailed P only with a recorded
-  // prediction; say whether n was chosen in advance.
-  gpDontPHack: { label: "GraphPad Statistics Guide: Advice: Don't P-Hack",
-    url: `${S}stat_advice_dont_p-hack.htm` },
   motulsky2014: { label: "Motulsky 2014, Common misconceptions about data analysis and statistics, Naunyn-Schmiedeberg's Arch Pharmacol 387:1017",
     url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4203998/" },
   // ARRIVE 2.0: 1 study design (control groups, experimental unit),
@@ -263,6 +301,10 @@ export const SRC = {
   // inflate false positives; use the unit or a multilevel model.
   aarts2014: { label: "Aarts et al. 2014, A solution to dependency: using multilevel analysis to accommodate nested data, Nat Neurosci 17:491",
     url: "https://doi.org/10.1038/nn.3648" },
+  // "Inhibitors that bind to a single binding site on the enzyme should yield
+  // concentration response curves with a Hill slope of 1.0" (read 2026-12-22).
+  assayGuidance: { label: "Assay Guidance Manual (NIH/NCATS), Validating Identity, Mass Purity and Enzymatic Purity of Enzyme Preparations",
+    url: "https://www.ncbi.nlm.nih.gov/books/NBK53196/" },
   // Planning a dose series (P-97): at least two concentrations beyond each
   // bend point for a relative IC50; the bend points of the 4PL.
   sebaugh2011: { label: "Sebaugh 2011, Guidelines for accurate EC50/IC50 estimation, Pharm Stat 10:128",
@@ -455,9 +497,6 @@ export const SRC = {
   // Initial rates: the early, linear part of the progress curve.
   bisswanger2014: { label: "Bisswanger 2014, Enzyme assays, Perspectives in Science 1:41",
     url: "https://doi.org/10.1016/j.pisc.2014.02.005" },
-  // Area under the curve by the trapezoid rule, and its SE from replicates.
-  gpAuc: { label: "GraphPad Statistics Guide: Area under the curve",
-    url: `${S}stat_area_under_the_curve.htm` },
   bailer1988: { label: "Bailer 1988, Testing for the equality of area under the curves when using destructive measurement techniques, J Pharmacokinet Biopharm 16:303",
     url: "https://doi.org/10.1007/BF01062139" },
   // Competing risks: cumulative incidence and Gray's test.

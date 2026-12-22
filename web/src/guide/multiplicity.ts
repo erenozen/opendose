@@ -100,7 +100,7 @@ export function multiplicityChip(f: MultiplicityFacts): Chip {
           + "at 5%. ")
       + `Or keep these tests and adjust their ${f.k} P values together (Holm-Šídák).`,
     action: "multiplicity",
-    sources: [SRC.gpMultipleProblem, SRC.gpMultipleComparisons, SRC.holm1979],
+    sources: [SRC.hbsMultiple, SRC.leeLee2018, SRC.holm1979],
   };
 }
 

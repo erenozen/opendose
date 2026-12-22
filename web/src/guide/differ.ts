@@ -47,10 +47,10 @@ export function differNotes(ctx: ResultContext): DifferItem[] {
     case "column_statistics": {
       items.push({ topic: "Percentiles (quartiles, median CI)",
         used: o.percentileMethod === "prism"
-          ? "Rank (n + 1)p (Hyndman & Fan definition 6), as GraphPad Prism computes them."
+          ? "Rank (n + 1)p (Hyndman & Fan definition 6)."
           : "Linear interpolation between order statistics (Hyndman & Fan definition 7).",
         elsewhere: "Definition 7 is the default in R (quantile type 7), NumPy and Excel "
-          + "PERCENTILE.INC; Prism and Excel PERCENTILE.EXC use definition 6. Switch under "
+          + "PERCENTILE.INC; Excel PERCENTILE.EXC uses definition 6. Switch under "
           + "the analysis options to match." });
       items.push({ topic: "Normality tests",
         used: "Shapiro-Wilk, D'Agostino-Pearson (needs n ≥ 8) and Anderson-Darling as selected; "
@@ -83,7 +83,7 @@ export function differNotes(ctx: ResultContext): DifferItem[] {
           ? " (exact, ties included, when the smaller group has up to 100 values)"
           : " (exact, ties included, with fewer than 200 pairs)"}.`,
         elsewhere: "R's wilcox.test switches to the normal approximation with a continuity "
-          + "correction as soon as there are ties; SPSS reports the asymptotic P by default." });
+          + "correction as soon as there are ties; some programs report the asymptotic P by default." });
       if (kind === "ttest:wilcoxon") {
         items.push({ topic: "Zero differences",
           used: o.zeroMethod === "pratt" ? "Ranked, then ignored (Pratt)." : "Dropped before ranking (Wilcoxon).",
@@ -120,7 +120,7 @@ export function differNotes(ctx: ResultContext): DifferItem[] {
       break;
     case "rm_anova":
       items.push({ topic: "Sphericity", used: "Geisser-Greenhouse corrected P reported (and the P assuming sphericity).",
-        elsewhere: "R's aov() with an Error() term gives only the uncorrected P; SPSS shows several corrections." });
+        elsewhere: "R's aov() with an Error() term gives only the uncorrected P; some programs show several corrections." });
       items.push({ topic: "Missing values", used: "Rows with any missing value are dropped.",
         elsewhere: "Mixed-effects models keep incomplete subjects and give different results." });
       break;
@@ -194,7 +194,7 @@ export function differNotes(ctx: ResultContext): DifferItem[] {
       break;
     case "survival":
       items.push({ topic: "Curve comparison", used: "Log-rank (Mantel-Cox) in two forms, Peto Σ(O−E)²/E and the variance form, plus Gehan-Breslow-Wilcoxon.",
-        elsewhere: "R's survdiff(rho = 0) prints the variance form of the log-rank test; GraphPad Prism reports the Peto form. rho = 1 is the Peto-Peto variant, not Gehan." });
+        elsewhere: "R's survdiff(rho = 0) prints the variance form of the log-rank test; some programs report the Peto form. rho = 1 is the Peto-Peto variant, not Gehan." });
       items.push({ topic: "Hazard ratio", used: "Mantel-Haenszel method, HR = exp((O − E)/V).",
         elsewhere: "Cox regression (R's coxph) and the logrank O/E ratio give slightly different HRs." });
       items.push({ topic: "Confidence bands", used: "Greenwood variance with the log-log transformation.",

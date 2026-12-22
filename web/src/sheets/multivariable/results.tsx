@@ -511,7 +511,7 @@ export function PoissonResults({ result }: ResultsProps<PoissonOptions, PoissonR
         )}
       </div>
       <p className="hint-block">
-        Pseudo R² = (LLfit − LL0) / (LLmax − LL0), deviance = 2(LLmax − LLfit) (GraphPad curve-fitting guide).
+        Pseudo R² = (LLfit − LL0) / (LLmax − LL0), deviance = 2(LLmax − LLfit).
         {quasi
           ? " F = G / (number of predictors) / φ, the quasi-likelihood test against the intercept-only model; "
             + "quasi-Poisson has no likelihood, so no AICc."

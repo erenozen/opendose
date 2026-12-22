@@ -417,8 +417,8 @@ export default function ControlsPanel({
               ) : (
                 <>
                   By default the weights come from the fitted curve, are held fixed
-                  within each iteration and are then recomputed, as the Prism guide
-                  describes. Minimising directly treats Σ w(Ŷ)·(Y − Ŷ)² as the
+                  within each iteration and are then recomputed (iteratively
+                  reweighted least squares). Minimising directly treats Σ w(Ŷ)·(Y − Ŷ)² as the
                   objective, the weights moving with the parameters, as R&apos;s nls
                   with weights = 1/fitted does. The estimates differ slightly
                   (Puromycin, treated: Vmax 207.78 vs 206.83).

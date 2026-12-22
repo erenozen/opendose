@@ -205,7 +205,7 @@ export default function AnalysisPlanView({ sheet }: { sheet: InfoSheet & { plan:
       <h4>In the methods text</h4>
       <p className="plan-methods">{planMethodsSentence(plan, devs)}</p>
       <p className="plan-sources">
-        {[SRC.gpDontPHack, SRC.motulsky2014, SRC.gpTails, SRC.arriveProtocol].map((s) => (
+        {[SRC.simmons2011, SRC.motulsky2014, SRC.hbsTails, SRC.arriveProtocol].map((s) => (
           <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>
         ))}
       </p>

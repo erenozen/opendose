@@ -206,8 +206,7 @@ function ConstrainNote({ o }: { o: PlateOptions }) {
           ? "here both controls are on the plate, so it is reasonable"
           : "with % of vehicle the kill control rarely sits at exactly 0%, so the default leaves them free"})
         and the curve does not reach a plateau within the doses tested. With well-defined plateaus
-        in the data, fit them (curve-fitting guidance of the GraphPad Prism guide, "normalizing
-        dose-response data").
+        in the data, fit them (Weimer et al. 2012, Toxicol Lett 213:292).
       </p>
       <p>
         <strong>Relative vs absolute IC50.</strong> The fit reports the relative IC50: the

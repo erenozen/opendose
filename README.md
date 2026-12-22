@@ -431,7 +431,7 @@ sheets that follow the data.
 
 ### Reporting
 
-- One P-value style for the whole project (GraphPad, APA 7 or NEJM; "ns"
+- One P-value style for the whole project (Standard, APA 7 or NEJM; "ns"
   can be hidden), set in Preferences → Reporting and used by results
   tables, sentences, legends, star scales and graph brackets; a graph
   can override it.

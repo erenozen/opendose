@@ -116,7 +116,7 @@ export function SurvivalOptions({ graph }: GraphOptionsProps) {
         options={[["none", "Not shown"], ["band", "Shaded band"], ["lines", "Dotted lines"]] as const}
         onChange={(ci) => set({ ...s, ci: ci as SurvivalCi })} />
       <OptNote>The interval is each curve's pointwise CI from the Kaplan-Meier table (log-log
-        transform, as Prism). For death it is 1 − the survival limits.</OptNote>
+        transform). For death it is 1 − the survival limits.</OptNote>
       <OptCheck label="Mark censored subjects (ticks)" checked={s.censorMarks}
         onChange={(censorMarks) => set({ ...s, censorMarks })} />
       <OptSlider label="Nudge curves apart" value={s.nudge} min={0} max={3} step={0.25}

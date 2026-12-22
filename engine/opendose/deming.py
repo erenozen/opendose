@@ -150,5 +150,5 @@ def deming(x, y, *, sd_x=None, sd_y=None, lam=None, ci_level: float = 0.95,
                            "p": float(2 * stats.t.sf(abs(t1), df))},
             "intercept_vs_0": {"t": abs(t0), "df": df,
                                "p": float(2 * stats.t.sf(abs(t0), df))},
-            "note": "not a Prism option; t tests with the SEs above"}
+            "note": "t tests with the SEs above"}
     return out

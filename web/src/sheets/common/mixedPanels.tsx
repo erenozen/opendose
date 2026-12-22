@@ -396,7 +396,7 @@ export function MixedUnitResults({ options, result: r }: ResultsProps<MixedUnitO
         </table>
         <p className="hint-block">Denominator df: {String(r.df_method ?? "")}.</p>
       </section>
-      <Sources list={[MIXED_SRC.gpNested, MIXED_SRC.aarts2014, MIXED_SRC.lazic2010, MIXED_SRC.lme4]} />
+      <Sources list={[MIXED_SRC.hbsNested, MIXED_SRC.aarts2014, MIXED_SRC.lazic2010, MIXED_SRC.lme4]} />
     </div>
   );
 }

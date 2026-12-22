@@ -129,7 +129,7 @@ export default function PlanCheck({ sheet, data, readOnly }: {
             <button type="button" data-still className="linkish" onClick={() => select(ps.id)}>Open the analysis plan</button>
           </p>
           <p className="guide-chip-sources">
-            {[SRC.gpDontPHack, SRC.motulsky2014, SRC.arriveProtocol].map((s) => (
+            {[SRC.simmons2011, SRC.motulsky2014, SRC.arriveProtocol].map((s) => (
               <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="guide-source">{s.label}</a>
             ))}
           </p>

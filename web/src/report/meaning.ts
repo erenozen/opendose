@@ -72,9 +72,6 @@ export interface Meaning {
 
 // ------------------------------------------------------------- sources
 
-const GP_S = "https://www.graphpad.com/guides/prism/latest/statistics/";
-const GP_C = "https://www.graphpad.com/guides/prism/latest/curve-fitting/";
-
 export const MEANING_SOURCES = {
   // P is computed assuming the null; it is not the probability the null is
   // true; P > 0.05 is not evidence for the null; a 95% CI is not a 95%
@@ -88,46 +85,6 @@ export const MEANING_SOURCES = {
   // kappa = (observed − chance agreement) / (1 − chance agreement).
   cohen1960: { label: "Cohen 1960, A coefficient of agreement for nominal scales, Educ Psychol Meas 20:37",
     url: "https://doi.org/10.1177/001316446002000104" },
-  // Sources below were loaded and read on 2026-10-09.
-  gpUnpairedT: { label: "GraphPad Statistics Guide: Interpreting results: Unpaired t",
-    url: `${GP_S}how_the_unpaired_t_test_works2.htm` },
-  gpPairedT: { label: "GraphPad Statistics Guide: Interpreting results: Paired t",
-    url: `${GP_S}interpretingpairedttests.htm` },
-  // Compares distributions of ranks; medians only if the shapes are equal.
-  gpMannWhitney: { label: "GraphPad Statistics Guide: Interpreting results: Mann-Whitney test",
-    url: `${GP_S}how_the_mann-whitney_test_works.htm` },
-  // "This does not imply that every mean is different from every other mean."
-  gpOneWay: { label: "GraphPad Statistics Guide: Interpreting results: One-way ANOVA",
-    url: `${GP_S}f_ratio_and_anova_table_%28one-way_anova%29.htm` },
-  // The interaction tests whether the differences between columns are
-  // consistent across rows.
-  gpInteraction: SRC.gpTwoWayResults,
-  // r² is the fraction of variance shared; another variable may influence both.
-  gpCorrelation: { label: "GraphPad Statistics Guide: Interpreting results: Correlation",
-    url: `${GP_S}stat_interpreting_results_correlati.htm` },
-  // "It equals the change in Y for each unit change in X."
-  gpSlope: { label: "GraphPad Curve Fitting Guide: Slope and intercept",
-    url: `${GP_C}slopeandintercept.htm` },
-  gpMultipleReg: { label: "GraphPad Curve Fitting Guide: Parameter values from multiple regression",
-    url: `${GP_C}reg_parameter-values-from-multiple.htm` },
-  gpLogisticOr: { label: "GraphPad Curve Fitting Guide: Odds ratios (multiple logistic regression)",
-    url: `${GP_C}reg_multiple_logistic_results_odds_ratios.htm` },
-  // "the ratio of proportions".
-  gpRelativeRisk: { label: "GraphPad Statistics Guide: Interpreting results: Relative risk",
-    url: `${GP_S}stat_interpreting_results_contingen.htm` },
-  // The odds ratio approximates the relative risk only for rare outcomes.
-  gpOddsRatio: { label: "GraphPad Statistics Guide: Interpreting results: Odds ratio",
-    url: `${GP_S}stat_interpreting_results_odds_rati.htm` },
-  gpContingencyP: { label: "GraphPad Statistics Guide: Interpreting results: P values from contingency tables",
-    url: `${GP_S}stat_interpreting_results_contingen_2_2.htm` },
-  gpNestedT: { label: "GraphPad Statistics Guide: Interpreting results: Nested t test",
-    url: `${GP_S}stat_interpreting-results-nested-t-.htm` },
-  // EC50: halfway between Bottom and Top.
-  gpEc50: { label: "GraphPad Curve Fitting Guide: The EC50",
-    url: `${GP_C}reg_the_ec50.htm` },
-  // A standard slope is 1.0; steeper curves have larger slopes.
-  gpHillSlope: { label: "GraphPad Curve Fitting Guide: Hill slope",
-    url: `${GP_C}reg_hill_slope.htm` },
 } satisfies Record<string, Source>;
 
 const S = MEANING_SOURCES;
@@ -242,12 +199,12 @@ function ttestMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle): 
         return meaning(`On average ${b} was ${withUnit(abs(x.d), unit)} ${dir} than ${a}${means}`
           + `${x.ci ? `, 95% CI ${ciWords(x.ci, unit)}` : ""}; a difference this large would be unusual `
           + `(${P(p, style)}) if the groups did not differ.`,
-        [S.gpUnpairedT, S.greenland2016], MIS_SIG(P(p, style)), test);
+        [SRC.hbsTwoSampleT, S.greenland2016], MIS_SIG(P(p, style)), test);
       }
       return meaning(`${b} averaged ${withUnit(abs(x.d), unit)} ${dir} than ${a}${means}, but the data do not `
         + `show a difference (${P(p, style)})${x.ci ? `: the 95% CI runs from ${ciWords(x.ci, unit)}, so `
           + "they are compatible with no difference and with differences of that size" : ""}.`,
-      [S.gpUnpairedT, S.amrhein2019], MIS_NS, test);
+      [SRC.hbsTwoSampleT, S.amrhein2019], MIS_NS, test);
     }
     case "paired_t": {
       const x = bMinusA(r.mean_difference, r.ci_difference);
@@ -259,11 +216,11 @@ function ttestMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle): 
         return meaning(`Within each pair, ${b} was on average ${withUnit(abs(x.d), unit)} ${dir} than ${a}${pairs}`
           + `${x.ci ? ` (95% CI ${ciWords(x.ci, unit)})` : ""}; a mean change this large would be unusual `
           + `(${P(p, style)}) if there were no consistent difference within pairs.`,
-        [S.gpPairedT, S.greenland2016], MIS_SIG(P(p, style)), test);
+        [SRC.hbsPairedT, S.greenland2016], MIS_SIG(P(p, style)), test);
       }
       return meaning(`Within pairs, ${b} averaged ${withUnit(abs(x.d), unit)} ${dir} than ${a}${pairs}, but the data `
         + `do not show a consistent difference (${P(p, style)})${x.ci ? `: the 95% CI runs from ${ciWords(x.ci, unit)}` : ""}.`,
-      [S.gpPairedT, S.amrhein2019], MIS_NS, test);
+      [SRC.hbsPairedT, S.amrhein2019], MIS_NS, test);
     }
     case "ratio_paired_t": {
       const g = r.geometric_mean_ratio;
@@ -274,11 +231,11 @@ function ttestMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle): 
       if (sig) {
         return meaning(`On average ${a} was ${fmt(g)} times ${b} within a pair${ci}; a ratio this far from 1 `
           + `would be unusual (${P(p, style)}) if the matched values did not differ.`,
-        [SRC.gpRatioPaired, S.greenland2016], MIS_SIG(P(p, style)), test);
+        [SRC.blandAltmanTransform1996, S.greenland2016], MIS_SIG(P(p, style)), test);
       }
       return meaning(`On average ${a} was ${fmt(g)} times ${b} within a pair, but the data do not show a `
         + `consistent ratio other than 1 (${P(p, style)})${c ? `: the 95% CI runs from ${fmt(c[0])} to ${fmt(c[1])}` : ""}.`,
-      [SRC.gpRatioPaired, S.amrhein2019], MIS_NS, test);
+      [SRC.blandAltmanTransform1996, S.amrhein2019], MIS_NS, test);
     }
     case "mann_whitney":
     case "wilcoxon_matched_pairs": {
@@ -298,10 +255,10 @@ function ttestMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle): 
         return meaning(`${mw ? `Values in ${b} tended to be ${dir} than in ${a}` : `Within pairs, ${b} tended to be ${dir} than ${a}`}`
           + `${meds}${shift}; ranks this far apart would be unusual (${P(p, style)}) if `
           + `${mw ? "both came from the same distribution" : "there were no consistent difference within pairs"}.`,
-        [mw ? S.gpMannWhitney : SRC.gpNonparametric, S.greenland2016], mis, test);
+        [mw ? SRC.hart2001 : SRC.nahm2016, S.greenland2016], mis, test);
       }
       return meaning(`The data do not show that values in ${b} differ from ${a}${meds} (${P(p, style)})${shift}.`,
-        [mw ? S.gpMannWhitney : SRC.gpNonparametric, S.amrhein2019], mw ? mis : MIS_NS, test);
+        [mw ? SRC.hart2001 : SRC.nahm2016, S.amrhein2019], mw ? mis : MIS_NS, test);
     }
     case "kolmogorov_smirnov":
       return ksMeaning({ ...r, p: p }, a, b, style);
@@ -322,11 +279,11 @@ function logTtestMeaning(r: R, a: string, b: string, p: number, style: PStyle): 
   if (p < ALPHA) {
     return meaning(`The geometric mean of ${a} was ${fold(r.ratio)} times that of ${b}${ci}; a ratio this far from 1 `
       + `would be unusual (${P(p, style)}) if the groups did not differ.`,
-    [S.gpUnpairedT, S.greenland2016], MIS_SIG(P(p, style)), test);
+    [SRC.hbsTwoSampleT, S.greenland2016], MIS_SIG(P(p, style)), test);
   }
   return meaning(`The geometric mean of ${a} was ${fold(r.ratio)} times that of ${b}, but the data do not show a `
     + `difference (${P(p, style)})${c ? `: the 95% CI runs from ${fold(c[0])}- to ${fold(c[1])}-fold` : ""}.`,
-  [S.gpUnpairedT, S.amrhein2019], MIS_NS, test);
+  [SRC.hbsTwoSampleT, S.amrhein2019], MIS_NS, test);
 }
 
 function ksMeaning(r: R, a: string, b: string, style: PStyle): Meaning | null {
@@ -336,10 +293,10 @@ function ksMeaning(r: R, a: string, b: string, style: PStyle): Meaning | null {
     return meaning(`The distributions of ${a} and ${b} differ in location, spread or shape; a gap between `
       + `their cumulative distributions this large${num(r.D) ? ` (D = ${fmt(r.D)})` : ""} would be unusual `
       + `(${P(r.p, style)}) if both came from the same distribution.`,
-    [SRC.gpNonparametric, S.greenland2016], MIS_SIG(P(r.p, style)), test);
+    [SRC.nahm2016, S.greenland2016], MIS_SIG(P(r.p, style)), test);
   }
   return meaning(`The data do not show that the distributions of ${a} and ${b} differ (${P(r.p, style)}).`,
-    [SRC.gpNonparametric, S.amrhein2019], MIS_NS, test);
+    [SRC.nahm2016, S.amrhein2019], MIS_NS, test);
 }
 
 // ------------------------------------------------------------- ANOVA
@@ -420,11 +377,11 @@ function oneWayMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle):
     return meaning(`The ${kWord}group ${what}${across} are not all the same: differences this large `
       + `would be unusual (${P(p, style)}) if every group came from the same population`
       + `${posthocClause(mc, unit) || "; ANOVA alone does not say which groups differ"}.`,
-    [S.gpOneWay, SRC.gpMcHowTo, S.greenland2016], MIS_ANOVA, test);
+    [SRC.hbsOneWay, SRC.kim2015PostHoc, S.greenland2016], MIS_ANOVA, test);
   }
   return meaning(`The data do not show differences among the ${kWord}group ${what}${across} `
     + `(${P(p, style)}); that is not evidence that they are equal.`,
-  [S.gpOneWay, S.amrhein2019], MIS_NS, test);
+  [SRC.hbsOneWay, S.amrhein2019], MIS_NS, test);
 }
 
 // ------------------------------------------------------------- two-way
@@ -448,7 +405,7 @@ function twoWayMeaning(r: R, o: R, t: MeaningTable | null | undefined, style: PS
   const test = r.analysis === "two_way_anova"
     ? "Two-way ANOVA: splits the variation into the two factors and their interaction."
     : "Two-way repeated-measures ANOVA: splits the variation into the two factors and their interaction, with subjects as a random factor.";
-  const sources = [S.gpInteraction, SRC.gpTwoWay];
+  const sources = [SRC.hbsTwoWay];
   if (pi < ALPHA) {
     let ex = "";
     const cm: unknown = r.cell_means;
@@ -496,7 +453,7 @@ function artMeaning(r: R, style: PStyle): Meaning | null {
   if (pi < ALPHA) {
     return meaning(`On aligned ranks, the effect of ${colF} differed between levels of ${rowF} `
       + `(interaction ${P(pi, style)}), so describe the effect of ${colF} at each level of ${rowF} `
-      + "rather than as one average.", [ART_SOURCE, S.gpInteraction, S.greenland2016], mis, test);
+      + "rather than as one average.", [ART_SOURCE, SRC.hbsTwoWay, S.greenland2016], mis, test);
   }
   const main = [num(pr) ? `${rowF} ${P(pr, style)}` : "", num(pc) ? `${colF} ${P(pc, style)}` : ""]
     .filter(Boolean).join("; ");
@@ -518,7 +475,7 @@ function correlationMeaning(r: R, style: PStyle): Meaning | null {
     : "Pearson correlation: how closely two variables follow a straight line together.";
   const mis = "one causes the other. A correlation does not show causation: both may follow a third factor, "
     + `and ${ranks ? "a rank correlation" : "r"} measures only a ${ranks ? "monotonic" : "straight-line"} association.`;
-  const src = [S.gpCorrelation];
+  const src = [SRC.hbsRegression];
   if (r.p_two_tailed < ALPHA) {
     const together = r.r > 0 ? "tend to rise together" : "move in opposite directions (as one rises the other tends to fall)";
     const share = !ranks && num(r.r_squared) ? `; a straight line through one accounts for about ${pct(100 * r.r_squared)} of the variation in the other` : "";
@@ -545,12 +502,12 @@ function linregMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle):
   if (p < ALPHA) {
     return meaning(`Each one-unit increase in ${x} goes with a change of ${fmt(s.value)} in ${y}${ci}; a slope this far `
       + `from zero would be unusual (${P(p, style)}) if ${y} did not change with ${x}.`,
-    [S.gpSlope, S.greenland2016],
+    [SRC.hbsRegression, S.greenland2016],
     "proof that the relationship is a straight line, or that X causes Y. A small P says only that the slope is not zero; check the residuals for curvature.",
     test);
   }
   return meaning(`The data do not show that ${y} changes with ${x} (${P(p, style)}): the slope ${fmt(s.value)}${ci} `
-    + "is compatible with no change and with changes of that size.", [S.gpSlope, S.amrhein2019], MIS_NS, test);
+    + "is compatible with no change and with changes of that size.", [SRC.hbsRegression, S.amrhein2019], MIS_NS, test);
 }
 
 /** "Sex[M]" → { variable: "Sex", level: "M" }. */
@@ -587,7 +544,7 @@ function regressionMeaning(r: R, style: PStyle): Meaning | null {
     return meaning(`${lead[0].toUpperCase()}${lead.slice(1)}${hold}; ${sig
       ? `an odds ratio this far from 1 would be unusual (${P(c.p, style)}) if ${variable} had no association with ${outcome}`
       : `the data do not show an association (${P(c.p, style)}), and the CI includes 1`}.`,
-    [S.gpLogisticOr, sig ? S.greenland2016 : S.amrhein2019], mis, test);
+    [SRC.sperandei2014, sig ? S.greenland2016 : S.amrhein2019], mis, test);
   }
   const est = c.estimate;
   const ci = ci2(c.ci);
@@ -598,7 +555,7 @@ function regressionMeaning(r: R, style: PStyle): Meaning | null {
   return meaning(`${lead[0].toUpperCase()}${lead.slice(1)}${hold}; ${sig
     ? `a coefficient this far from 0 would be unusual (${P(c.p, style)}) if ${variable} had no association with ${outcome}`
     : `the data do not show an association (${P(c.p, style)})`}.`,
-  [S.gpMultipleReg, sig ? S.greenland2016 : S.amrhein2019],
+  [SRC.hbsMultipleReg, sig ? S.greenland2016 : S.amrhein2019],
   sig ? "proof that the predictor causes the change. The coefficient describes an association, adjusted only for the other predictors in the model." : MIS_NS,
   "Multiple linear regression: estimates each predictor's association with the outcome, adjusted for the others.");
 }
@@ -640,7 +597,7 @@ function doseMeaning(r: R, t: MeaningTable | null | undefined): Meaning | null {
       return meaning(`For ${name}, the concentration giving half of the curve's effect lies `
         + `${flags.ec50_above_range ? "above the highest" : "below the lowest"} concentration tested, so the ${midKey} `
         + "is not determined by these data (the curve has no plateau on that side).",
-      [SRC.gpRelAbsIc50, SRC.gpAmbiguous]);
+      [SRC.sebaugh2011, SRC.raue2009]);
     }
     let steep = "";
     if (num(h) && h !== 0) {
@@ -651,7 +608,7 @@ function doseMeaning(r: R, t: MeaningTable | null | undefined): Meaning | null {
     }
     const more = sets.filter((d) => d?.fit?.params?.[midKey]).length > 1 ? " (first data set shown)" : "";
     return meaning(`${name}${more} gives a response halfway between its plateaus${span} at ${conc(mid.value, unit)}, its ${midKey}${ci}${steep}.`,
-    [S.gpEc50, S.gpHillSlope, SRC.gpRelAbsIc50, ...(boot ? [SRC.efron1987] : [])],
+    [SRC.sebaugh2011, SRC.assayGuidance, ...(boot ? [SRC.efron1987] : [])],
     `the ${midKey} as the concentration that gives a response of 50 (or 50% inhibition). It is relative: halfway between this curve's own Bottom and Top.`,
     "Nonlinear regression: fits the dose-response curve by least squares.");
   }
@@ -695,20 +652,20 @@ function survivalMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle
       + ratioCi("hazard ratio", hr.value, c);
     if (c && (c[0] > 1 || c[1] < 1)) {
       return meaning(`${lead}${num(p) ? `, log-rank ${P(p, style)}` : ""}${medT}.`,
-        [SRC.gpHazardRatio, SRC.gpMedianSurvival], mis, test);
+        [SRC.spruance2004, SRC.clark2003], mis, test);
     }
     return meaning(`${lead}; the CI includes 1, so the data do not show a difference in risk`
       + `${num(p) ? ` (log-rank ${P(p, style)})` : ""}${c ? ` and are compatible with ${g0}'s hazard being anywhere from ${fmt(c[0])} to ${fmt(c[1])} times ${g1}'s` : ""}${medT}.`,
-    [SRC.gpHazardRatio, S.amrhein2019], mis, test);
+    [SRC.spruance2004, S.amrhein2019], mis, test);
   }
   if (!num(p)) return null;
   if (p < ALPHA) {
     return meaning(`The survival curves of ${list(names)} are not all the same: differences this large would be unusual `
       + `(log-rank ${P(p, style)}) if every group had the same survival${medT}.`,
-    [SRC.gpSurvival, S.greenland2016], MIS_SIG(P(p, style)), test);
+    [SRC.clark2003, S.greenland2016], MIS_SIG(P(p, style)), test);
   }
   return meaning(`The data do not show that the survival of ${list(names)} differs (log-rank ${P(p, style)})${medT}.`,
-    [SRC.gpSurvival, S.amrhein2019], MIS_NS, test);
+    [SRC.clark2003, S.amrhein2019], MIS_NS, test);
 }
 
 function coxMeaning(r: R, style: PStyle): Meaning | null {
@@ -727,9 +684,9 @@ function coxMeaning(r: R, style: PStyle): Meaning | null {
   const mis = "a ratio of median survival times or of the share of subjects with the event. It compares event "
     + "rates at each moment and assumes their ratio stays the same over time (see the proportional-hazards test).";
   const sig = ci ? ci[0] > 1 || ci[1] < 1 : num(c.p) && c.p < ALPHA;
-  if (sig) return meaning(`${lead}${num(c.p) ? ` (${P(c.p, style)})` : ""}.`, [SRC.gpHazardRatio, S.greenland2016], mis, test);
+  if (sig) return meaning(`${lead}${num(c.p) ? ` (${P(c.p, style)})` : ""}.`, [SRC.spruance2004, S.greenland2016], mis, test);
   return meaning(`${lead}; the CI includes 1, so the data do not show a difference in risk${num(c.p) ? ` (${P(c.p, style)})` : ""}.`,
-    [SRC.gpHazardRatio, S.amrhein2019], mis, test);
+    [SRC.spruance2004, S.amrhein2019], mis, test);
 }
 
 // ------------------------------------------------------------- contingency
@@ -755,18 +712,18 @@ function contingencyMeaning(r: R, t: MeaningTable | null | undefined, style: PSt
     const mis = "the odds ratio as a relative risk. Odds ratios lie further from 1 than relative risks unless the outcome is rare.";
     if (p < ALPHA) {
       return meaning(`${lead}; an association this strong would be unusual (${P(p, style)}, ${how}) if group and outcome were unrelated.`,
-        [S.gpRelativeRisk, S.gpOddsRatio, S.gpContingencyP], mis, test);
+        [SRC.ranganathan2015, SRC.blandAltman2000, SRC.hbsFisher], mis, test);
     }
     return meaning(`${lead}; the data do not show an association (${P(p, style)}, ${how}), and the CI is compatible with no difference in risk.`,
-      [S.gpRelativeRisk, S.gpOddsRatio, S.amrhein2019], mis, test);
+      [SRC.ranganathan2015, SRC.blandAltman2000, S.amrhein2019], mis, test);
   }
   if (p < ALPHA) {
     return meaning(`How ${cols.length ? list(cols) : "the outcomes"} are distributed differs among ${rows.length ? list(rows) : "the rows"}: `
       + `an association this strong would be unusual (${P(p, style)}, ${how}) if rows and columns were unrelated.`,
-    [S.gpContingencyP, S.greenland2016], MIS_SIG(P(p, style)), test);
+    [SRC.hbsFisher, S.greenland2016], MIS_SIG(P(p, style)), test);
   }
   return meaning(`The data do not show an association between the rows and the columns (${P(p, style)}, ${how}).`,
-    [S.gpContingencyP, S.amrhein2019], MIS_NS, test);
+    [SRC.hbsFisher, S.amrhein2019], MIS_NS, test);
 }
 
 function proportionMeaning(r: R, style: PStyle): Meaning | null {
@@ -780,8 +737,8 @@ function proportionMeaning(r: R, style: PStyle): Meaning | null {
   const lead = `${pct(100 * g[0].proportion)} of ${names[0]} vs. ${pct(100 * g[1].proportion)} of ${names[1]}${ci}`;
   const test = "Comparison of two proportions with Fisher's exact test.";
   if (p < ALPHA) return meaning(`${lead}; a gap this large would be unusual (${P(p, style)}) if the true proportions were equal.`,
-    [S.gpContingencyP, S.greenland2016], MIS_SIG(P(p, style)), test);
-  return meaning(`${lead}; the data do not show a difference (${P(p, style)}).`, [S.gpContingencyP, S.amrhein2019], MIS_NS, test);
+    [SRC.hbsFisher, S.greenland2016], MIS_SIG(P(p, style)), test);
+  return meaning(`${lead}; the data do not show a difference (${P(p, style)}).`, [SRC.hbsFisher, S.amrhein2019], MIS_NS, test);
 }
 
 function kappaMeaning(r: R): Meaning | null {
@@ -802,9 +759,9 @@ function mcnemarMeaning(r: R, style: PStyle): Meaning | null {
   const lead = disc ? `Of the pairs whose two outcomes disagreed, ${disc[0]} went one way and ${disc[1]} the other` : "The paired proportions were compared";
   const test = "McNemar's test: compares two paired proportions using only the pairs that disagree.";
   if (p < ALPHA) return meaning(`${lead}; an imbalance this large would be unusual (${P(p, style)}) if both outcomes were equally likely to change.`,
-    [S.gpContingencyP, S.greenland2016], MIS_SIG(P(p, style)), test);
+    [SRC.hbsFisher, S.greenland2016], MIS_SIG(P(p, style)), test);
   return meaning(`${lead}; the data do not show that the paired proportions differ (${P(p, style)}).`,
-    [S.gpContingencyP, S.amrhein2019], MIS_NS, test);
+    [SRC.hbsFisher, S.amrhein2019], MIS_NS, test);
 }
 
 // ------------------------------------------------------------- nested
@@ -819,7 +776,7 @@ function nestedMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle):
     ? `; the test counts the ${nSub} subcolumns${per}, not the ${nVal} values, so its df is ${fmt(dfNum)}` : "";
   const mis = "every value as an independent replicate. Values in one subcolumn (one animal, one dish) are not "
     + "independent, so n is the number of subcolumns, which is why the CI is wider than a plain t test's.";
-  const sources = [r.analysis === "nested_t_test" ? S.gpNestedT : SRC.gpNested, SRC.lazic2010];
+  const sources = [SRC.hbsNested, SRC.lazic2010];
   if (r.analysis === "nested_t_test") {
     if (!num(r.p) || !num(r.difference)) return null;
     const [x, y] = String(r.comparison ?? "").split(" - ");
@@ -843,7 +800,7 @@ function nestedMeaning(r: R, t: MeaningTable | null | undefined, style: PStyle):
     return meaning(`The ${groups.length || ""} group means${groups.length ? ` (${list(groups)})` : ""} are not all the same `
       .replace("The  group", "The group")
       + `(${P(r.p, style)})${counts}${posthocClause(r.multiple_comparisons, unit)}.`,
-    [...sources, S.gpOneWay], mis, test);
+    [...sources, SRC.hbsOneWay], mis, test);
   }
   return meaning(`The data do not show differences among the group means (${P(r.p, style)})${counts}.`,
     [...sources, S.amrhein2019], mis, test);
@@ -862,11 +819,11 @@ function columnStatsMeaning(r: R, t: MeaningTable | null | undefined, style: PSt
   const mean = num(m) ? ` (mean ${withUnit(fmt(m), unit)})` : "";
   if (tt.p_two_tailed < ALPHA) {
     return meaning(`${ds.name}${mean} differs from ${fmt(h)}: a mean this far from it would be unusual `
-      + `(${P(tt.p_two_tailed, style)}) if the population mean were ${fmt(h)}.`, [SRC.gpOneSample, S.greenland2016],
+      + `(${P(tt.p_two_tailed, style)}) if the population mean were ${fmt(h)}.`, [SRC.hbsOneSampleT, S.greenland2016],
     MIS_SIG(P(tt.p_two_tailed, style)), test);
   }
   return meaning(`The data do not show that ${ds.name}${mean} differs from ${fmt(h)} (${P(tt.p_two_tailed, style)}).`,
-    [SRC.gpOneSample, S.amrhein2019], MIS_NS, test);
+    [SRC.hbsOneSampleT, S.amrhein2019], MIS_NS, test);
 }
 
 function multiRowMeaning(r: R): Meaning | null {
@@ -875,7 +832,7 @@ function multiRowMeaning(r: R): Meaning | null {
   const fdr = r.approach === "fdr";
   return meaning(`${r.n_flagged} of ${r.n_tests} rows ${fdr ? "are discoveries" : "differ"} after ${method}; with one test `
     + "per row, some small P values occur by chance alone, which is what the correction allows for.",
-  [SRC.gpMultipleProblem, SRC.gpAdjustedP],
+  [SRC.hbsMultiple, SRC.chen2017],
   "the rows that were not flagged as rows without a difference. They are rows where these data do not show one.",
   "Multiple t tests, one per row, with a correction for the number of tests.");
 }
@@ -1087,7 +1044,7 @@ function threeWayMeaning(r: R, style: PStyle): Meaning | null {
   const mains = byTerm(/^[ABC]$/);
   const name = (k: string) => k.replace(/ x /g, " × ");
   const test = "Three-way ANOVA: splits the variation into three factors, their three two-way interactions and the three-way interaction.";
-  const sources = [SRC.gpThreeWay, S.gpInteraction];
+  const sources = [SRC.osbFactorial, SRC.hbsTwoWay];
   const MIS3 = "a significant main effect as an effect that holds at every level of the other factors. "
     + "With an interaction, the effect of one factor depends on the levels of the others.";
   if (three && three[1].p < ALPHA) {
@@ -1125,7 +1082,7 @@ function nwayMeaning(r: R, style: PStyle): Meaning | null {
   const k = Array.isArray(r.factor_names) ? r.factor_names.length : 0;
   const test = `${k}-way factorial ANOVA: splits the variation into ${k} factors and every interaction among them `
     + `(${terms.length} terms, each tested against the residual).`;
-  const sources = [SRC.gpThreeWay, S.gpInteraction];
+  const sources = [SRC.osbFactorial, SRC.hbsTwoWay];
   const MIS = "a significant main effect as an effect that holds at every level of the other factors. "
     + "With an interaction, the effect of one factor depends on the levels of the others.";
   const inter = terms.filter((t) => parts(t).length > 1);
@@ -1176,7 +1133,7 @@ function mixedUnitMeaning(r: R, style: PStyle): Meaning | null {
   if (inter && inter.p < ALPHA) {
     const [a, b] = String(inter.term).split(/\s*(?:×|:| x )\s*/);
     return meaning(`The effect of ${b} differed between levels of ${a} (interaction ${fdf(inter)})${counts}${icc}, `
-      + `so describe the effect of ${b} at each level of ${a}.`, [...sources, S.gpInteraction, S.greenland2016], mis, test);
+      + `so describe the effect of ${b} at each level of ${a}.`, [...sources, SRC.hbsTwoWay, S.greenland2016], mis, test);
   }
   const mains = terms.filter((t) => t !== inter);
   const sig = mains.filter((t) => t.p < ALPHA);
@@ -1198,7 +1155,7 @@ function timecourseMeaning(r: R, style: PStyle): Meaning | null {
   const test = `Mixed-effects model for repeated measures: each subject measured at every time, with ${String(r.covariance?.label ?? "a covariance structure").toLowerCase()} for the repeated values.`;
   const mis = "a difference at one time point as a difference in the whole time course. The Group × Time interaction asks "
     + "whether the groups change differently over time; the comparisons at each time ask where they differ.";
-  const sources = [S.gpInteraction, SRC.gpMixed, SRC.aarts2014];
+  const sources = [SRC.hbsTwoWay, SRC.krueger2004, SRC.aarts2014];
   if (gt.p < ALPHA) {
     let ex = "";
     const withD = cmp.filter((c) => num(c.difference));
@@ -1255,10 +1212,10 @@ function subjectAucMeaning(r: R, style: PStyle): Meaning | null {
   const mis = "the repeated values of a subject as independent replicates. Here each subject counts once, through its own summary value.";
   if (cmp.p < ALPHA) {
     return meaning(`Each subject's ${what} differs between the groups${n ? ` (subjects: ${n})` : ""}: a difference this large would be unusual `
-      + `(${P(cmp.p, style)}) if the groups did not differ${diff}.`, [SRC.gpIndependent, S.greenland2016], mis, test);
+      + `(${P(cmp.p, style)}) if the groups did not differ${diff}.`, [SRC.hbsIndependence, S.greenland2016], mis, test);
   }
   return meaning(`The data do not show that each subject's ${what} differs between the groups (${P(cmp.p, style)})${diff}.`,
-    [SRC.gpIndependent, S.amrhein2019], mis, test);
+    [SRC.hbsIndependence, S.amrhein2019], mis, test);
 }
 
 /** qPCR: the 2^-ΔΔCq fold change of each target against the calibrator. */
@@ -1292,7 +1249,7 @@ function qpcrMeaning(r: R, o: R, style: PStyle): Meaning | null {
 function withheldMeaning(): Meaning {
   return meaning("With one independent value in a group there is no estimate of the variability within groups, so no "
     + "P value or CI can say whether the groups differ; more independent experiments are needed.",
-  [SRC.gpIndependent], "technical replicates (wells, repeated reads) as independent values. They show the precision of "
+  [SRC.hbsIndependence], "technical replicates (wells, repeated reads) as independent values. They show the precision of "
     + "one measurement, not the variation between experiments.");
 }
 

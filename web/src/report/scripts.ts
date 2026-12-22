@@ -444,7 +444,7 @@ function regression(r: R, o: R): Part {
 
 const MIXED_DF = "statsmodels' mixedlm fits the same random-intercept model by REML but tests with Wald z: "
   + "it has no containment df, so its P values are smaller than OpenDose's; the estimates agree unless OpenDose "
-  + "let a variance component go negative (as Prism can), which mixedlm and lme4 hold at zero.";
+  + "let a variance component go negative, which mixedlm and lme4 hold at zero.";
 
 /** outcome ~ factors + (1 | grouping) of a multiple-variables table. */
 function mixedGrouping(r: R, o: R): Part {

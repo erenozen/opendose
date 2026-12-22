@@ -38,8 +38,7 @@ from __future__ import annotations
 from . import nlfit
 
 SOURCE = ("Motulsky & Christopoulos 2004, Fitting Models to Biological "
-          "Data, ch. 21-23; GraphPad curve-fitting guide, 'Comparing "
-          "models' and 'Comparing models of enzyme inhibition'")
+          "Data, ch. 21-23")
 
 # (simpler, more general) -> how the simpler is a special case
 KNOWN_NESTED = {

@@ -255,7 +255,7 @@ await page.waitForSelector('.pane-results[data-live="true"] .results-table', { t
     /Shapiro-Wilk on the 27 residuals: W = 0\.9764/.test(sw), sw);
   const advice = await page.locator(".pane-answer .resid-advice").first().innerText().catch(() => "");
   expect("P-11 fit: the advice reads the plots, not a P value, and cites its source",
-    /Look at the 27 residuals for a pattern/.test(advice) && /Source: GraphPad curve fitting guide/.test(advice)
+    /Look at the 27 residuals for a pattern/.test(advice) && /Source: NIST\/SEMATECH e-Handbook/.test(advice)
       && !/nonparametric/i.test(advice), advice.slice(0, 100));
 }
 
@@ -322,8 +322,8 @@ await page.waitForSelector('.pane-results[data-live="true"] .results-table', { t
   expect("P-15: worded as a design fact, with the t test on log values and its sources",
     /property of the design, fixed before any data were collected/.test(text)
       && /t test on the log of the values/.test(text) && /not from this result/.test(text)
-      && /Nonparametric tests with small and large samples/.test(text)
-      && /Analyzing ratios with logs/.test(text), text.slice(0, 160));
+      && /Nahm 2016/.test(text)
+      && /Keene 1995/.test(text), text.slice(0, 160));
   await liveResults(/Mann-Whitney U/);
   const pRow = await page.locator(".pane-results tr", { hasText: "P value (two-tailed" }).first()
     .innerText().catch(() => "");

@@ -103,7 +103,7 @@ function Body({ result, table, factors }: {
           difference of differences above, with its CI, is the comparison of the effects.
         </p>
         <p className="guide-chip-sources">
-          {[SRC.gelmanStern2006, SRC.nieuwenhuis2011, SRC.gpTwoWayResults].map((src) => (
+          {[SRC.gelmanStern2006, SRC.nieuwenhuis2011, SRC.hbsTwoWay].map((src) => (
             <a key={src.url} href={src.url} target="_blank" rel="noreferrer" className="guide-source">
               {src.label}</a>
           ))}

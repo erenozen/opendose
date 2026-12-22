@@ -32,12 +32,11 @@ export interface EquivalenceSpec {
   scale: MarginScale;
 }
 
-// Read 2026-11-23: the margin is "based on scientific or clinical
-// judgment" (GraphPad); TOST at alpha with the 1 - 2 alpha CI (Schuirmann;
+// The margin is "the maximum clinically acceptable difference" (Walker &
+// Nowacki, read 2026-12-22); TOST at alpha with the 1 - 2 alpha CI (Schuirmann;
 // Lakens); the margin is specified in advance (CONSORT, Piaggio et al.).
 export const TOST_SOURCES = [
-  { label: "GraphPad Statistics Guide: Testing for equivalence with confidence intervals or P values",
-    url: "https://www.graphpad.com/guides/prism/latest/statistics/stat_testing_for_equivalence_with_c.htm" },
+  { label: "Walker & Nowacki 2011, J Gen Intern Med 26:192", url: "https://doi.org/10.1007/s11606-010-1513-8" },
   { label: "Schuirmann 1987, J Pharmacokinet Biopharm 15:657", url: "https://doi.org/10.1007/BF01068419" },
   { label: "Lakens 2017, Soc Psychol Personal Sci 8:355", url: "https://doi.org/10.1177/1948550617697177" },
   { label: "Piaggio et al. 2012 (CONSORT for non-inferiority and equivalence trials), JAMA 308:2594",
