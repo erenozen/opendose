@@ -1,10 +1,12 @@
 """Reference values computed by R itself for engine/tests/test_r_models.py:
-the linear and generalized linear mixed models, the proportional-odds model
-and the four-parameter dose-response curve, on lme4's and ordinal's own data
-sets and on unbalanced data made here with fixed seeds.
+the linear and generalized linear mixed models with the comparisons after
+them, the proportional-odds model, the four-parameter dose-response curve and
+the less common curves, and cumulative incidence with Gray's test, on the R
+packages' own data sets and on unbalanced data made here with fixed seeds.
 
 The R part is reference/r_models.R (lme4 and lmerTest, with pbkrtest for
-the Kenward-Roger df; ordinal::clm; stats::nls). Nothing of the engine is
+the Kenward-Roger df; emmeans; ordinal::clm; stats::nls; cmprsk::cuminc).
+The curves' formulas are written out in CURVES below, in R. Nothing of the engine is
 used here. The test reads only r_models.json, so R is needed to regenerate
 the file, not to run the test; "versions" records what it was made with.
 
@@ -104,6 +106,99 @@ def dose_response(seed):
                           for v in x]}
 
 
+def competing(seed):
+    """Two to four groups followed in whole weeks (so with ties), two or
+    three kinds of event and some censored."""
+    g = np.random.default_rng(6000 + seed)
+    d = {"time": [], "event": [], "group": []}
+    kinds = 2 + seed % 2
+    for k in range(2 + seed % 3):
+        for _ in range(int(g.integers(15, 60))):
+            times = [g.exponential(s) for s in (30, 14 + 8 * k, 25, 40)[:kinds + 1]]
+            first = int(np.argmin(times))
+            d["time"].append(int(np.ceil(times[first])))
+            d["event"].append(first)
+            d["group"].append(f"g{k + 1}")
+    return d
+
+
+LOG = [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100, 300, 1000]
+HOURS = [0, 1, 2, 3, 4, 6, 8, 10, 12, 15, 18, 21, 24]
+# model: (the curve in R, the true values, the X values, SD of a value)
+CURVES = {
+    "asymmetric_5pl": ("Bottom + (Top - Bottom) / (1 + (2^(1/S) - 1) * (EC50/x)^HillSlope)^S",
+                       dict(Bottom=5, Top=100, EC50=1, HillSlope=1.3, S=0.5), LOG, 1),
+    "biphasic": ("Bottom + (Top - Bottom) * (Frac / (1 + (EC50_1/x)^nH1) + (1 - Frac) / (1 + (EC50_2/x)^nH2))",
+                 dict(Bottom=0, Top=100, Frac=0.4, EC50_1=0.03, nH1=1.5, EC50_2=20, nH2=1.4), LOG, 1),
+    "bell_shaped": ("Dip + (Plateau1 - Dip) / (1 + (EC50_1/x)^nH1) + (Plateau2 - Dip) / (1 + (x/EC50_2)^nH2)",
+                    dict(Dip=90, Plateau1=20, Plateau2=10, EC50_1=0.04, nH1=-1.3, EC50_2=30, nH2=-1.5), LOG, 1),
+    "weibull1": ("c + (d - c) * exp(-exp(b * (log(x) - log(e))))", dict(b=1.1, c=5, d=100, e=2), LOG, 2),
+    "weibull2": ("c + (d - c) * (1 - exp(-exp(b * (log(x) - log(e)))))", dict(b=-1.1, c=5, d=100, e=2), LOG, 2),
+    "brain_cousens": ("c + (d - c + f * x) / (1 + exp(b * (log(x) - log(e))))",
+                      dict(b=2.5, c=5, d=100, e=3, f=25), LOG, 2),
+    "brain_cousens_4": ("(d + f * x) / (1 + exp(b * (log(x) - log(e))))", dict(b=2.5, d=100, e=3, f=25), LOG, 2),
+    "two_site_competition": ("Bottom + (Top - Bottom) * (FracHi / (1 + 10^(x - LogIC50_HiAff))"
+                             " + (1 - FracHi) / (1 + 10^(x - LogIC50_LoAff)))",
+                             dict(Top=1000, Bottom=50, FracHi=0.5, LogIC50_HiAff=-8, LogIC50_LoAff=-5.5),
+                             [-10, -9.5, -9, -8.5, -8, -7.5, -7, -6.5, -6, -5.5, -5, -4.5, -4], 10),
+    "one_site_total": ("Bmax * x / (Kd + x) + NS * x + Background", dict(Bmax=800, Kd=5, NS=3, Background=40),
+                       [0, 1, 2, 4, 8, 15, 30, 60, 100, 150], 8),
+    "two_sites_specific": ("BmaxHi * x / (KdHi + x) + BmaxLo * x / (KdLo + x)",
+                           dict(BmaxHi=400, KdHi=0.3, BmaxLo=900, KdLo=60), LOG[1:], 5),
+    "specific_binding_hill": ("Bmax * x^h / (Kd^h + x^h)", dict(Bmax=500, Kd=4, h=1.7), LOG[4:], 8),
+    "allosteric_sigmoidal": ("Vmax * x^h / (Khalf^h + x^h)", dict(Vmax=50, h=2.2, Khalf=6), LOG[4:], 1),
+    "substrate_inhibition": ("Vmax * x / (Km + x * (1 + x/Ki))", dict(Vmax=60, Km=4, Ki=40), LOG[4:12], 1),
+    "michaelis_menten": ("Vmax * x / (Km + x)", dict(Vmax=60, Km=4), LOG[4:11], 2),
+    "one_phase_decay": ("(Y0 - Plateau) * exp(-K * x) + Plateau", dict(Y0=100, Plateau=12, K=0.25), HOURS, 3),
+    "one_phase_association": ("Y0 + (Plateau - Y0) * (1 - exp(-K * x))", dict(Y0=8, Plateau=90, K=0.2), HOURS, 3),
+    "two_phase_decay": ("Plateau + (Y0 - Plateau) * (PercentFast/100 * exp(-KFast * x)"
+                        " + (1 - PercentFast/100) * exp(-KSlow * x))",
+                        dict(Y0=100, Plateau=5, PercentFast=55, KFast=1.5, KSlow=0.12),
+                        [0, 0.25, 0.5, 1, 1.5, 2, 3, 5, 8, 12, 18, 25, 35, 50], 0.6),
+    "two_phase_association": ("Y0 + (Plateau - Y0) * (PercentFast/100 * (1 - exp(-KFast * x))"
+                              " + (1 - PercentFast/100) * (1 - exp(-KSlow * x)))",
+                              dict(Y0=5, Plateau=100, PercentFast=55, KFast=1.5, KSlow=0.12),
+                              [0, 0.25, 0.5, 1, 1.5, 2, 3, 5, 8, 12, 18, 25, 35, 50], 0.6),
+    "plateau_one_phase_decay": ("ifelse(x < X0, Y0, Plateau + (Y0 - Plateau) * exp(-K * (x - X0)))",
+                                dict(X0=4.6, Y0=100, Plateau=10, K=0.3), HOURS, 2),
+    "segmental_linear": ("ifelse(x < X0, Intercept1 + Slope1 * x, Intercept1 + Slope1 * X0 + Slope2 * (x - X0))",
+                         dict(Intercept1=10, Slope1=1, Slope2=6, X0=11), HOURS, 2),
+    "gaussian": ("Amplitude * exp(-0.5 * ((x - Mean)/SD)^2)", dict(Amplitude=80, Mean=11, SD=4), HOURS, 3),
+    "sum_two_gaussians": ("Amplitude1 * exp(-0.5 * ((x - Mean1)/SD1)^2) + Amplitude2 * exp(-0.5 * ((x - Mean2)/SD2)^2)",
+                          dict(Amplitude1=80, Mean1=5, SD1=1.6, Amplitude2=50, Mean2=16, SD2=3),
+                          list(range(0, 27)), 2),
+    "lorentzian": ("Amplitude / (1 + ((x - Center)/Width)^2)", dict(Amplitude=80, Center=11, Width=3), HOURS, 3),
+    "lognormal": ("(A/x) * exp(-0.5 * (log(x/GeoMean)/log(GeoSD))^2)", dict(A=400, GeoMean=8, GeoSD=1.8),
+                  HOURS[1:], 2),
+    "cumulative_gaussian_percent": ("100 * pnorm((x - Mean)/SD)", dict(Mean=11, SD=4), HOURS, 3),
+    "sine_wave_baseline": ("Amplitude * sin(2 * pi * x / Wavelength + PhaseShift) + Baseline",
+                           dict(Amplitude=20, Wavelength=24, PhaseShift=0.8, Baseline=50),
+                           list(range(0, 49, 3)), 3),
+    "damped_sine_wave": ("Amplitude * exp(-K * x) * sin(2 * pi * x / Wavelength + PhaseShift)",
+                         dict(Amplitude=40, Wavelength=24, PhaseShift=0.8, K=0.02), list(range(0, 73, 3)), 2),
+    "exponential_growth": ("Y0 * exp(K * x)", dict(Y0=5, K=0.12), HOURS, 2),
+    "exponential_plateau": ("YM - (YM - Y0) * exp(-K * x)", dict(Y0=10, YM=90, K=0.15), HOURS, 3),
+    "logistic_growth": ("YM * Y0 / ((YM - Y0) * exp(-K * x) + Y0)", dict(Y0=3, YM=100, K=0.4), HOURS, 2),
+    "gompertz_growth": ("YM * (Y0/YM)^(exp(-K * x))", dict(Y0=3, YM=100, K=0.2), HOURS, 2),
+    "beta_growth_decline": ("Ym * (1 + (Te - x)/(Te - Tm)) * (x/Te)^(Te/(Te - Tm))", dict(Ym=80, Te=17, Tm=11),
+                            HOURS[1:], 2),
+    "lq_percent_surviving": ("100 * exp(-(A * x + B * x^2))", dict(A=0.15, B=0.04), [0, 1, 2, 3, 4, 6, 8], 2),
+    "boltzmann_sigmoid": ("Bottom + (Top - Bottom) / (1 + exp((V50 - x)/Slope))",
+                          dict(Bottom=2, Top=98, V50=-25, Slope=7), list(range(-80, 41, 10)), 2),
+    "zwietering_gompertz": ("A * exp(-exp(MuMax * exp(1)/A * (Lag - x) + 1))", dict(A=1.5, MuMax=0.2, Lag=4),
+                            HOURS, 0.03),
+    "zwietering_logistic": ("A / (1 + exp(4 * MuMax/A * (Lag - x) + 2))", dict(A=1.5, MuMax=0.2, Lag=4), HOURS, 0.03),
+}
+
+
+def curve_points(model, truth, xs, sd, seed):
+    """Three values at each X around the true curve, which R draws: the
+    noise is made here and added there."""
+    g = np.random.default_rng(7000 + 100 * list(CURVES).index(model) + seed)
+    x = [v for v in xs for _ in range(3)]
+    return {"x": x, "noise": [round(float(e), 4) for e in g.normal(0, sd, len(x))]}
+
+
 def cases():
     out = {}
 
@@ -124,14 +219,14 @@ def cases():
     with open(os.path.join(HERE, "lmm_long.json")) as fh:
         animals = json.load(fh)["animals"]["records"]
     add("animals, slices, cells", "lmm", {k: [r[k] for r in animals] for k in animals[0]},
-        "current ~ genotype + size + (1 | animal/slice)",
+        "current ~ genotype + size + (1 | animal/slice)", compare=True,
         call={"factors": ["genotype"], "covariates": ["size"], "group": "animal",
               "subgroup": "slice"})
     for seed in range(1, 9):
         add(f"treatment x time {seed}", "lmm", treatment_by_time(seed),
-            "y ~ treat * time + (1 | animal)", call={"factors": ["treat", "time"], "group": "animal"})
+            "y ~ treat * time + (1 | animal)", compare=seed <= 3, call={"factors": ["treat", "time"], "group": "animal"})
     for seed in range(1, 5):
-        add(f"random slopes {seed}", "lmm", random_slopes(seed), "y ~ arm + x + (x | subj)",
+        add(f"random slopes {seed}", "lmm", random_slopes(seed), "y ~ arm + x + (x | subj)", compare=True,
             call={"factors": ["arm"], "covariates": ["x"], "group": "subj", "slopes": ["x"]})
 
     c = rows("lme4_cbpp.csv")
@@ -168,6 +263,20 @@ def cases():
                              "y": drc["lettuce"]["weight"]}, "4PL")
     for seed in range(1, 7):
         add(f"dose-response {seed}", "curve", dose_response(seed), "4PL")
+    for model, (formula, truth, xs, sd) in CURVES.items():
+        for seed in (1, 2):
+            add(f"{model} {seed}", "equation", curve_points(model, truth, xs, sd, seed), formula,
+                model=model, truth=truth)
+
+    codes = {"censor": 0, "death from cancer": 1, "death other causes": 2}
+    r = rows("tidycmprsk_trial.csv")
+    add("trial", "competing", {"time": column(r, "ttdeath", float), "group": column(r, "trt"),
+        "event": [codes[v] for v in column(r, "death_cr")]}, "cuminc", times=[5, 10, 15, 20, 30])
+    r = rows("mgus2_competing.csv")
+    add("mgus2", "competing", {"time": column(r, "etime", float), "group": column(r, "sex"),
+        "event": column(r, "event", int)}, "cuminc", times=[12, 60, 120, 240, 400])
+    for seed in range(1, 9):
+        add(f"competing risks {seed}", "competing", competing(seed), "cuminc", times=[2, 5, 10, 20, 40])
     return out
 
 
@@ -182,6 +291,8 @@ def main():
             made = json.load(fh)
     for name, case in data.items():
         case["r"] = made["results"][name]
+        if case["kind"] == "equation":  # the values R drew and fitted
+            case["data"] = {"x": case["data"]["x"], "y": case["r"].pop("y")}
     with open(os.path.join(HERE, "r_models.json"), "w") as fh:
         fh.write('{"versions": ' + json.dumps(made["versions"]) + ',\n"cases": {\n')
         fh.write(",\n".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in data.items()))

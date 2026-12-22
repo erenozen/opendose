@@ -1,17 +1,19 @@
-"""Mixed models, the proportional-odds model and the 4PL curve against
-numbers R computed for the same data (reference/r_models.py and .R: lme4,
-lmerTest, ordinal and nls; r_models.json records the versions). R is not
-needed to run this.
+"""Mixed models and the comparisons after them, the proportional-odds model,
+the 4PL and 36 less common curves, cumulative incidence and Gray's test,
+against numbers R computed for the same data (reference/r_models.py and .R:
+lme4, lmerTest, emmeans, ordinal, nls and cmprsk; r_models.json records the
+versions). R is not needed to run this.
 
 Tolerances: differences are in the last digits either program's optimiser
 settles; estimates are compared on the scale of their standard error."""
 
 import json
+import math
 import pathlib
 
 import pytest
 
-from opendose import api, glmm, lmm, ordinal
+from opendose import api, competing_risks, glmm, lmm, ordinal
 
 REF = json.loads((pathlib.Path(__file__).parent / "reference" / "r_models.json").read_text())
 CASES = REF["cases"]
@@ -79,6 +81,28 @@ def test_linear_mixed_model(name, ddf):
         assert a["p"] == pytest.approx(x["p"], rel=3e-3 if several else 1e-3, abs=1e-12), a["term"]
 
 
+@pytest.mark.parametrize("ddf", ["satterthwaite", "kenward_roger"])
+@pytest.mark.parametrize("name", [k for k in names("lmm") if CASES[k].get("compare")])
+def test_comparisons_after_a_mixed_model(name, ddf):
+    """Every pair of model-estimated means, as emmeans gives them: Tukey
+    within each family of means, the others over all families together."""
+    case = CASES[name]
+    outcome = case["formula"].split(" ~ ")[0]
+    for scope, r in case["r"][ddf]["comparisons"].items():
+        for method, p in r["p"].items():
+            ours = lmm.lmm_long(table(case), outcome, **case["call"], options={
+                "ddf": ddf, "comparisons": method, "comparison_scope": scope})["comparisons"]["comparisons"]
+            assert len(ours) == len(p)
+            for i, c in enumerate(ours):
+                at = f"{scope}, {method}: {c['pair']}"
+                assert c["difference"] == pytest.approx(r["estimate"][i], abs=1e-4 * r["se"][i]), at
+                assert c["se"] == pytest.approx(r["se"][i], rel=2e-5), at
+                assert c["df"] == pytest.approx(r["df"][i], rel=1e-4), at
+                assert c["p_adjusted"] == pytest.approx(p[i], rel=1e-3, abs=1e-9), at
+                if method in r["ci"]:
+                    assert c["ci"] == pytest.approx(r["ci"][method][i], abs=1e-4 * r["se"][i]), at
+
+
 @pytest.mark.parametrize("name, points", [(k, p) for k in names("glmm") for p in CASES[k]["points"]])
 def test_generalized_linear_mixed_model(name, points):
     """Laplace (one point) and adaptive Gauss-Hermite quadrature."""
@@ -130,3 +154,45 @@ def test_four_parameter_curve(name):
         assert sign * fit["params"][ours]["value"] == pytest.approx(x["estimate"], abs=1e-4 * x["se"]), ours
         assert fit["params"][ours]["se"] == pytest.approx(x["se"], rel=1e-5), ours
     assert fit["goodness"]["ss_res"] == pytest.approx(r["ss"], rel=1e-9)
+
+
+@pytest.mark.parametrize("name", names("equation"))
+def test_less_common_curves(name):
+    case = CASES[name]
+    x, y, r = case["data"]["x"], case["data"]["y"], case["r"]
+    doses = sorted(set(x))
+    wells = [[v for u, v in zip(x, y) if u == d] for d in doses]
+    fit = api.analyze({"analysis": "dose_response",
+                       "data": {"x": doses, "datasets": [{"name": "Response", "ys": wells}]},
+                       "options": {"model": case["model"]}})["datasets"][0]["fit"]
+    assert fit["goodness"]["ss_res"] == pytest.approx(r["ss"], rel=1e-8)
+    for parameter, theirs in r["parameters"].items():
+        ours = fit["params"][parameter]
+        assert ours["value"] == pytest.approx(theirs["estimate"], abs=1e-4 * theirs["se"]), parameter
+        assert ours["se"] == pytest.approx(theirs["se"], rel=1e-4), parameter
+
+
+@pytest.mark.parametrize("name", names("competing"))
+def test_cumulative_incidence_and_grays_test(name):
+    case = CASES[name]
+    data, r = case["data"], case["r"]
+    groups = list(dict.fromkeys(data["group"]))
+    subjects = [[(t, e) for t, e, g in zip(data["time"], data["event"], data["group"]) if g == k]
+                for k in groups]
+    ours = competing_risks.competing_risks([tuple(zip(*s)) for s in subjects], groups, times=case["times"])
+    assert {str(c["code"]) for c in ours["causes"]} == set(r["gray"])
+    for cause in ours["causes"]:
+        gray, theirs = cause["gray"], r["gray"][str(cause["code"])]
+        assert gray["df"] == theirs["df"]
+        assert gray["chi2"] == pytest.approx(theirs["chi2"], rel=1e-9)
+        assert gray["p"] == pytest.approx(theirs["p"], rel=1e-9)
+        for group in cause["groups"]:
+            key = f"{group['name']} {cause['code']}"
+            for at in group["at_times"]:
+                t = f"t{at['time']:g}"
+                cif, variance = r["cif"][key][t], r["variance"][key][t]
+                if cif is None:  # after the group's last follow-up
+                    assert at["cif"] is None
+                    continue
+                assert at["cif"] == pytest.approx(cif, abs=1e-12), (key, t)
+                assert at["se"] == pytest.approx(math.sqrt(variance), abs=1e-12), (key, t)

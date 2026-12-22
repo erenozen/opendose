@@ -4,6 +4,7 @@
 # numbers are the maximum itself and not where the default stops.
 suppressPackageStartupMessages({
   library(jsonlite); library(lme4); library(lmerTest); library(ordinal)
+  library(emmeans); library(cmprsk)
 })
 arg <- commandArgs(TRUE)
 cases <- fromJSON(arg[1], simplifyVector = FALSE)
@@ -29,6 +30,33 @@ variances <- function(m) {
     list(group = sub("^.*:.*$", "nested", v$grp[i]), coefficient = v$var1[i], variance = v$vcov[i]))
 }
 
+# the comparisons after a mixed model: within each family of means for
+# Tukey, over every family together for the others
+comparisons <- function(m, factors, ddf) {
+  mode <- c(Satterthwaite = "satterthwaite", `Kenward-Roger` = "kenward-roger")[[ddf]]
+  specs <- if (length(factors) == 2) list(
+    a_means = factors[1], b_means = factors[2], cells = rev(factors),
+    b_within_a = paste(factors[2], "|", factors[1]), a_within_b = paste(factors[1], "|", factors[2]))
+    else list(a_means = factors[1])
+  # cells in the order a1/b1, a1/b2, ...: the second factor changes fastest
+  specs <- lapply(specs, function(s) as.formula(paste("~", paste(s, collapse = " * "))))
+  lapply(specs, function(spec) {
+    means <- suppressMessages(emmeans(m, spec, lmer.df = mode))
+    one <- function(adjust) {
+      d <- pairs(means)
+      if (adjust == "tukey") summary(d, adjust = adjust, infer = TRUE)
+      else summary(d, adjust = adjust, infer = TRUE, by = NULL)
+    }
+    all <- lapply(c(tukey = "tukey", bonferroni = "bonferroni", sidak = "sidak", holm = "holm",
+                    fisher = "none"), one)
+    short <- function(x) signif(x, 9)
+    list(estimate = I(all$fisher$estimate), se = I(all$fisher$SE), df = I(all$fisher$df),
+         p = lapply(all, function(s) I(short(s$p.value))),
+         # emmeans gives Holm the Bonferroni limits; OpenDose gives none
+         ci = lapply(all[names(all) != "holm"], function(s) short(cbind(s$lower.CL, s$upper.CL))))
+  })
+}
+
 fit <- list(
   lmm = function(case, d) {
     m <- lmerTest::lmer(as.formula(case$formula), d, REML = TRUE,
@@ -36,7 +64,8 @@ fit <- list(
     one <- function(ddf) list(
       fixed = rows(coef(summary(m, ddf = ddf)), c("estimate", "se", "df", "t", "p")),
       anova = if (length(attr(terms(m), "term.labels")))
-        rows(anova(m, type = 3, ddf = ddf)[, 3:6], c("dfn", "dfd", "f", "p")))
+        rows(anova(m, type = 3, ddf = ddf)[, 3:6], c("dfn", "dfd", "f", "p")),
+      comparisons = if (isTRUE(case$compare)) comparisons(m, unlist(case$call$factors), ddf))
     list(satterthwaite = one("Satterthwaite"), kenward_roger = one("Kenward-Roger"),
          variances = variances(m), residual = sigma(m)^2, reml = as.numeric(REMLcrit(m)))
   },
@@ -63,11 +92,27 @@ fit <- list(
     m <- nls(formula(m), d, start = as.list(coef(m)), algorithm = "port",
              control = nls.control(maxiter = 500, tol = 1e-10, scaleOffset = 1))
     list(parameters = rows(coef(summary(m)), c("estimate", "se")), ss = sum(residuals(m)^2))
+  },
+  equation = function(case, d) {
+    curve <- str2lang(case$formula)
+    d$y <- signif(eval(curve, c(as.list(d), case$truth)) + d$noise, 8)
+    formula <- as.formula(call("~", quote(y), curve))
+    m <- nls(formula, d, start = case$truth, algorithm = "port", control = nls.control(maxiter = 500))
+    m <- nls(formula, d, start = as.list(coef(m)), algorithm = "port",
+             control = nls.control(maxiter = 500, tol = 1e-10, scaleOffset = 1, nDcentral = TRUE))
+    list(parameters = rows(coef(summary(m)), c("estimate", "se")), ss = sum(residuals(m)^2), y = d$y)
+  },
+  competing = function(case, d) {
+    m <- cuminc(d$time, d$event, d$group, cencode = 0)
+    at <- timepoints(m, unlist(case$times))
+    list(gray = rows(m$Tests, c("chi2", "p", "df")),
+         cif = rows(at$est, paste0("t", unlist(case$times))),
+         variance = rows(at$var, paste0("t", unlist(case$times))))
   })
 
 results <- lapply(cases, function(case) fit[[case$kind]](case, frame(case)))
 versions <- c(list(R = paste(R.version$major, R.version$minor, sep = ".")),
-              sapply(c("lme4", "lmerTest", "pbkrtest", "ordinal"),
+              sapply(c("lme4", "lmerTest", "pbkrtest", "emmeans", "ordinal", "cmprsk"),
                      function(p) as.character(packageVersion(p)), simplify = FALSE))
 write_json(list(versions = versions, results = results), arg[2], digits = NA, auto_unbox = TRUE,
-           null = "null")
+           null = "null", na = "null")
