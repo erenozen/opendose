@@ -316,6 +316,9 @@ await wizard().waitFor({ state: "detached", timeout: 10000 });
   await wizard().getByRole("button", { name: "Clear map" }).click();
   await wizard().getByLabel("Layout file").setInputFiles({ name: "plate-layout-96-wells.csv", mimeType: "text/csv",
     buffer: Buffer.from(csv) });
+  // the file is read asynchronously: its note says when the map is in place
+  await wizard().locator(".plate-layout-files [role=status]").filter({ hasText: "plate-layout-96-wells.csv" })
+    .waitFor({ timeout: 10000 }).catch(() => {});
   expect("P-115: export, re-import: the identical map", JSON.stringify(await wellLabels()) === JSON.stringify(pasted)
     && (await wizard().locator(".plate-layout-files [role=status]").innerText())
       .startsWith("Read “plate-layout-96-wells.csv” as a well list: 96 wells"));
