@@ -1661,6 +1661,14 @@
           "type": "string",
           "description": "Legend text for the dataset."
         },
+        "legendBox": {
+          "type": "number",
+          "enum": [
+            2,
+            3
+          ],
+          "description": "Which legend box lists it: 1 (the main legend, default), 2 or 3."
+        },
         "symbol": {
           "type": "string"
         },
@@ -1988,6 +1996,25 @@
             "h",
             "v"
           ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "extra": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/definitions/LegendPosition"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Legends 2 and 3 (data sets choose theirs: DatasetFormat.legendBox)."
         }
       },
       "additionalProperties": false

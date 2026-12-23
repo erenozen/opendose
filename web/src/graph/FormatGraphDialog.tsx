@@ -1,7 +1,7 @@
 // Format Graph: how each data set is drawn (symbols, lines, error bars,
 // bars and boxes, position) and graph-wide choices (plotting order,
 // spacing, reference lines, title, legend, fonts, number at risk).
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import Modal from "../components/Modal";
 import { IconButton } from "../components/ui";
 import {
@@ -10,7 +10,7 @@ import {
 import {
   BAR_PATTERNS, datasetFmt, LINE_DASHES, SYMBOL_SHAPES, withDatasetFormat, withField,
   type DatasetFormat, type FormatFeatures, type GraphFormat, type LegendFormat,
-  type FontFormat, type AtRiskFormat,
+  type FontFormat, type AtRiskFormat, type LegendPosition,
 } from "./format";
 import {
   CheckField, ColorField, DialogActions, NumField, Section, SelectField, SizeField, SizeUnitChoice,
@@ -173,6 +173,9 @@ export default function FormatGraphDialog({
             <TextField label="Legend text" marks value={cur.legend} placeholder={names[sel]}
               inputRef={legendTextRef}
               onChange={(v) => set({ legend: v })} />
+            <SelectField label="Listed in" value={String(cur.legendBox ?? 1)}
+              options={[["1", "Legend 1 (main)"], ["2", "Legend 2"], ["3", "Legend 3"]]}
+              onChange={(v) => set({ legendBox: v === "2" ? 2 : v === "3" ? 3 : undefined })} />
           </Section>
 
           {(features.points || features.bars || features.boxes) && (
@@ -345,6 +348,29 @@ export default function FormatGraphDialog({
             <SelectField label="Legend layout" value={legendF.orientation ?? "auto"}
               options={[["auto", "Automatic"], ["v", "One per line"], ["h", "In a row"]]}
               onChange={(v) => setLegend({ orientation: v === "auto" ? undefined : v })} />
+            <TextField label="Legend title" value={legendF.title} placeholder="None"
+              onChange={(v) => setLegend({ title: v || undefined })} />
+            {([2, 3] as const).filter((b) => Object.values(draft.datasets ?? {}).some((d) => d.legendBox === b))
+              .map((b) => {
+                const ex = legendF.extra?.[b - 2] ?? {};
+                const setEx = (p: { title?: string; position?: LegendPosition }) => {
+                  const list = [...(legendF.extra ?? [])];
+                  while (list.length < b - 1) list.push({});
+                  list[b - 2] = { ...ex, ...p };
+                  setLegend({ extra: list });
+                };
+                return (
+                  <Fragment key={b}>
+                    <TextField label={`Legend ${b} title`} value={ex.title} placeholder="None"
+                      onChange={(v) => setEx({ title: v || undefined })} />
+                    <SelectField label={`Legend ${b} position`} value={ex.position ?? "auto"}
+                      options={[["auto", "Below legend 1"], ["top", "Above the plot"],
+                        ["top-left", "Top left"], ["top-right", "Top right"], ["bottom-left", "Bottom left"],
+                        ["bottom-right", "Bottom right"], ["right", "Outside right"], ["bottom", "Below the plot"]]}
+                      onChange={(v) => setEx({ position: v === "auto" ? undefined : v as LegendPosition })} />
+                  </Fragment>
+                );
+              })}
           </Section>
           <Section title="Fonts">
             <SelectField label="Font" value={fontF.family ?? "inter"}

@@ -40,6 +40,8 @@ export interface DatasetFormat {
   show?: boolean;
   /** Legend text for the dataset. */
   legend?: string;
+  /** Which legend box lists it: 1 (the main legend, default), 2 or 3. */
+  legendBox?: 2 | 3;
   symbol?: string;
   /** Marker size in px. */
   size?: number;
@@ -142,6 +144,9 @@ export interface LegendFormat {
   show?: "auto" | "show" | "hide";
   position?: LegendPosition;
   orientation?: "auto" | "h" | "v";
+  title?: string;
+  /** Legends 2 and 3 (data sets choose theirs: DatasetFormat.legendBox). */
+  extra?: { title?: string; position?: LegendPosition }[];
 }
 
 export type FontFamily = "inter" | "system" | "arial" | "serif" | "mono";
@@ -315,6 +320,7 @@ function datasetFormat(r: Raw): DatasetFormat {
   return compact({
     show: bool(r.show),
     legend: str(r.legend, 200),
+    legendBox: r.legendBox === 2 || r.legendBox === 3 ? r.legendBox : undefined,
     symbol: SYMBOL_SHAPES.some((s) => s.id === r.symbol) ? r.symbol as string : undefined,
     size: num(r.size, 1, 40),
     color: color(r.color),
@@ -460,6 +466,12 @@ export function normalizeFormat(raw: unknown): GraphFormat {
     position: oneOf(lg.position, ["auto", "top", "top-left", "top-right",
       "bottom-left", "bottom-right", "right", "bottom"] as const),
     orientation: oneOf(lg.orientation, ["auto", "h", "v"] as const),
+    title: str(lg.title, 200),
+    extra: Array.isArray(lg.extra) ? lg.extra.slice(0, 2).map((e) => (isObj(e) ? compact({
+      title: str(e.title, 200),
+      position: oneOf(e.position, ["auto", "top", "top-left", "top-right",
+        "bottom-left", "bottom-right", "right", "bottom"] as const),
+    }) : {})) : undefined,
   }) : undefined;
   const ft = raw.font;
   const font = isObj(ft) ? compact({

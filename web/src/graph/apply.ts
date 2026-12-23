@@ -7,14 +7,14 @@
 // dataset it belongs to and its role. Untagged traces are left alone
 // except for axis-wide changes (scales, gaps).
 import {
-  CHROME_DARK, CHROME_LIGHT, PLOT_FONT, seriesStyle, translucent, type Chrome, type SchemeId,
+  CHROME_DARK, CHROME_LIGHT, PLOT_FONT, seriesStyle, translucent, TRANSPARENT, type Chrome, type SchemeId,
 } from "../lib/palette.ts";
 import {
   axisMap, generateTicks, niceStep, plotlyNumberAttrs, shortNumber, type AxisMap,
 } from "./axes.ts";
 import {
   datasetFmt, isDefaultFormat, type Annotation, type AxisFormat, type DatasetFormat,
-  type FontFamily, type GraphFormat, type ResultsBlock,
+  type FontFamily, type GraphFormat, type LegendPosition, type ResultsBlock,
 } from "./format.ts";
 import { atRisk, censoredBy, type RiskSet } from "./results.ts";
 import {
@@ -1652,7 +1652,8 @@ function legend(layout: Layout, traces: Trace[], format: GraphFormat, ctx: Forma
     const t = datasetFmt(format, i).legend;
     if (t !== undefined) names.set(i, t);
   }
-  if (!lg && !names.size) return;
+  const anyBox = ctx.datasets.some((_, i) => !!datasetFmt(format, i).legendBox);
+  if (!lg && !names.size && !anyBox) return;
   if (lg?.show === "hide") { layout.showlegend = false; return; }
   if (lg?.show === "show") {
     layout.showlegend = true;
@@ -1679,9 +1680,44 @@ function legend(layout: Layout, traces: Trace[], format: GraphFormat, ctx: Forma
       if (traceTag(t)?.ds === ds && t.showlegend !== false) t.name = text;
     }
   }
+  // more than one legend: data sets moved to legend 2 or 3 (Plotly's
+  // legend2 / legend3), each with its own title and place
+  const boxes = new Set<number>();
+  for (let i = 0; i < ctx.datasets.length; i++) {
+    const b = datasetFmt(format, i).legendBox;
+    if (b) {
+      boxes.add(b);
+      for (const t of traces) if (traceTag(t)?.ds === i) t.legend = `legend${b}`;
+    }
+  }
+  for (const b of [...boxes].sort()) {
+    const e = lg?.extra?.[b - 2] ?? {};
+    const pos = e.position && e.position !== "auto" ? e.position : null;
+    const L: Layout = pos ? legendAt(pos, chrome)
+      : { x: 1.02, y: b === 2 ? 0.55 : 0.15, xanchor: "left", yanchor: "top", orientation: "v" };
+    if (e.title) L.title = { text: e.title, font: { color: chrome.ink } };
+    L.font = { ...(layout.legend?.font ?? {}), color: chrome.ink };
+    L.bgcolor = L.bgcolor ?? TRANSPARENT;
+    layout[`legend${b}`] = L;
+    layout.showlegend = true;
+  }
+  if (boxes.size && !lg?.position) {
+    // legend 1 keeps the top right outside the plot, the others below it
+    layout.legend = { ...(layout.legend ?? {}), x: 1.02, y: 1, xanchor: "left", yanchor: "top" };
+    layout.margin = { ...(layout.margin ?? {}), r: Math.max(layout.margin?.r ?? 16, 140) };
+  }
   if (!lg) return;
   const pos = lg.position ?? "auto";
-  const L: Layout = { ...(layout.legend ?? {}) };
+  const L: Layout = { ...(layout.legend ?? {}), ...legendAt(pos, chrome) };
+  if (lg.orientation === "h" || lg.orientation === "v") L.orientation = lg.orientation;
+  if (lg.title) L.title = { text: lg.title, font: { color: chrome.ink } };
+  if (!L.font) L.font = { color: chrome.ink };
+  layout.legend = L;
+}
+
+/** Placement of a legend box. */
+function legendAt(pos: LegendPosition, chrome: Chrome): Layout {
+  const L: Layout = {};
   const inside = { bgcolor: rgba(chrome.surface, 0.85), bordercolor: chrome.grid, borderwidth: 1 };
   switch (pos) {
     case "top": Object.assign(L, { x: 0, y: 1.02, xanchor: "left", yanchor: "bottom", orientation: "h" }); break;
@@ -1693,7 +1729,5 @@ function legend(layout: Layout, traces: Trace[], format: GraphFormat, ctx: Forma
     case "bottom": Object.assign(L, { x: 0.5, y: -0.16, xanchor: "center", yanchor: "top", orientation: "h" }); break;
     default: break;
   }
-  if (lg.orientation === "h" || lg.orientation === "v") L.orientation = lg.orientation;
-  if (!L.font) L.font = { color: chrome.ink };
-  layout.legend = L;
+  return L;
 }

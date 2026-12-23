@@ -156,7 +156,8 @@ export function onThemeChange(cb: () => void): () => void {
 export const GRADIENT_START = "#c6dbef";
 export const GRADIENT_END = "#08519c";
 
-/** No fill: the background of a legend box, so the plot shows through. */
+/** No fill: the background of a legend box, so the plot shows through
+ *  (graph/apply.ts, more than one legend). */
 export const TRANSPARENT = "rgba(0,0,0,0)";
 
 /** A colour made translucent: "#rrggbb" in, rgba() out; any other colour
