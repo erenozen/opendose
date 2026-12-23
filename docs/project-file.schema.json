@@ -1586,6 +1586,14 @@
             "zero"
           ]
         },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "vertical",
+            "horizontal"
+          ],
+          "description": "\"horizontal\": the finished graph is rotated, bars running across (categories down the left, the first at the top)."
+        },
         "legend": {
           "$ref": "#/definitions/LegendFormat"
         },

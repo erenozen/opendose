@@ -270,6 +270,9 @@ export interface GraphFormat {
    *  lower left instead (lengths: AxisFormat.scaleBar). */
   frame?: "auto" | "axes" | "box" | "offset" | "none" | "scalebars";
   origin?: "auto" | "zero";
+  /** "horizontal": the finished graph is rotated, bars running across
+   *  (categories down the left, the first at the top). */
+  orientation?: "vertical" | "horizontal";
   legend?: LegendFormat;
   font?: FontFormat;
   title?: string;
@@ -476,6 +479,7 @@ export function normalizeFormat(raw: unknown): GraphFormat {
       ? raw.order.filter((v): v is number => Number.isInteger(v) && (v as number) >= 0)
       : undefined,
     spacing: num(raw.spacing, 0, 0.9),
+    orientation: raw.orientation === "horizontal" ? "horizontal" as const : undefined,
     connect: oneOf(raw.connect, ["none", "mean", "median", "spaghetti"] as const),
     identityLine: bool(raw.identityLine),
     centralLine: oneOf(raw.centralLine, ["none", "mean", "median"] as const),

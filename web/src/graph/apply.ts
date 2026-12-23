@@ -380,6 +380,7 @@ function formatFigure(tracesIn: Trace[], layoutIn: Layout, format: GraphFormat,
   }
 
   if (ctx.caption) drawCaption(layout, ctx.caption, format, chrome);
+  if (format.orientation === "horizontal") traces = rotate(traces, layout);
 
   if (layout.shapes.length === 0 && shapesBefore === 0 && !("shapes" in layoutIn)) delete layout.shapes;
   if (layout.annotations.length === 0 && annBefore === 0 && !("annotations" in layoutIn)) {
@@ -1388,6 +1389,76 @@ function splitAxis(layout: Layout, traces: Trace[], gap: { from: number; to: num
 }
 
 // ============================================================ chrome
+
+/** Rotate a finished figure a quarter turn: bars, boxes and points run
+ *  across; every X and Y swap (traces, error bars, axes, lines, brackets,
+ *  labels); categories read top to bottom. Graphs with a right Y axis are
+ *  left as they are. */
+function rotate(traces: Trace[], layout: Layout): Trace[] {
+  if (layout.yaxis2 || traces.some((t) => t.yaxis === "y2")) return traces;
+  const swapKeys = (o: Record<string, unknown>, pairs: [string, string][]) => {
+    for (const [a, b] of pairs) {
+      const va = o[a], vb = o[b];
+      if (vb === undefined) delete o[a]; else o[a] = vb;
+      if (va === undefined) delete o[b]; else o[b] = va;
+    }
+  };
+  const out = traces.map((t0) => {
+    const t = { ...t0 };
+    swapKeys(t, [["x", "y"], ["error_x", "error_y"], ["x0", "y0"], ["dx", "dy"]]);
+    if (t.type === "bar" || t.type === "box" || t.type === "violin") t.orientation = "h";
+    if (typeof t.hovertemplate === "string") {
+      t.hovertemplate = t.hovertemplate.replace(/%\{([xy])([^}]*)\}/g,
+        (_m: string, a: string, rest: string) => `%{${a === "x" ? "y" : "x"}${rest}}`);
+    }
+    return t;
+  });
+  const xa = layout.xaxis ?? {}, ya = layout.yaxis ?? {};
+  layout.xaxis = { ...ya };
+  layout.yaxis = { ...xa };
+  for (const k of ["anchor", "position", "overlaying", "side"]) {
+    delete layout.xaxis[k];
+    delete layout.yaxis[k];
+  }
+  // the names now stand at the left: the margin grows to fit them
+  layout.yaxis.automargin = true;
+  // categories (or groups) top to bottom, as read
+  if (layout.yaxis.type === "category" || Array.isArray(layout.yaxis.tickvals)
+    || traces.some((t) => t.type === "bar" || t.type === "box" || t.type === "violin")) {
+    const r = layout.yaxis.range;
+    if (Array.isArray(r) && r.length === 2) layout.yaxis.range = [r[1], r[0]];
+    else layout.yaxis.autorange = "reversed";
+  }
+  // after swapping the keys, "x" / "y" (and "x domain") references swap too
+  const flipRefs = (o: Record<string, unknown>) => {
+    for (const k of ["xref", "yref", "axref", "ayref"]) {
+      const v = o[k];
+      if (typeof v === "string") o[k] = v.replace(/^([xy])(\d*)/, (_m, c: string, n: string) => `${c === "x" ? "y" : "x"}${n}`);
+    }
+  };
+  const ANCHOR: Record<string, string> = { left: "bottom", right: "top", center: "middle",
+    bottom: "left", top: "right", middle: "center" };
+  for (const sh of arr(layout.shapes)) {
+    swapKeys(sh, [["x0", "y0"], ["x1", "y1"], ["xref", "yref"], ["xsizemode", "ysizemode"],
+      ["xanchor", "yanchor"]]);
+    flipRefs(sh);
+    if (typeof sh.path === "string") {
+      sh.path = sh.path.replace(/(-?[\d.e+-]+),(-?[\d.e+-]+)/g, "$2,$1");
+    }
+  }
+  for (const a of arr(layout.annotations)) {
+    if (a.xref === "paper" && a.yref === "paper" && a.y > 1) continue;   // titles above the plot
+    swapKeys(a, [["x", "y"], ["xref", "yref"], ["xshift", "yshift"], ["ax", "ay"], ["axref", "ayref"]]);
+    flipRefs(a);
+    const xan = a.xanchor, yan = a.yanchor;
+    a.xanchor = yan ? ANCHOR[yan] ?? "auto" : undefined;
+    a.yanchor = xan ? ANCHOR[xan] ?? "auto" : undefined;
+    if (a.xanchor === undefined) delete a.xanchor;
+    if (a.yanchor === undefined) delete a.yanchor;
+    if (typeof a.yshift === "number") a.yshift = -a.yshift;
+  }
+  return out;
+}
 
 /** Explicit range of an axis (axis units): the one set, or the data with
  *  5% padding (fixed, so positions in data units stay put). */

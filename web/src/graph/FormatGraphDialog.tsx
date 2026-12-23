@@ -316,6 +316,11 @@ export default function FormatGraphDialog({
               <CheckField label="Line of identity (Y = X)" checked={!!draft.identityLine}
                 onChange={(v) => setG("identityLine", v || undefined)} />
             )}
+            {(features.bars || features.boxes) && (
+              <SelectField label="Orientation" value={draft.orientation ?? "vertical"}
+                options={[["vertical", "Vertical (columns)"], ["horizontal", "Horizontal (bars across)"]]}
+                onChange={(v) => setG("orientation", v === "vertical" ? undefined : v)} />
+            )}
             {features.categorical && (features.bars || features.boxes) && (
               <NumField label="Gap between columns (%)"
                 value={draft.spacing != null ? Math.round(draft.spacing * 100) : undefined}
