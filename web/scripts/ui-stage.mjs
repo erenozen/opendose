@@ -949,6 +949,10 @@ const scenes = [
   // P-59: a Prism file's Info sheet ("Cell line = HeLa", notes) opened
   { name: "shell-info-from-prism", setup: async (s) => {
     await fixture(s, join(FIXTURES, "info.pzfx"));
+    // Read in the background: until its sheets are there, selectSheet would
+    // take the open navigator for a closed drawer and close it.
+    await s.page.waitForFunction(() => globalThis.__opendose?.store.project.sheets
+      .some((x) => x.name === "Project info 1"), null, { timeout: 30000 });
     await selectSheet(s, "Project info 1");
     await s.page.getByLabel("Cell line value", { exact: true }).waitFor();
   } },
