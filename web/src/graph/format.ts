@@ -279,6 +279,9 @@ export interface GraphFormat {
    *  lower left instead (lengths: AxisFormat.scaleBar). */
   frame?: "auto" | "axes" | "box" | "offset" | "none" | "scalebars";
   origin?: "auto" | "zero";
+  /** Rows of marks under the X axis (+ / − per group, left to right):
+   *  which treatments each group received. */
+  treatments?: { label: string; marks: string }[];
   /** "horizontal": the finished graph is rotated, bars running across
    *  (categories down the left, the first at the top). */
   orientation?: "vertical" | "horizontal";
@@ -497,6 +500,9 @@ export function normalizeFormat(raw: unknown): GraphFormat {
       : undefined,
     spacing: num(raw.spacing, 0, 0.9),
     orientation: raw.orientation === "horizontal" ? "horizontal" as const : undefined,
+    treatments: Array.isArray(raw.treatments) ? raw.treatments.filter(isObj).slice(0, 10)
+      .map((r) => ({ label: str(r.label, 100) ?? "", marks: str(r.marks, 500) ?? "" }))
+      .filter((r) => r.label || r.marks) : undefined,
     connect: oneOf(raw.connect, ["none", "mean", "median", "spaghetti"] as const),
     identityLine: bool(raw.identityLine),
     centralLine: oneOf(raw.centralLine, ["none", "mean", "median"] as const),

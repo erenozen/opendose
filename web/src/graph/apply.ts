@@ -417,6 +417,9 @@ function formatFigure(tracesIn: Trace[], layoutIn: Layout, format: GraphFormat,
     layout.margin = { ...(layout.margin ?? {}), t: Math.max(layout.margin?.t ?? 8, size + 26) };
   }
 
+  if (format.treatments?.length && format.orientation !== "horizontal") {
+    drawTreatments(layout, traces, format.treatments, chrome);
+  }
   if (ctx.caption) drawCaption(layout, ctx.caption, format, chrome);
   if (format.orientation === "horizontal") traces = rotate(traces, layout);
 
@@ -1428,6 +1431,48 @@ function splitAxis(layout: Layout, traces: Trace[], gap: { from: number; to: num
 }
 
 // ============================================================ chrome
+
+/** The groups along X, left to right: the axis's own tick positions, or
+ *  the distinct X of the bars / boxes / points in plotted order. */
+function categoryPositions(layout: Layout, traces: Trace[]): (number | string)[] {
+  const tv = layout.xaxis?.tickvals;
+  if (Array.isArray(tv) && tv.length) return [...tv];
+  const seen: (number | string)[] = [];
+  for (const t of traces) {
+    for (const v of arr(t.x)) {
+      if ((typeof v === "number" || typeof v === "string") && !seen.includes(v)) seen.push(v);
+    }
+  }
+  return seen.every((v) => typeof v === "number") ? (seen as number[]).sort((a, b) => a - b) : seen;
+}
+
+/** Treatment table under the X axis: one row per treatment, its label at
+ *  the left and its marks (split on spaces) under the groups in order. */
+function drawTreatments(layout: Layout, traces: Trace[], rows: { label: string; marks: string }[],
+  chrome: Chrome) {
+  const pos = categoryPositions(layout, traces);
+  const rowH = 18;
+  const top = 34;   // below the tick labels
+  const font = { color: chrome.ink, size: 12 };
+  rows.forEach((r, k) => {
+    const shift = -(top + k * rowH);
+    if (r.label) {
+      layout.annotations.push({ xref: "paper", yref: "paper", x: 0, y: 0, xanchor: "right",
+        yanchor: "middle", xshift: -8, yshift: shift, text: r.label, showarrow: false, font });
+    }
+    r.marks.trim().split(/\s+/).filter(Boolean).forEach((m, i) => {
+      if (i >= pos.length) return;
+      layout.annotations.push({ xref: "x", yref: "paper", x: pos[i], y: 0, xanchor: "center",
+        yanchor: "middle", yshift: shift, text: m.replace(/^-$/, "−"), showarrow: false, font });
+    });
+  });
+  const need = top + rows.length * rowH + 8;
+  layout.margin = { ...(layout.margin ?? {}), b: Math.max(layout.margin?.b ?? 52, need),
+    l: Math.max(layout.margin?.l ?? 60, 8 + 7 * Math.max(0, ...rows.map((r) => r.label.length))) };
+  // the X title goes below the table
+  const t = layout.xaxis?.title;
+  if (t && typeof t === "object") layout.xaxis = { ...layout.xaxis, title: { ...t, standoff: rows.length * rowH + 12 } };
+}
 
 /** Rotate a finished figure a quarter turn: bars, boxes and points run
  *  across; every X and Y swap (traces, error bars, axes, lines, brackets,

@@ -3,7 +3,7 @@
 // spacing, reference lines, title, legend, fonts, number at risk).
 import { Fragment, useRef, useState } from "react";
 import Modal from "../components/Modal";
-import { IconButton } from "../components/ui";
+import { Button, IconButton } from "../components/ui";
 import {
   CHROME_DARK, CHROME_LIGHT, isDarkMode, seriesStyle, type SchemeId,
 } from "../lib/palette";
@@ -334,6 +334,31 @@ export default function FormatGraphDialog({
                   : Math.min(0.9, Math.max(0, v / 100)))} />
             )}
           </Section>
+          )}
+          {(features.bars || features.boxes || features.categorical || features.categoryX) && (
+            <fieldset className="fmt-section wide">
+              <legend>Treatment table (under the X axis)</legend>
+              {(draft.treatments ?? []).map((r, i) => {
+                const rows = draft.treatments ?? [];
+                const put = (p: Partial<{ label: string; marks: string }>) =>
+                  setG("treatments", rows.map((x, j) => (j === i ? { ...x, ...p } : x)));
+                return (
+                  <div key={i} className="fmt-row">
+                    <TextField label="Row label" value={r.label} placeholder="e.g. Drug A"
+                      onChange={(v) => put({ label: v ?? "" })} />
+                    <TextField label="Marks, left to right" value={r.marks} placeholder="+ − + −"
+                      onChange={(v) => put({ marks: v ?? "" })} />
+                    <Button size="sm" aria-label={`Remove treatment row ${i + 1}`}
+                      onClick={() => setG("treatments", rows.filter((_, j) => j !== i).length
+                        ? rows.filter((_, j) => j !== i) : undefined)}>Remove</Button>
+                  </div>
+                );
+              })}
+              <Button size="sm" className="fmt-add" onClick={() => setG("treatments",
+                [...(draft.treatments ?? []), { label: "", marks: "" }])}>Add a row</Button>
+              <p className="field-note">One mark per group, separated by spaces, in the order the
+                groups are drawn (+, −, a dose, any text).</p>
+            </fieldset>
           )}
           <Section title="Title and legend">
             <TextField label="Graph title" marks value={draft.title} placeholder="None"

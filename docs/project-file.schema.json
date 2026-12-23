@@ -1611,6 +1611,26 @@
             "zero"
           ]
         },
+        "treatments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "marks": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "marks"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Rows of marks under the X axis (+ / − per group, left to right): which treatments each group received."
+        },
         "orientation": {
           "type": "string",
           "enum": [
