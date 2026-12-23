@@ -98,6 +98,8 @@ export interface CellStat {
   lo: number | null;
   hi: number | null;
   values: number[];
+  /** Subcolumn of each value (replicate tables). */
+  subs?: number[];
 }
 
 /** Percentile with linear interpolation between ranks (the same rule as
@@ -193,7 +195,9 @@ export function cellStats(t: DataTableModel): (CellStat | null)[][] {
     if (t.subcolumnFormat !== "replicates") {
       return summaryCell(raw, t.subcolumnFormat);
     }
-    return summarize(raw.filter((v): v is number => v !== null));
+    const subs = raw.map((v, i) => (v !== null && Number.isFinite(v) ? i : -1)).filter((i) => i >= 0);
+    const st = summarize(subs.map((i) => raw[i] as number));
+    return st ? { ...st, subs } : st;
   }));
 }
 

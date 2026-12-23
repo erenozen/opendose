@@ -335,6 +335,22 @@ export default function FormatGraphDialog({
             )}
           </Section>
           )}
+          {features.points && (features.categorical || features.categoryX) && (
+            <Section title="Points by a variable">
+              <SelectField label="Colour points by" value={draft.pointsBy?.color ?? "none"}
+                options={[["none", "Their data set (as now)"], ["rowTitle", "Row title (e.g. sex)"],
+                  ["subcolumn", "Subcolumn (replicate / experiment)"]]}
+                onChange={(v) => setG("pointsBy", { ...(draft.pointsBy ?? {}),
+                  color: v === "none" ? undefined : v as "rowTitle" | "subcolumn" })} />
+              <SelectField label="Shape points by" value={draft.pointsBy?.shape ?? "none"}
+                options={[["none", "Their data set (as now)"], ["rowTitle", "Row title (e.g. sex)"],
+                  ["subcolumn", "Subcolumn (replicate / experiment)"]]}
+                onChange={(v) => setG("pointsBy", { ...(draft.pointsBy ?? {}),
+                  shape: v === "none" ? undefined : v as "rowTitle" | "subcolumn" })} />
+              <p className="field-note fmt-span">Each level gets its own colour or symbol and a legend
+                entry; bars, boxes and error bars keep the data set&apos;s colour.</p>
+            </Section>
+          )}
           {(features.bars || features.boxes || features.categorical || features.categoryX) && (
             <fieldset className="fmt-section wide">
               <legend>Treatment table (under the X axis)</legend>

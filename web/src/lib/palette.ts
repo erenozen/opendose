@@ -171,3 +171,7 @@ export function translucent(hex: string, a: number): string {
 
 /** Radar polygons (sheets/grouped/radar.tsx): the series colour at 15%. */
 export const radarFill = (color: string): string => translucent(color, 0.15);
+
+/** The legend key of "points by variable" when the variable sets the
+ *  shape only: a neutral grey, so the key shows the shape and no colour. */
+export const POINTS_BY_SHAPE_KEY = "#888888";

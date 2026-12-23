@@ -44,8 +44,8 @@ export interface Placement {
   half: number;
 }
 
-const tag = <T extends object>(t: T, ds: number, role: TraceRole): T =>
-  tagTrace(t, { ds, role });
+const tag = <T extends object>(t: T, ds: number, role: TraceRole, keys?: string[]): T =>
+  tagTrace(t, { ds, role, ...(keys ? { keys } : {}) });
 
 export const rowLabels = (t: DataTableModel) =>
   t.rowTitles.map((r, i) => r.trim() || `Row ${i + 1}`);
@@ -99,6 +99,7 @@ function panelTraces(inp: BuildInput, clusters: Cluster[], series: string[],
     const ptX: number[] = [];
     const ptY: number[] = [];
     const ptC: string[] = [];
+    const ptK: string[] = [];   // "row:subcolumn" of each point
     const box = { q1: [] as number[], med: [] as number[], q3: [] as number[],
       lo: [] as number[], hi: [] as number[], x: [] as number[], fill: [] as string[] };
     const meanLineX: (number | null)[] = [];
@@ -129,7 +130,10 @@ function panelTraces(inp: BuildInput, clusters: Cluster[], series: string[],
         const jit = s.spread === "jitter" || !inp.scale ? jitter(st.values.length, half)
           : spreadOffsets(st.values, s.spread, { ...inp.scale,
             marker: kind === G_SCATTER ? 9.5 : 7.5, maxHalf: width * 0.42 });
-        st.values.forEach((v, j) => { ptX.push(xpos + jit[j]); ptY.push(v); ptC.push(color); });
+        st.values.forEach((v, j) => {
+          ptX.push(xpos + jit[j]); ptY.push(v); ptC.push(color);
+          ptK.push(`${ci}:${st.subs?.[j] ?? j}`);
+        });
       }
       const b = kind === G_BOX ? boxStats(st.values, "linear", s.whiskers) : null;
       if (b) {
@@ -193,7 +197,7 @@ function panelTraces(inp: BuildInput, clusters: Cluster[], series: string[],
         },
         hovertemplate: `${name}: %{y:.4g}<extra></extra>`,
         showlegend: legend && kind === G_SCATTER && !separated,
-      }, si, "points") as Plotly.Data);
+      }, si, "points", ptK) as Plotly.Data);
     }
   });
 

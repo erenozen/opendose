@@ -279,6 +279,9 @@ export interface GraphFormat {
    *  lower left instead (lengths: AxisFormat.scaleBar). */
   frame?: "auto" | "axes" | "box" | "offset" | "none" | "scalebars";
   origin?: "auto" | "zero";
+  /** Colour and / or shape each point by a variable: its row title (e.g.
+   *  sex) or its subcolumn (replicate / experiment position). */
+  pointsBy?: { color?: "rowTitle" | "subcolumn"; shape?: "rowTitle" | "subcolumn" };
   /** Rows of marks under the X axis (+ / − per group, left to right):
    *  which treatments each group received. */
   treatments?: { label: string; marks: string }[];
@@ -500,6 +503,10 @@ export function normalizeFormat(raw: unknown): GraphFormat {
       : undefined,
     spacing: num(raw.spacing, 0, 0.9),
     orientation: raw.orientation === "horizontal" ? "horizontal" as const : undefined,
+    pointsBy: isObj(raw.pointsBy) ? compact({
+      color: oneOf(raw.pointsBy.color, ["rowTitle", "subcolumn"] as const),
+      shape: oneOf(raw.pointsBy.shape, ["rowTitle", "subcolumn"] as const),
+    }) : undefined,
     treatments: Array.isArray(raw.treatments) ? raw.treatments.filter(isObj).slice(0, 10)
       .map((r) => ({ label: str(r.label, 100) ?? "", marks: str(r.marks, 500) ?? "" }))
       .filter((r) => r.label || r.marks) : undefined,

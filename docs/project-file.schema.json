@@ -1611,6 +1611,27 @@
             "zero"
           ]
         },
+        "pointsBy": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "enum": [
+                "rowTitle",
+                "subcolumn"
+              ]
+            },
+            "shape": {
+              "type": "string",
+              "enum": [
+                "rowTitle",
+                "subcolumn"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "description": "Colour and / or shape each point by a variable: its row title (e.g. sex) or its subcolumn (replicate / experiment position)."
+        },
         "treatments": {
           "type": "array",
           "items": {

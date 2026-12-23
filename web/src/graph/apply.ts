@@ -7,7 +7,7 @@
 // dataset it belongs to and its role. Untagged traces are left alone
 // except for axis-wide changes (scales, gaps).
 import {
-  CHROME_DARK, CHROME_LIGHT, PLOT_FONT, seriesStyle, translucent, TRANSPARENT, type Chrome, type SchemeId,
+  CHROME_DARK, CHROME_LIGHT, PLOT_FONT, POINTS_BY_SHAPE_KEY, seriesStyle, translucent, TRANSPARENT, type Chrome, type SchemeId,
 } from "../lib/palette.ts";
 import {
   axisMap, generateTicks, niceStep, plotlyNumberAttrs, shortNumber, type AxisMap,
@@ -185,6 +185,11 @@ function formatFigure(tracesIn: Trace[], layoutIn: Layout, format: GraphFormat,
     styleTrace(t, tag, f, orig, base, chrome, ctx, xErrSrc.get(tag.ds), out);
   }
   traces = out;
+
+  // ---- points coloured / shaped by a variable (row title, subcolumn)
+  if (format.pointsBy && (format.pointsBy.color || format.pointsBy.shape)) {
+    traces = pointsByVariable(traces, format.pointsBy, ctx);
+  }
 
   // ---- plotting order, hidden columns and spacing on category axes
   const visible = ctx.datasets.map((_, i) => i).filter((i) => !hidden.has(i));
@@ -1431,6 +1436,58 @@ function splitAxis(layout: Layout, traces: Trace[], gap: { from: number; to: num
 }
 
 // ============================================================ chrome
+
+const LEVEL_SYMBOLS = ["circle", "square", "triangle-up", "diamond", "x", "star", "cross", "triangle-down"];
+
+/** Each point's level of a variable: its row title or its subcolumn. */
+function levelOf(tag: TraceTag, j: number, by: "rowTitle" | "subcolumn", ctx: FormatContext): string {
+  if (by === "rowTitle") {
+    const r = tag.rows?.[j] ?? Number(tag.keys?.[j]?.split(":")[0]);
+    return (Number.isFinite(r) ? ctx.rowTitles?.[r]?.trim() : "") || "";
+  }
+  const sub = tag.keys?.[j]?.split(":")[1];
+  return sub !== undefined ? `Replicate ${Number(sub) + 1}` : "";
+}
+
+/** Colour and / or shape points by a variable, one legend entry per level
+ *  (in the order the levels first appear). */
+function pointsByVariable(traces: Trace[], by: NonNullable<GraphFormat["pointsBy"]>,
+  ctx: FormatContext): Trace[] {
+  const levels: string[] = [];
+  const add = (v: string) => { if (v && !levels.includes(v)) levels.push(v); };
+  for (const t of traces) {
+    const tag = traceTag(t);
+    if (tag?.role !== "points") continue;
+    const n = arr(t.y).length;
+    for (let j = 0; j < n; j++) {
+      if (by.color) add(levelOf(tag, j, by.color, ctx));
+      if (by.shape) add(levelOf(tag, j, by.shape, ctx));
+    }
+  }
+  if (!levels.length) return traces;
+  const colorOf = (v: string) => seriesStyle(levels.indexOf(v), ctx.dark, ctx.scheme).color;
+  const symbolOf = (v: string) => LEVEL_SYMBOLS[levels.indexOf(v) % LEVEL_SYMBOLS.length];
+  const out = traces.map((t0) => {
+    const tag = traceTag(t0);
+    if (tag?.role !== "points") return t0;
+    const t: Trace = { ...t0, marker: { ...(t0.marker ?? {}) } };
+    const n = arr(t.y).length;
+    const lv = (b: "rowTitle" | "subcolumn") => Array.from({ length: n }, (_, j) => levelOf(tag, j, b, ctx));
+    if (by.color) {
+      const base = t.marker.color;
+      t.marker.color = lv(by.color).map((v, j) => (v ? colorOf(v) : Array.isArray(base) ? base[j] : base));
+    }
+    if (by.shape) t.marker.symbol = lv(by.shape).map((v) => (v ? symbolOf(v) : "circle"));
+    return t;
+  });
+  for (const v of levels) {
+    out.push(tagTrace({ type: "scatter", mode: "markers", x: [null], y: [null], name: v,
+      legendgroup: "pointsBy", showlegend: true, hoverinfo: "skip",
+      marker: { color: by.color ? colorOf(v) : POINTS_BY_SHAPE_KEY, symbol: by.shape ? symbolOf(v) : "circle", size: 8 } },
+    { ds: -1, role: "decor" }));
+  }
+  return out;
+}
 
 /** The groups along X, left to right: the axis's own tick positions, or
  *  the distinct X of the bars / boxes / points in plotted order. */
