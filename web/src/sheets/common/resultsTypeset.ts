@@ -99,7 +99,7 @@ export function useScrollRegions(ref: RefObject<HTMLElement | null>) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         for (const el of root.querySelectorAll<HTMLElement>(SCROLLERS)) {
-          const scrolls = el.scrollWidth > el.clientWidth + 1;
+          const scrolls = el.scrollWidth > el.clientWidth;   // by a single pixel too: it scrolls
           if (scrolls === el.hasAttribute("data-scrolls")) continue;
           el.toggleAttribute("data-scrolls", scrolls);
           // a card that already has a role (a note) keeps it and its name;
