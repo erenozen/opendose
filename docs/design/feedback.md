@@ -91,8 +91,8 @@ it is a toast. One tinted callout per pane at most: a second competes
 with the result it sits above.
 
 Tones: `neutral` (default), `info`, `warn`, `error`, `success`. Nothing
-else exists. The icon carries the hue; `warn` and `error` add a 2px
-inset rule; `error` tints the tile with `--danger-soft`.
+else exists. The icon carries the hue; `warn` and `error` add a strip on
+the left; `error` tints the tile with `--danger-soft`.
 
 Parts: `Banner.Title` (one sentence, 13px semibold), `Banner.Detail`
 (12px muted), `Banner.Actions` (keycap Buttons, at most one `primary`;

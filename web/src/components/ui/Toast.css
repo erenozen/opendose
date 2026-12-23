@@ -39,7 +39,7 @@
 .toast[data-tone="success"] .toast-icon { color: var(--success); }
 .toast[data-tone="progress"] .toast-icon { color: var(--muted); }
 .toast[data-tone="error"] {
-  box-shadow: inset 2px 0 0 var(--danger), var(--elev-float);
+  background: linear-gradient(var(--danger), var(--danger)) 0 0 / var(--radius-menu) 100% no-repeat, var(--float);
 }
 .toast[data-tone="error"] .toast-icon { color: var(--danger); }
 

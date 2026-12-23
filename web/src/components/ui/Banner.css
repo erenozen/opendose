@@ -3,7 +3,7 @@
    (the decision's 12.5 px rounds to the closed type scale); actions as
    keycaps with one filled primary, wrapping under the text when the
    banner is narrower than 620px (container query). Error: the soft
-   danger tint and a 2px danger inset rule. Enter: opacity + 6px drop,
+   danger tint and a danger strip. Enter: opacity + 6px drop,
    200 ms --ease-out; exit 150 ms; reduced motion keeps the fade only. */
 
 .banner {
@@ -53,13 +53,16 @@
   .banner-actions { grid-column: 2 / 4; grid-row: auto; margin: var(--space-6) 0 0; }
 }
 
-/* Tones: the icon carries the hue; warn and error add an inset rule. */
+/* Tones: the icon carries the hue; warn and error add a strip. It is a
+   background as wide as the corner radius, so its inner edge is straight:
+   an inset shadow or a thick border would bend around the corners. */
 .banner[data-tone="info"] .banner-icon { color: var(--info); }
 .banner[data-tone="success"] .banner-icon { color: var(--success); }
-.banner[data-tone="warn"] { box-shadow: inset 2px 0 0 var(--warn-ink); }
+.banner[data-tone="warn"] {
+  background: linear-gradient(var(--warn-ink), var(--warn-ink)) 0 0 / var(--radius-pane) 100% no-repeat, var(--inset);
+}
 .banner[data-tone="warn"] .banner-icon { color: var(--warn-ink); }
 .banner[data-tone="error"] {
-  background: var(--danger-soft);
-  box-shadow: inset 2px 0 0 var(--danger);
+  background: linear-gradient(var(--danger), var(--danger)) 0 0 / var(--radius-pane) 100% no-repeat, var(--danger-soft);
 }
 .banner[data-tone="error"] .banner-icon { color: var(--danger); }

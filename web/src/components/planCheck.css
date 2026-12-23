@@ -32,13 +32,14 @@
 /* Plan an experiment… */
 .plan-exp .plan-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .plan-exp .plan-checks li {
-  border: 1px solid var(--line-strong); border-left: 3px solid var(--line-solid);
-  border-radius: var(--radius-control); padding: 8px 12px; font-size: var(--text-body-s); color: var(--ink-2);
-  background: var(--surface);
+  --strip: var(--line-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control); padding: 8px 12px 8px 14px; font-size: var(--text-body-s); color: var(--ink-2);
+  background: linear-gradient(var(--strip), var(--strip)) 0 0 / var(--radius-control) 100% no-repeat, var(--surface);
 }
-.plan-exp .plan-checks li.bad { border-left-color: var(--danger); }
-.plan-exp .plan-checks li.warn { border-left-color: var(--warn); }
-.plan-exp .plan-checks li.ok { border-left-color: var(--success); }
+.plan-exp .plan-checks li.bad { --strip: var(--danger); }
+.plan-exp .plan-checks li.warn { --strip: var(--warn); }
+.plan-exp .plan-checks li.ok { --strip: var(--success); }
 .plan-exp .plan-check-title { color: var(--ink); font-weight: 600; margin: 0 0 2px; }
 .plan-exp .plan-checks p { margin: 0 0 4px; }
 .plan-exp .plan-n { font-size: var(--text-body-s); color: var(--ink-2); }

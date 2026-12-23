@@ -51,8 +51,8 @@
   color: var(--ink-2); font-size: var(--text-body-s);
 }
 @media (hover: hover) and (pointer: fine) {
-  .nav-row:hover { background: var(--inset); }
-  .nav-item.selected > .nav-row:hover { background: var(--accent-soft); }
+  .nav-row:hover { background-color: var(--inset); }
+  .nav-item.selected > .nav-row:hover { background-color: var(--accent-soft); }
   .nav-row:hover .nav-more { opacity: 1; }
 }
 /* Section rows: sentence-case labels, 12px/600, muted (DECISIONS 2). */
@@ -66,7 +66,7 @@
 .level-4 > .nav-row { padding-left: var(--space-40); }
 /* Selection is colour and fill, never weight: a bolder name would move
    where a long name is cut off on every click. */
-.nav-item.selected > .nav-row { background: var(--accent-soft); color: var(--accent); }
+.nav-item.selected > .nav-row { background-color: var(--accent-soft); color: var(--accent); }
 .nav-item.in-family > .nav-row { color: var(--ink); }
 .nav-item.in-family > .nav-row::before {
   content: ""; position: absolute; left: 1px; top: var(--space-8); bottom: var(--space-8);
@@ -122,10 +122,12 @@
   color: var(--muted); font-size: var(--text-caption); padding: var(--space-2) var(--space-8) var(--space-4) var(--space-24);
   margin: 0;
 }
-/* Highlight colours: a bar on the left edge and a faint tint */
-.hl-row { box-shadow: inset 3px 0 0 var(--hl); }
+/* Highlight colours: a strip on the left edge (straight inner edge, as in
+   Banner.css) and a faint tint. Row states set background-color only, so
+   the strip stays. */
+.hl-row { background: linear-gradient(var(--hl), var(--hl)) 0 0 / var(--radius-control) 100% no-repeat; }
 .hl-row:not(:where(.nav-item.selected > .nav-row)) {
-  background: color-mix(in srgb, var(--hl) 10%, transparent);
+  background-color: color-mix(in srgb, var(--hl) 10%, transparent);
 }
 .hl-red { --hl: var(--hl-red); }
 .hl-orange { --hl: var(--hl-orange); }
@@ -195,5 +197,5 @@
     content: ""; position: absolute;
     inset: min(0px, calc((100% - 44px) / 2));
   }
-  .nav-row:active { background: var(--inset); }
+  .nav-row:active { background-color: var(--inset); }
 }

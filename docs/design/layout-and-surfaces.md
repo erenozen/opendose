@@ -82,6 +82,22 @@ step down (a menu item in a 6px menu is 4px), so corners stay concentric.
 `--radius-round` is for the segmented control and status dots; never a
 pill button (DECISIONS section 1 removed them).
 
+## Tone strips
+
+A tone strip on a rounded tile (warn and error banners, error toasts,
+`.results-error`, plan checks, highlighted sheets) is a background as wide
+as the tile's radius. Its inner edge is a straight line and the corner
+curve stays inside the colour. A thick `border-left` or an inset
+`box-shadow` bends around the corners, so never draw a strip with those.
+
+```css
+/* Correct: components/ui/Banner.css */
+background: linear-gradient(var(--warn-ink), var(--warn-ink)) 0 0 / var(--radius-pane) 100% no-repeat, var(--inset);
+
+/* Incorrect: hooks at both ends */
+box-shadow: inset 2px 0 0 var(--warn-ink);
+```
+
 ## Widths
 
 | Width | What changes (layout.css, Banner.css) |

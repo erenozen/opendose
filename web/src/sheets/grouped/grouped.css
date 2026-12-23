@@ -56,9 +56,10 @@
 .interaction-block > summary { cursor: pointer; font-weight: var(--weight-semibold); color: var(--ink); }
 .interaction-block > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .interaction-warning {
-  border: 1px solid var(--line-strong); border-left: 3px solid var(--warn);
-  border-radius: var(--radius-control); background: var(--surface);
-  padding: 10px 14px; margin: 10px 0; font-size: var(--text-body-s); color: var(--ink-2);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-control);
+  background: linear-gradient(var(--warn), var(--warn)) 0 0 / var(--radius-control) 100% no-repeat, var(--surface);
+  print-color-adjust: exact; /* the strip prints with the results */
+  padding: 10px 14px 10px var(--space-16); margin: 10px 0; font-size: var(--text-body-s); color: var(--ink-2);
 }
 .interaction-warning p { margin: 0 0 var(--space-6); }
 .interaction-warning .guide-chip-sources { display: flex; flex-wrap: wrap; gap: var(--space-4) 14px; margin: 0; }

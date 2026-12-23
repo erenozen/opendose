@@ -109,11 +109,10 @@
 .caveat-note.caveat-extrapolated { border-inline-start-color: var(--accent-border); }
 
 /* An analysis that failed: the error in ink on the danger tint with the
-   danger rule (contrast 4.49:1 of danger on its own tint was too low). */
+   danger strip (contrast 4.49:1 of danger on its own tint was too low). */
 .results-error {
   color: var(--ink);
-  background: var(--danger-soft);
-  box-shadow: inset 2px 0 0 var(--danger);
+  background: linear-gradient(var(--danger), var(--danger)) 0 0 / var(--radius-control) 100% no-repeat, var(--danger-soft);
   border-radius: var(--radius-control); padding: var(--space-8) var(--space-12);
   font-size: var(--text-body-s); line-height: var(--leading-body);
   overflow-wrap: anywhere;
