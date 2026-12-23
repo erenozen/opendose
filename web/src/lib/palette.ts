@@ -175,3 +175,7 @@ export const radarFill = (color: string): string => translucent(color, 0.15);
 /** The legend key of "points by variable" when the variable sets the
  *  shape only: a neutral grey, so the key shows the shape and no colour. */
 export const POINTS_BY_SHAPE_KEY = "#888888";
+
+/** The box behind an embedded table (graph/embed.ts): the plot surface
+ *  at 92%, so gridlines barely show through the numbers. */
+export const embedBoxFill = (surface: string): string => translucent(surface, 0.92);

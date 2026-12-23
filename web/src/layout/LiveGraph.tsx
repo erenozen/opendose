@@ -11,6 +11,7 @@ import { withYUnitTitle } from "../project/units";
 import { pinIndex, withPinnedColors } from "../graph/nameColors";
 import { useGraphDataSets } from "../graph/useGraphDataSets";
 import { alsoPlotted } from "../graph/dataSets";
+import { withEmbedCells } from "../graph/embed";
 
 /**
  * A graph sheet drawn by its own plot panel (looked up in the sheets
@@ -55,6 +56,8 @@ function LiveGraph({ graph }: { graph: GraphSheet }) {
       ?? (ownDatasets ? ownDatasets(table, graph, options) : table.datasets.map((d) => d.name));
     return withPinnedColors(base, names, pins);
   }, [base, graph, pins, table, ownDatasets, options, allNames]);
+  // an embedded data / results table gets its cells here (graph/embed.ts)
+  const formatEmbed = useMemo(() => withEmbedCells(format, table, result), [format, table, result]);
   if (!data || data.kind !== "data" || !table) {
     return <div className="plot empty-hint">This graph&apos;s data table is missing.</div>;
   }
@@ -68,7 +71,7 @@ function LiveGraph({ graph }: { graph: GraphSheet }) {
   return (
     <Suspense fallback={<div className="plot-pending" aria-busy="true" />}>
       <Plot graph={graph} table={table} options={options} result={result}
-        titles={titles} scheme={graph.settings.scheme} format={format}
+        titles={titles} scheme={graph.settings.scheme} format={formatEmbed}
         also={alsoPlotted(sets.status.filter((d) => d.reason === null))} />
     </Suspense>
   );

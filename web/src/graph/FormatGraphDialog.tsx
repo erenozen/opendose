@@ -335,6 +335,24 @@ export default function FormatGraphDialog({
             )}
           </Section>
           )}
+          {!features.noAxes && (
+            <Section title="Embedded table">
+              <SelectField label="Show" value={draft.embed?.source ?? "none"}
+                options={[["none", "None"], ["data", "The data table"], ["results", "The results (fitted values)"]]}
+                onChange={(v) => setG("embed", v === "none" ? undefined
+                  : { ...(draft.embed ?? {}), source: v as "data" | "results" })} />
+              {draft.embed && (
+                <>
+                  <SelectField label="Corner" value={draft.embed.corner ?? "top-left"}
+                    options={[["top-left", "Top left"], ["top-right", "Top right"],
+                      ["bottom-left", "Bottom left"], ["bottom-right", "Bottom right"]]}
+                    onChange={(v) => setG("embed", { ...draft.embed!, corner: v as "top-left" })} />
+                  <NumField label="Rows at most" value={draft.embed.maxRows} placeholder="10"
+                    onChange={(v) => setG("embed", { ...draft.embed!, maxRows: v ? Math.round(v) : undefined })} />
+                </>
+              )}
+            </Section>
+          )}
           {features.points && (features.categorical || features.categoryX) && (
             <Section title="Points by a variable">
               <SelectField label="Colour points by" value={draft.pointsBy?.color ?? "none"}

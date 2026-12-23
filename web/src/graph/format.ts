@@ -279,6 +279,8 @@ export interface GraphFormat {
    *  lower left instead (lengths: AxisFormat.scaleBar). */
   frame?: "auto" | "axes" | "box" | "offset" | "none" | "scalebars";
   origin?: "auto" | "zero";
+  /** A small table on the graph: the data or the results (graph/embed.ts). */
+  embed?: import("./embed.ts").EmbedFormat;
   /** Colour and / or shape each point by a variable: its row title (e.g.
    *  sex) or its subcolumn (replicate / experiment position). */
   pointsBy?: { color?: "rowTitle" | "subcolumn"; shape?: "rowTitle" | "subcolumn" };
@@ -503,6 +505,11 @@ export function normalizeFormat(raw: unknown): GraphFormat {
       : undefined,
     spacing: num(raw.spacing, 0, 0.9),
     orientation: raw.orientation === "horizontal" ? "horizontal" as const : undefined,
+    embed: isObj(raw.embed) && (raw.embed.source === "data" || raw.embed.source === "results") ? compact({
+      source: raw.embed.source as "data" | "results",
+      corner: oneOf(raw.embed.corner, ["top-left", "top-right", "bottom-left", "bottom-right"] as const),
+      maxRows: num(raw.embed.maxRows, 1, 50),
+    }) as { source: "data" | "results" } : undefined,
     pointsBy: isObj(raw.pointsBy) ? compact({
       color: oneOf(raw.pointsBy.color, ["rowTitle", "subcolumn"] as const),
       shape: oneOf(raw.pointsBy.shape, ["rowTitle", "subcolumn"] as const),

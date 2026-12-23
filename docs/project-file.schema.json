@@ -1611,6 +1611,10 @@
             "zero"
           ]
         },
+        "embed": {
+          "$ref": "#/definitions/EmbedFormat",
+          "description": "A small table on the graph: the data or the results (graph/embed.ts)."
+        },
         "pointsBy": {
           "type": "object",
           "properties": {
@@ -2048,6 +2052,40 @@
         "label"
       ],
       "additionalProperties": false
+    },
+    "EmbedFormat": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/definitions/EmbedSource"
+        },
+        "corner": {
+          "$ref": "#/definitions/EmbedCorner"
+        },
+        "maxRows": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "EmbedSource": {
+      "type": "string",
+      "enum": [
+        "data",
+        "results"
+      ]
+    },
+    "EmbedCorner": {
+      "type": "string",
+      "enum": [
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right"
+      ]
     },
     "LegendFormat": {
       "type": "object",

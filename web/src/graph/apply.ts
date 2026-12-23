@@ -7,7 +7,8 @@
 // dataset it belongs to and its role. Untagged traces are left alone
 // except for axis-wide changes (scales, gaps).
 import {
-  CHROME_DARK, CHROME_LIGHT, PLOT_FONT, POINTS_BY_SHAPE_KEY, seriesStyle, translucent, TRANSPARENT, type Chrome, type SchemeId,
+  CHROME_DARK, CHROME_LIGHT, embedBoxFill, PLOT_FONT, POINTS_BY_SHAPE_KEY, seriesStyle, translucent,
+  TRANSPARENT, type Chrome, type SchemeId,
 } from "../lib/palette.ts";
 import {
   axisMap, generateTicks, niceStep, plotlyNumberAttrs, shortNumber, type AxisMap,
@@ -26,6 +27,7 @@ import { laneMarginBrackets, laneWidth } from "./marginBrackets.ts";
 import { applyClassic } from "./theme.ts";
 import { richLabels } from "./richText.ts";
 import { maxOf } from "../lib/extent.ts";
+import type { DrawnEmbed } from "./embed.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Trace = Record<string, any>;
@@ -422,6 +424,8 @@ function formatFigure(tracesIn: Trace[], layoutIn: Layout, format: GraphFormat,
     layout.margin = { ...(layout.margin ?? {}), t: Math.max(layout.margin?.t ?? 8, size + 26) };
   }
 
+  const embed = format.embed as DrawnEmbed | undefined;
+  if (embed?.cells?.length) drawEmbedded(layout, embed.cells, embed.corner, chrome);
   if (format.treatments?.length && format.orientation !== "horizontal") {
     drawTreatments(layout, traces, format.treatments, chrome);
   }
@@ -1436,6 +1440,38 @@ function splitAxis(layout: Layout, traces: Trace[], gap: { from: number; to: num
 }
 
 // ============================================================ chrome
+
+/** A small table (embed.ts cells, first row the header) in a corner of
+ *  the plot: one annotation per cell, columns aligned by text width, on a
+ *  light box. */
+function drawEmbedded(layout: Layout, cells: string[][], corner: string | undefined, chrome: Chrome) {
+  const size = 11, lh = 15, cw = 6.6, pad = 6;
+  const ncol = Math.max(...cells.map((r) => r.length));
+  const widths = Array.from({ length: ncol }, (_, c) =>
+    Math.max(...cells.map((r) => (r[c] ?? "").length)) * cw + 10);
+  const W = widths.reduce((a, b) => a + b, 0) + 2 * pad - 10;
+  const H = cells.length * lh + 2 * pad;
+  const right = corner === "top-right" || corner === "bottom-right";
+  const bottom = corner === "bottom-left" || corner === "bottom-right";
+  const ax = right ? 0.99 : 0.01, ay = bottom ? 0.01 : 0.99;
+  // offsets of the box's top-left corner from the anchor, in pixels
+  const left0 = right ? -W : 0, top0 = bottom ? H : 0;
+  layout.shapes.push({ type: "rect", xref: "paper", yref: "paper", xsizemode: "pixel", ysizemode: "pixel",
+    xanchor: ax, yanchor: ay, x0: left0, x1: left0 + W, y0: top0, y1: top0 - H,
+    fillcolor: embedBoxFill(chrome.surface), line: { color: chrome.grid, width: 1 }, layer: "above" });
+  cells.forEach((row, r) => {
+    let x = left0 + pad;
+    row.forEach((text, c) => {
+      if (text) {
+        layout.annotations.push({ xref: "paper", yref: "paper", x: ax, y: ay, xanchor: "left", yanchor: "top",
+          xshift: x, yshift: top0 - pad - r * lh, showarrow: false,
+          text: r === 0 ? `<b>${escapeHtml(text)}</b>` : escapeHtml(text),
+          font: { size, color: chrome.ink } });
+      }
+      x += widths[c];
+    });
+  });
+}
 
 const LEVEL_SYMBOLS = ["circle", "square", "triangle-up", "diamond", "x", "star", "cross", "triangle-down"];
 

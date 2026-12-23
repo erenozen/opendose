@@ -11,6 +11,7 @@ import { renameForOptions } from "../app/resultsName";
 import {
   findSheet, updateResultsOptions, updateSheet, updateTable,
 } from "../project/ops";
+import { withEmbedCells, withoutEmbedCells } from "../graph/embed";
 import { withExclusionsBlanked } from "../project/table";
 import { excludedValues } from "../project/exclusions";
 import { analysisTable } from "../project/leftOut";
@@ -490,7 +491,7 @@ function GraphCard({ graph, data, result, options }: {
     key = "format") =>
     apply((p) => updateSheet<Sheet>(p, graphId, (s) => {
       if (s.kind !== "graph") return s;
-      const { format: f, dataSets } = split(all);
+      const { format: f, dataSets } = split(withoutEmbedCells(all));
       const { format: _old, ...rest } = s.settings;
       void _old;
       return { ...s, ...(dataSets ? { dataSets } : {}), settings: { ...rest, ...(t ? { titles: t } : {}),
@@ -512,8 +513,10 @@ function GraphCard({ graph, data, result, options }: {
   const pins = useMemo(() => pinIndex(project.groupColors), [project.groupColors]);
   const plotFormat = useMemo(() => {
     const pinned = withPinnedColors(format, datasetNames, pins);
-    return nameIndex ? withNameColors(pinned, datasetNames, nameIndex, dark, graph.settings.scheme) : pinned;
-  }, [pins, nameIndex, format, datasetNames, dark, graph.settings.scheme]);
+    const named = nameIndex ? withNameColors(pinned, datasetNames, nameIndex, dark, graph.settings.scheme) : pinned;
+    // an embedded data / results table gets its cells here (graph/embed.ts)
+    return withEmbedCells(named, table, res);
+  }, [pins, nameIndex, format, datasetNames, dark, graph.settings.scheme, table, res]);
   const plotDrag = useCallback((f: GraphFormat) => dragFormat(nameIndex || pins.size
     ? stripNameColors(f, format) : f), [dragFormat, nameIndex, pins, format]);
   const ownComparisons = kind?.comparisons;
