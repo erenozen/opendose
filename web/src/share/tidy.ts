@@ -5,6 +5,7 @@
 // CSV), by Reshape (wide -> long table) and by the import recipes.
 import { tableShape } from "../project/table.ts";
 import type { DataColumn, DataTableModel } from "../project/types.ts";
+import { withoutXError } from "../project/xError.ts";
 
 export interface LongTable {
   headers: string[];
@@ -47,7 +48,8 @@ function datasetKey(t: DataTableModel): string {
 }
 
 /** The table in long form: one row per non-blank observation. */
-export function tableToLong(t: DataTableModel): LongTable {
+export function tableToLong(whole: DataTableModel): LongTable {
+  const t = withoutXError(whole);   // not a data set of its own
   const shape = tableShape(t.type);
   const n = t.x.length;
   const rowsOut: string[][] = [];

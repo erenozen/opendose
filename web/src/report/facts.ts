@@ -16,6 +16,7 @@ import { effectGroups } from "./effects";
 import { graphDescribed, graphFacts, tableGroups } from "./legendFor";
 import { reportPrefsOf } from "./prefs";
 import { metaWithReplicates } from "./replicates";
+import { withoutXError } from "../project/xError";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -82,7 +83,7 @@ export function familyFacts(p: Project, data: DataSheet, cache: ResultsCache): F
     }
   }
   if (minN === null) {
-    const tg = tableGroups(data.table);
+    const tg = tableGroups(withoutXError(data.table));
     if (tg.length) minN = Math.min(...tg.map((g) => g.n));
   }
   const excludedCount = data.table.datasets.reduce((a, d) => a + (d.excluded?.length ?? 0), 0)

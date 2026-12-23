@@ -8,10 +8,6 @@
     "ProjectFile": {
       "type": "object",
       "properties": {
-        "version": {
-          "type": "number",
-          "const": 2
-        },
         "title": {
           "type": "string"
         },
@@ -52,10 +48,21 @@
           },
           "description": "Reproduction checks of this project, newest last: each time it was opened (file, autosave or share link) in a build other than the one that saved it, its results were recomputed and compared (project/reproduce.ts). Kept outside undo history. Absent in files from before they were saved, and when there has been no check."
         },
+        "version": {
+          "type": "number",
+          "enum": [
+            2,
+            3
+          ],
+          "description": "The format version again."
+        },
         "opendose_project": {
           "type": "number",
-          "const": 2,
-          "description": "Marks the file as an OpenDose project and gives its format version."
+          "enum": [
+            2,
+            3
+          ],
+          "description": "Marks the file as an OpenDose project and gives its format version: 3 when a table has an X error column, which versions that know only format 2 would read as data; 2 otherwise."
         },
         "savedWith": {
           "$ref": "#/definitions/SavedWith",
@@ -74,7 +81,7 @@
         "version"
       ],
       "additionalProperties": false,
-      "description": "An OpenDose project file (format version 2). Share links carry the same JSON without `prefs`."
+      "description": "An OpenDose project file (format version 2, or 3 when a table has an X error column). Share links carry the same JSON without `prefs`."
     },
     "Sheet": {
       "anyOf": [
@@ -401,6 +408,14 @@
         "formulaError": {
           "type": "string",
           "description": "Why the formula could not be calculated (set by the sync; cells then keep their last values)."
+        },
+        "xError": {
+          "type": "string",
+          "enum": [
+            "sd",
+            "sem"
+          ],
+          "description": "XY tables: this column is the error of X on each row (± SD or SEM), not a data set. Kept last; analyses do not see it; graphs draw it as horizontal error bars (project/xError.ts)."
         }
       },
       "required": [

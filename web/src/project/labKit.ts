@@ -26,9 +26,13 @@ import { sanitizePrefs } from "./prefs.ts";
 import { normalizeRecipes, type ProjectRecipe } from "./recipes.ts";
 import { templateFromJson, type SheetTemplate } from "./templates.ts";
 import type { ExportPrefs, Prefs } from "./types.ts";
+import { xErrorKind } from "./xError.ts";
 
 export const KIT_MARKER = "opendose_lab_kit";
 export const KIT_VERSION = 1;
+/** Of a kit with a template whose table has an X error column (see
+ *  TEMPLATE_VERSION_X_ERROR); its sections are those of version 1. */
+export const KIT_VERSION_X_ERROR = 2;
 export const KIT_EXTENSION = ".odkit.json";
 
 /** A saved plate layout as the plate editor stores it. */
@@ -61,7 +65,7 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 export function serializeKit(k: Omit<LabKit, "version">): string {
   return JSON.stringify({
-    [KIT_MARKER]: KIT_VERSION,
+    [KIT_MARKER]: k.templates.some((t) => xErrorKind(t.table)) ? KIT_VERSION_X_ERROR : KIT_VERSION,
     exportedAt: k.exportedAt,
     software: k.software,
     templates: k.templates,
@@ -100,7 +104,7 @@ export function parseKit(text: string): LabKit {
     throw new Error(r.opendose_project !== undefined
       ? "this is a project file; open it with Open instead" : "not an OpenDose lab kit file");
   }
-  if (version > KIT_VERSION) {
+  if (version > KIT_VERSION_X_ERROR) {
     throw new Error(`this lab kit was made by a newer version of OpenDose (kit format ${version}); `
       + "update OpenDose (reload the page) to import it");
   }

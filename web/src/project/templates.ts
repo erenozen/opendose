@@ -22,9 +22,13 @@ import type {
   DataSheet, DataTableModel, GraphSettings, InfoConstant, InfoSheet, Project,
   Sheet,
 } from "./types.ts";
+import { xErrorKind } from "./xError.ts";
 
 export const TEMPLATE_MARKER = "opendose_template";
 export const TEMPLATE_VERSION = 1;
+/** Of a template whose table has an X error column (xError.ts): versions
+ *  that would read the column as data refuse it. */
+export const TEMPLATE_VERSION_X_ERROR = 2;
 export const TEMPLATE_EXTENSION = ".odtemplate.json";
 /** Stands for the data table's name inside the stored sheet names. */
 export const TABLE_TOKEN = "{table}";
@@ -184,7 +188,7 @@ export function applyTemplate(p: Project, t: SheetTemplate, tableName: string,
 export function serializeTemplate(t: SheetTemplate): string {
   const { builtin: _b, ...rest } = t;
   void _b;
-  return JSON.stringify({ [TEMPLATE_MARKER]: TEMPLATE_VERSION, template: rest }, null, 2);
+  return JSON.stringify({ [TEMPLATE_MARKER]: xErrorKind(t.table) ? TEMPLATE_VERSION_X_ERROR : TEMPLATE_VERSION, template: rest }, null, 2);
 }
 
 const str = (v: unknown, d = ""): string => (typeof v === "string" ? v : d);
@@ -196,7 +200,7 @@ const obj = (v: unknown): Record<string, unknown> =>
 export function templateFromJson(raw: unknown, o: { id?: string; scheme?: GraphSettings["scheme"] } = {}): SheetTemplate {
   const r = obj(raw);
   const version = r[TEMPLATE_MARKER];
-  if (typeof version === "number" && version > TEMPLATE_VERSION) {
+  if (typeof version === "number" && version > TEMPLATE_VERSION_X_ERROR) {
     throw new Error("this template was saved by a newer version of OpenDose");
   }
   const t = version !== undefined ? obj(r.template) : r;

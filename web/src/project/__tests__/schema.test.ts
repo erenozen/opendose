@@ -80,7 +80,7 @@ test("the schema refuses what OpenDose never writes", () => {
   const clone = () => JSON.parse(JSON.stringify(ok));
   const bad: [string, (j: Record<string, any>) => void][] = [
     ["an unknown top-level key", (j) => { j.extra = 1; }],
-    ["format version 3", (j) => { j.opendose_project = 3; }],
+    ["format version 4", (j) => { j.opendose_project = 4; }],
     ["no sheets", (j) => { delete j.sheets; }],
     ["an unknown sheet kind", (j) => { j.sheets[0].kind = "notebook"; }],
     ["a table type that does not exist", (j) => { j.sheets[0].table.type = "matrix"; }],

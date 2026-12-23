@@ -363,7 +363,7 @@ export function runNonlinGated(engine: EngineBridge, table: DataTableModel,
     datasets: [],
     choose_model: {
       reason: gate.reason,
-      preview: table.datasets.map((d, i) => ({ name: d.name, points: pts[i] })),
+      preview: table.datasets.filter((d) => !d.xError).map((d, i) => ({ name: d.name, points: pts[i] })),
     },
   } as ChooseModelResult;
 }

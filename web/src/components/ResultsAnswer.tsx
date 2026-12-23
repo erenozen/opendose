@@ -24,6 +24,7 @@ import { FirthAction } from "../guide/FirthAction";
 import { offersFirth } from "../sheets/multivariable/glm";
 import { useChecks } from "./useChecks";
 import { Button, Num, NumText } from "./ui";
+import { withoutXError } from "../project/xError";
 import "./answer/answer.css";
 
 const SHOWN = 3;
@@ -138,7 +139,7 @@ export default function ResultsAnswer({ sheet, data, result, options, status, re
   // all the values (sheets/xy/experiments.ts)
   const across = useMemo(() => potencySummaries(result).length > 0, [result]);
   const shown = all ? items : items.slice(0, SHOWN);
-  const shape = expectedShape(sheet.analysis, options, data.table);
+  const shape = expectedShape(sheet.analysis, options, withoutXError(data.table));
   const pane = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (hasResult && pane.current) heldHeight.set(sheet.id, pane.current.offsetHeight);
@@ -212,7 +213,7 @@ export default function ResultsAnswer({ sheet, data, result, options, status, re
           </>
         )}
         <RankLine sheet={sheet} data={data} options={options} result={result} />
-        <MeaningLine analysisId={sheet.analysis} chosen={!!currentChoice(sheet)} table={data.table}
+        <MeaningLine analysisId={sheet.analysis} chosen={!!currentChoice(sheet)} table={withoutXError(data.table)}
           options={options} result={result} />
         <ResultsChecks sheet={sheet} data={data} result={result} options={options}
           readOnly={readOnly} checks={checks} />

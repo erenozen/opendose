@@ -21,6 +21,7 @@ import { softwareLabel } from "../report/useReport";
 import { analysisDef, graphDef } from "../sheets/registry";
 import { alsoPlotted } from "../graph/dataSets";
 import { dataSetSources, drawDataSets, frozenDataSetStatus } from "../graph/useGraphDataSets";
+import { withoutXError } from "../project/xError";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -67,7 +68,7 @@ export function panelInfo(project: Project, graph: GraphSheet, cache: ResultsCac
   if (data?.kind !== "data") return null;
   const { sheet: res, result, options } = boundResult(project, graph, cache);
   // values left out of the bound analysis only (P-68) are not drawn
-  const table: DataTableModel = graph.frozen && graph.snapshot ? graph.snapshot.table
+  const table: DataTableModel = graph.frozen && graph.snapshot ? withoutXError(graph.snapshot.table)
     : withExclusionsBlanked(analysisTable(data.table, res?.leftOut));
   const kind = graphDef(data.table.type, graph.graphType);
   // data sets of other tables, after the graph's own (P-133)

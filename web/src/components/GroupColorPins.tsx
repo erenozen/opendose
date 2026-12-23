@@ -12,13 +12,14 @@ import { seriesStyle } from "../lib/palette";
 import { EXPORT_CHROME_DARK } from "../lib/chrome";
 import type { GroupColor, Project } from "../project/types";
 import { Button, Field } from "./ui";
+import { withoutXError } from "../project/xError";
 
 /** Group names of the project's data tables, first spelling of each. */
 function groupNames(p: Project): string[] {
   const seen = new Map<string, string>();
   for (const s of p.sheets) {
     if (s.kind !== "data") continue;
-    for (const d of s.table.datasets) {
+    for (const d of withoutXError(s.table).datasets) {
       const k = nameKey(d.name);
       if (k && !seen.has(k)) seen.set(k, d.name.trim());
     }

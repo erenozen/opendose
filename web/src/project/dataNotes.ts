@@ -66,7 +66,8 @@ type Plan =
 
 type Opts = Record<string, unknown>;
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isInteger(v) ? v : d);
-const all = (t: DataTableModel) => t.datasets.map((_, i) => i);
+// every data set, not an X error column (project/xError.ts)
+const all = (t: DataTableModel) => t.datasets.map((_, i) => i).filter((i) => !t.datasets[i].xError);
 const two = (t: DataTableModel, a: number, b: number): number[] =>
   [a, b].filter((i, k, arr) => i >= 0 && i < t.datasets.length && arr.indexOf(i) === k);
 

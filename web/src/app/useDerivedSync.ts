@@ -18,6 +18,7 @@ import type { DataSheet, Project, ResultsSheet } from "../project/types";
 import { analysisDef } from "../sheets/registry";
 import { resolveOptions, resultKey, type CacheEntry, type ResultsCache } from "./analysis";
 import { useProject } from "./context";
+import { withoutXError } from "../project/xError";
 
 const DEBOUNCE_MS = 250;
 
@@ -66,7 +67,7 @@ export function syncDerived(p: Project, engine: EngineBridge, results: ResultsCa
       if (!made.has(name)) {
         let table = null;
         try {
-          table = def.derivedTable(entry.result, source.table, options, name);
+          table = def.derivedTable(entry.result, withoutXError(source.table), options, name);
         } catch {
           table = null;
         }

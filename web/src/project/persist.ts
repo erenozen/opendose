@@ -29,12 +29,22 @@ import {
 } from "./ops.ts";
 import { sanitizePrefs } from "./prefs.ts";
 import { normalizeTable } from "./table.ts";
+import { xErrorKind } from "./xError.ts";
 import {
   HIGHLIGHT_COLORS, type GraphSettings, type HighlightColor, type Project,
   type ProjectPrefs, type Sheet, type SimulationSpec,
 } from "./types.ts";
 
 export const FILE_MARKER = "opendose_project";
+
+/** A project with an X error column (xError.ts), or a frozen graph of one,
+ *  is saved in format 3: a version that knows only format 2 would read the
+ *  column as a data set, so it must refuse the file. Every other project
+ *  is saved in format 2, as before. */
+export function fileFormatOf(p: Project): 2 | 3 {
+  return p.sheets.some((s) => (s.kind === "data" && xErrorKind(s.table))
+    || (s.kind === "graph" && s.snapshot && xErrorKind(s.snapshot.table))) ? 3 : 2;
+}
 
 export interface SerializeOptions {
   /** Sheet id -> fingerprint of the input each result was computed from
@@ -69,9 +79,10 @@ export function serializeProject(p: Project,
   });
   const selected = opts.selected && p.sheets.some((s) => s.id === opts.selected)
     ? opts.selected : null;
+  const format = fileFormatOf(p);
   return JSON.stringify({
-    [FILE_MARKER]: 2,
-    version: 2,
+    [FILE_MARKER]: format,
+    version: format,
     title: p.title,
     ...(opts.savedWith ? { savedWith: opts.savedWith } : {}),
     prefs: p.prefs,
@@ -106,8 +117,8 @@ export function projectFromJson(raw: unknown, ctx: LoadContext): Project {
   const r = raw as Record<string, unknown>;
   const version = r[FILE_MARKER] ?? r.version;
   if (version === 1) return migrateV1(r, ctx);
-  if (version === 2 && Array.isArray(r.sheets)) return normalizeV2(r, ctx);
-  if (typeof version === "number" && version > 2) {
+  if ((version === 2 || version === 3) && Array.isArray(r.sheets)) return normalizeV2(r, ctx);
+  if (typeof version === "number" && version > 3) {
     throw new Error("this project was saved by a newer version of OpenDose");
   }
   throw new Error("not an OpenDose project file");

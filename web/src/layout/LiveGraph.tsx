@@ -12,6 +12,7 @@ import { pinIndex, withPinnedColors } from "../graph/nameColors";
 import { useGraphDataSets } from "../graph/useGraphDataSets";
 import { alsoPlotted } from "../graph/dataSets";
 import { withEmbedCells } from "../graph/embed";
+import { withoutXError } from "../project/xError";
 
 /**
  * A graph sheet drawn by its own plot panel (looked up in the sheets
@@ -35,7 +36,7 @@ function LiveGraph({ graph }: { graph: GraphSheet }) {
   const snap = graph.frozen ? graph.snapshot : undefined;
   // values left out of the bound analysis only (P-68) are not drawn
   const leftOut = res?.kind === "results" ? res.leftOut : undefined;
-  const table: DataTableModel | null = useMemo(() => (snap?.table
+  const table: DataTableModel | null = useMemo(() => ((snap ? withoutXError(snap.table) : null)
     ?? (data?.kind === "data" ? withExclusionsBlanked(analysisTable(data.table, leftOut)) : null)),
   [snap, data, leftOut]);
   const kind = data?.kind === "data" ? graphDef(data.table.type, graph.graphType) : undefined;

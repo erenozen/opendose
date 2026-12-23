@@ -13,6 +13,7 @@ import type {
 } from "../project/types";
 import { analysisDef, graphDef, tableDef } from "../sheets/registry";
 import { newGraphSettings } from "../sheets/common/figureDefaults";
+import { withoutXError } from "../project/xError";
 
 /** Data sheet + (optionally) one results sheet + its default graph. */
 export function familySheets(p: Project, table: DataTableModel, name: string,
@@ -42,7 +43,7 @@ export function analysisSheets(p: Project, dataId: string, analysisId: string,
   const a = analysisDef(data.table.type, analysisId);
   if (!a) return [];
   const rid = ids();
-  const defaults = a.defaultOptions({ table: data.table, prefs: p.prefs });
+  const defaults = a.defaultOptions({ table: withoutXError(data.table), prefs: p.prefs });
   const results = makeResultsSheet(rid, dataId, a.id,
     // options: set up from another sheet (a results link), over the defaults
     options ? { ...defaults as object, ...options } : defaults,
@@ -52,7 +53,7 @@ export function analysisSheets(p: Project, dataId: string, analysisId: string,
     // Output table of a chain: filled in by the derived-table sync.
     out.push(makeDerivedSheet(ids(), uniqueName(addSheets(p, [results]),
       a.derivedName?.(data.name) ?? `${a.short} of ${data.name}`),
-    clearValues(data.table), { sourceId: dataId, resultsId: rid }));
+    clearValues(withoutXError(data.table)), { sourceId: dataId, resultsId: rid }));
   }
   if (a.defaultGraph && opts.graph !== false) {
     const withResults = addSheets(p, [results]);
@@ -79,7 +80,7 @@ export function addDerivedOutputs(p: Project, created: Sheet[], ids: IdFactory):
     if (!a?.derivedTable || a.derivedOnDemand) continue;
     const out = makeDerivedSheet(ids(), uniqueName(next,
       a.derivedName?.(data.name) ?? `${a.short} of ${data.name}`),
-    clearValues(data.table), { sourceId: data.id, resultsId: s.id });
+    clearValues(withoutXError(data.table)), { sourceId: data.id, resultsId: s.id });
     const after = [...created].reverse().find((c) => next.sheets.some((x) => x.id === c.id))?.id;
     next = addSheets(next, [out], after);
   }

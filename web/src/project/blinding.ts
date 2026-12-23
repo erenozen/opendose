@@ -15,6 +15,7 @@
 import { parseImportRecord } from "./importRecord.ts";
 import { derivedFrom } from "./derived.ts";
 import type { DataSheet, Project, Sheet } from "./types.ts";
+import { withoutXError } from "./xError.ts";
 
 export interface BlindingRecord {
   /** Random; the key carries the same id. */
@@ -81,7 +82,7 @@ export function blindProblem(p: Project, dataId: string): string {
   if (s.blinding) return "it is already blinded";
   if (s.derived) return "it is computed from another table; blind that table instead";
   if (s.frozen) return "it is frozen";
-  if (s.table.datasets.length < 2) return "it has fewer than two groups";
+  if (withoutXError(s.table).datasets.length < 2) return "it has fewer than two groups";
   if (derivedFrom(p, dataId).length) {
     return "other tables are computed from it and would keep the names; unlink them first";
   }
@@ -129,7 +130,7 @@ const FIELD: Record<string, "options" | "settings"> = { results: "options", grap
 export function leakScan(p: Project, dataId: string): string[] {
   const s = p.sheets.find((x) => x.id === dataId);
   if (!s || s.kind !== "data") return [];
-  const names = [...new Set(s.table.datasets.map((d) => d.name.trim()).filter((n) => n.length >= 2))];
+  const names = [...new Set(withoutXError(s.table).datasets.map((d) => d.name.trim()).filter((n) => n.length >= 2))];
   if (!names.length) return [];
   const esc = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(`(^|[^\\p{L}\\p{N}])(${names.map(esc).join("|")})(?=$|[^\\p{L}\\p{N}])`, "iu");
@@ -182,7 +183,7 @@ export function blindTable(p: Project, dataId: string, o: { id: string; at: stri
   const why = blindProblem(p, dataId);
   if (why) return { error: why };
   const s = p.sheets.find((x) => x.id === dataId) as DataSheet;
-  const names = s.table.datasets.map((d) => d.name);
+  const names = withoutXError(s.table).datasets.map((d) => d.name);
   const codes = names.map((_, i) => codeFor(i));
   const codeByName = new Map<string, string>();
   names.forEach((n, i) => { if (n.trim() && !codeByName.has(n)) codeByName.set(n, codes[i]); });
@@ -204,11 +205,11 @@ export function blindTable(p: Project, dataId: string, o: { id: string; at: stri
     }
     if (x.id !== dataId || x.kind !== "data") return x;
     const blinding: BlindingRecord = {
-      id: o.id, at: o.at, codes, excludedAtStart: excludedKeys(x, (i) => codes[i]), paths: [],
+      id: o.id, at: o.at, codes, excludedAtStart: excludedKeys(x, (i) => codes[i] ?? x.table.datasets[i].name), paths: [],
       ...(x.imported ? { importHeld: true } : {}),
     };
     const next: DataSheet = {
-      ...x, table: { ...x.table, datasets: x.table.datasets.map((d, i) => ({ ...d, name: codes[i] })) }, blinding,
+      ...x, table: { ...x.table, datasets: x.table.datasets.map((d, i) => ({ ...d, name: codes[i] ?? d.name })) }, blinding,
     };
     delete next.imported;
     return next;

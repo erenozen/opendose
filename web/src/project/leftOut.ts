@@ -16,6 +16,7 @@
 // there now. Pure.
 import { cellWhere, cleanReason } from "./exclusions.ts";
 import { ANALYSIS_MV_MERGE } from "./joinTables.ts";
+import { withoutXError } from "./xError.ts";
 import type { DataColumn, DataTableModel, LeftOutValue, Project, ResultsSheet } from "./types.ts";
 
 /** A cell of a data set. */
@@ -66,10 +67,12 @@ export function leftOutState(t: DataTableModel, v: LeftOutValue): LeftOutState {
  * would (the same `excluded` keys and `exclusionReasons`). Returns `t`
  * itself when nothing applies, so a sheet without left-out values (every
  * file saved before they existed) computes from, and fingerprints, the
- * very same input as before.
+ * very same input as before. An X error column (xError.ts) is taken out:
+ * no analysis, panel or graph reads it as data.
  */
-export function analysisTable(t: DataTableModel, leftOut: readonly LeftOutValue[] | undefined):
+export function analysisTable(whole: DataTableModel, leftOut: readonly LeftOutValue[] | undefined):
   DataTableModel {
+  const t = withoutXError(whole);   // an X error column is not a data set
   if (!leftOut?.length) return t;
   const byDs = new Map<number, LeftOutValue[]>();
   for (const v of leftOut) {

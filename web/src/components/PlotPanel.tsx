@@ -38,6 +38,9 @@ interface Props {
   /** X ticks for date / elapsed-time X columns (project/xformat.ts xTicks):
    *  positions and labels for a range. */
   xTicks?: (lo: number, hi: number, dateFormat?: string) => { tickvals: number[]; ticktext: string[] } | null;
+  /** The arms of a point's X error (the table's X error column): data set,
+   *  row and the X drawn; horizontal error bars. */
+  xErrors?: (ds: number, row: number, x: number) => { plus: number; minus: number } | null;
   /** X tick labels for date / elapsed-time X columns (data table format). */
   xTickFormat?: (v: number) => string;
   /** Format Graph / Format Axes settings (graph/README.md). */
@@ -67,7 +70,7 @@ interface PlotClick {
 }
 
 export default function PlotPanel({
-  result, xTitle, yTitle, scheme = DEFAULT_SCHEME, xTickFormat, xTicks, format = EMPTY_FORMAT,
+  result, xTitle, yTitle, scheme = DEFAULT_SCHEME, xTickFormat, xTicks, xErrors, format = EMPTY_FORMAT,
   onFormatChange, rowTitles, drop, caption, onPointClick, xUnit, errorBars,
 }: Props) {
   const el = useRef<HTMLDivElement>(null);
@@ -132,6 +135,7 @@ export default function PlotPanel({
         minus.push(b.lo != null ? b.mean - b.lo : 0);
         if (errorBars) facts.push(pointFacts(b, errorBars));
       });
+      const xArms = xErrors ? xs.map((x, k) => xErrors(i, rows[k], x)) : null;
       const hasBars = plus.some((v) => v > 0) || minus.some((v) => v > 0);
 
       if (ds.bands) {
@@ -242,6 +246,10 @@ export default function PlotPanel({
           : undefined,
         // the error bar and n behind each mean (screen only)
         ...(errorBars ? { hovertext: facts } : {}),
+        // the table's X error column (project/xError.ts)
+        ...(xArms?.some((a) => a) ? { error_x: { type: "data", array: xArms.map((a) => a?.plus ?? 0),
+          arrayminus: xArms.map((a) => a?.minus ?? 0),
+          color, thickness: 1.5, width: 4, visible: true } } : {}),
         hovertemplate:
           `${ds.name}<br>log[C] = %{x:.3g}<br>response = %{y:.4g}${errorBars ? "<br>%{hovertext}" : ""}`
           + `${pickable ? "<br>Click to leave out of this analysis" : ""}<extra></extra>`,
@@ -342,7 +350,7 @@ export default function PlotPanel({
         });
       }
     });
-  }, [result, dark, xTitle, yTitle, scheme, xTickFormat, xTicks, format, rev, rowTitles, onFormatChange,
+  }, [result, dark, xTitle, yTitle, scheme, xTickFormat, xTicks, xErrors, format, rev, rowTitles, onFormatChange,
     attach, draw, attempt, drop, caption, pickable, xUnit, errorBars]);
 
   return (

@@ -681,9 +681,9 @@ await ctx.close();
   pop = await prefs();
   await pop.locator('input[aria-label="Import a lab kit file"]').setInputFiles({
     name: "future.odkit.json", mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ ...kit, opendose_lab_kit: 2 })) });
+    buffer: Buffer.from(JSON.stringify({ ...kit, opendose_lab_kit: 3 })) });
   expect("P-75 a kit of a newer format is refused with what to do",
-    await toast(p, /Could not import the lab kit “future\.odkit\.json”: this lab kit was made by a newer version of OpenDose \(kit format 2\); update OpenDose/));
+    await toast(p, /Could not import the lab kit “future\.odkit\.json”: this lab kit was made by a newer version of OpenDose \(kit format 3\); update OpenDose/));
 
   // Import lab kit…
   pop = await prefs();

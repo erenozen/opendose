@@ -8,6 +8,7 @@ import { emptyDesign } from "../project/studyDesign";
 import { Button, IconButton } from "./ui";
 import { CloseIcon } from "./ui/feedbackIcons";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from "../sheets/common/gridIcons";
+import { withoutXError } from "../project/xError";
 
 /**
  * Info sheet: a table of named constants on the left (experiment date,
@@ -32,9 +33,9 @@ export default function InfoSheetView({ sheet }: { sheet: InfoSheet }) {
     const d = project.sheets.find((x) => x.id === s.parentId);
     const first = d?.kind === "data" ? resultsOf(project, d.id)[0] : undefined;
     const at = new Date().toISOString();
-    const plan = first && d?.kind === "data" ? planFromResults(first, d.table, at) : emptyPlan(at);
+    const plan = first && d?.kind === "data" ? planFromResults(first, withoutXError(d.table), at) : emptyPlan(at);
     return { ...s, plan: { ...plan, groups: plan.groups.length || d?.kind !== "data" ? plan.groups
-      : d.table.datasets.map((x, i) => x.name || `Data set ${i + 1}`) } };
+      : withoutXError(d.table).datasets.map((x, i) => x.name || `Data set ${i + 1}`) } };
   });
 
   return (

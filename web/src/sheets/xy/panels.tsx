@@ -12,6 +12,7 @@ import {
   SUBCOLUMN_FORMAT_HAS_N, SUBCOLUMN_FORMAT_LABELS,
 } from "../../project/types";
 import { xTickFormatter, xTicks as xTicksOf } from "../../project/xformat";
+import { xErrorArms, xErrorRows } from "../../project/xError";
 import type { AnalysisResult, ErrorBarKind, OptionsState } from "../../types";
 import LongTableButton from "../common/LongTableButton";
 import type { AsideProps, ControlsProps, PlotProps, ResultsProps } from "../types";
@@ -208,6 +209,13 @@ export function XYPlot({ graph, table, result, options, titles, scheme, format, 
   }, [result]);
   // The curve-fit graph's own options (sheets/xy/fitGraph.ts); the Deming,
   // linear-regression and compare-fits graphs share this panel without them.
+  // The X error column's bars, on the table's own data sets only.
+  const xErrors = useMemo(() => {
+    const e = xErrorRows(table);
+    if (!e) return undefined;
+    const own = slicesOf(shown)[0]?.start ?? Infinity;
+    return (i: number, row: number, x: number) => (i < own ? xErrorArms(e, row, x) : null);
+  }, [table, shown]);
   const raw = graph.graphType === GRAPH_XY ? graph.settings.xy : undefined;
   const xs = useMemo(() => normalizeXYGraph(raw), [raw]);
   const unit = concentrationUnit(table) || "M";
@@ -241,7 +249,7 @@ export function XYPlot({ graph, table, result, options, titles, scheme, format, 
   }, [onPointPick, shown, table]);
   return (
     <PlotPanel result={shown} scheme={scheme} xTitle={titles.x} yTitle={titles.y}
-      xTickFormat={xTickFormat} xTicks={xTicks} format={format} onFormatChange={onFormatChange}
+      xTickFormat={xTickFormat} xTicks={xTicks} xErrors={xErrors} format={format} onFormatChange={onFormatChange}
       rowTitles={table.rowTitles} drop={drop} caption={caption} onPointClick={pick}
       xUnit={table.xUnit || ""} errorBars={errorBarsOf(options)} />
   );

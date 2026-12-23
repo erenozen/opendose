@@ -31,6 +31,7 @@ import { analysisSheets } from "./factory";
 import { useUi } from "./ui";
 import { droppedDataSets } from "../graph/dataSets";
 import { dataSetSources, drawDataSets } from "../graph/useGraphDataSets";
+import { withoutXError, withXErrorOf } from "../project/xError";
 
 const listed = (names: string[]) => (names.length > 1
   ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
@@ -101,14 +102,14 @@ export function useCommands() {
         const def = res ? analysisDef(data.table.type, res.analysis) : undefined;
         // a graph of an analysis that leaves values out draws without them
         const snapshot: NonNullable<GraphSheet["snapshot"]> = {
-          table: withExclusionsBlanked(sheetTable(res, data.table)),
+          table: withXErrorOf(withExclusionsBlanked(sheetTable(res, data.table)), data.table),
           result: res ? (res.frozen ? res.cached : results.get(res.id)?.result) ?? null : null,
           options: res ? resolveOptions(def, res.options, sheetTable(res, data.table), p.prefs) : null,
         };
         // other tables' data sets (P-133) freeze as drawn now
         const kind = graphDef(data.table.type, s.graphType);
         if (kind?.dataSetSpace && s.dataSets?.length) {
-          snapshot.result = drawDataSets(kind, { ...snapshot, name: data.name }, s.dataSets,
+          snapshot.result = drawDataSets(kind, { ...snapshot, table: withoutXError(snapshot.table), name: data.name }, s.dataSets,
             dataSetSources(p, s.dataSets), (r) => results.get(r.id)?.result).result;
         }
         apply((q) => setFrozen(q, id, true, { snapshot }));

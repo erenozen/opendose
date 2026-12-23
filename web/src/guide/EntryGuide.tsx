@@ -10,13 +10,14 @@ import { newId } from "../project/ids";
 import type { DataSheet } from "../project/types";
 import { entryHints, groupedToXY } from "./entry";
 import LearnMore from "./LearnMore";
+import { withoutXError } from "../project/xError";
 
 const dismissed = new Set<string>();
 
 export default function EntryGuide({ data }: { data: DataSheet }) {
   const { apply, select } = useProject();
   const [, force] = useState(0);
-  const hints = useMemo(() => entryHints(data.table), [data.table]);
+  const hints = useMemo(() => entryHints(withoutXError(data.table)), [data.table]);
   const gone = (id: string) => dismissed.has(`${data.id}:${id}`);
   if (!hints.length || data.frozen) return null;
   const dismiss = (id: string) => { dismissed.add(`${data.id}:${id}`); force((x) => x + 1); };

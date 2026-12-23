@@ -69,6 +69,7 @@ import {
   nameColorIndex, pinIndex, stripNameColors, withNameColors, withPinnedColors,
 } from "../graph/nameColors";
 import { useDarkMode } from "../graph/useDarkMode";
+import { withoutXError } from "../project/xError";
 
 /**
  * The workbench for one family: the data table (left) with the active
@@ -123,7 +124,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
         if (s.kind === "results" && s.parentId === data.id && s.analysis === aid) {
           const d = analysisDef(data.table.type, aid);
           next = updateResultsOptions(next, s.id,
-            (o) => fn(resolveOptions(d, o, data.table, next.prefs)));
+            (o) => fn(resolveOptions(d, o, withoutXError(data.table), next.prefs)));
         }
       }
     }
@@ -167,13 +168,13 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
   // options are not the defaults; the full table starts open when the
   // answer pane has neither key figures nor a reading of it.
   const settingsDetail = useMemo(() => (aDef && resSheet ? `${aDef.tabLabel?.(options) ?? aDef.short}${
-    changedOptions(aDef, options, data.table, project.prefs) ? ", changed from the defaults" : ""}` : ""),
+    changedOptions(aDef, options, withoutXError(data.table), project.prefs) ? ", changed from the defaults" : ""}` : ""),
   [aDef, resSheet, options, data.table, project.prefs]);
   const facts = useMemo(() => (simple ? keyFacts(result) : null), [simple, result]);
   // A standard curve's answer is its samples' concentrations: in the table.
   const waiting = simple && awaitingNumbers(data.table);
   const tableIsAnswer = useMemo(() => simple && !waiting && result != null && facts?.kind !== "figures"
-    && (resSheet?.analysis === ANALYSIS_ASSAY_STDCURVE || !meaningOf({ analysisId: resSheet?.analysis ?? "", table: data.table, options, result })),
+    && (resSheet?.analysis === ANALYSIS_ASSAY_STDCURVE || !meaningOf({ analysisId: resSheet?.analysis ?? "", table: withoutXError(data.table), options, result })),
   [simple, waiting, result, facts, resSheet?.analysis, data.table, options]);
   // Nothing excluded: the way to leave values out waits under the table.
   const excluded = useMemo(() => excludedValues(settledATable).length > 0, [settledATable]);
@@ -188,7 +189,7 @@ export default function FamilyWorkspace({ data }: { data: DataSheet }) {
     </div>
   );
   const exclusions = resSheet && (
-    <ExclusionsCard sheet={resSheet} table={data.table} analysed={aTable} options={options}
+    <ExclusionsCard sheet={resSheet} table={withoutXError(data.table)} analysed={aTable} options={options}
       result={result} />
   );
   const differs = resSheet && (
@@ -453,7 +454,7 @@ function GraphCard({ graph, data, result, options }: {
   const boundRes = bound?.kind === "results" ? bound : undefined;
   const boundLeftOut = boundRes?.leftOut;
   const table: DataTableModel = useMemo(
-    () => snap?.table ?? withExclusionsBlanked(analysisTable(data.table, boundLeftOut)),
+    () => (snap ? withoutXError(snap.table) : null) ?? withExclusionsBlanked(analysisTable(data.table, boundLeftOut)),
     [snap, data.table, boundLeftOut]);
   const opts = snap ? snap.options : options;
   // Data sets of other tables drawn after its own (P-133)
@@ -568,7 +569,7 @@ function GraphCard({ graph, data, result, options }: {
         </PaneBoundary>
       ) : <div className="plot empty-hint">No plot available for this graph type.</div>}
       {leaveAt && boundRes && (
-        <LeaveOutDialog sheet={boundRes} table={data.table} initial={leaveAt}
+        <LeaveOutDialog sheet={boundRes} table={withoutXError(data.table)} initial={leaveAt}
           onClose={() => setLeaveAt(null)} />
       )}
       <ExportPanel filename={fileStem(graph.name, kind?.exportName ?? "graph")} graphId={graph.id}

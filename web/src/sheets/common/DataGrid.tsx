@@ -67,6 +67,7 @@ const ConvertTypeDialog = lazy(() => import("./ConvertTypeDialog"));
 const CONVERTIBLE: TableType[] = ["column", "grouped", "xy", "multivariable"];
 import { useSimpleView } from "../../app/simpleView";
 import { columnChars, isAssayTable } from "./compactColumns";
+import { withoutXError } from "../../project/xError";
 import "./grid.css";
 
 // Default subcolumn header when the user has not titled it.
@@ -1149,12 +1150,12 @@ export default function DataGrid({ sheet, table, readOnly, onChange }: EditorPro
       )}
       {dialog?.kind === "convertType" && (
         <Suspense fallback={null}>
-          <ConvertTypeDialog table={t} name={sheet.name} onClose={() => setDialog(null)}
+          <ConvertTypeDialog table={withoutXError(t)} name={sheet.name} onClose={() => setDialog(null)}
             onCreate={createTable} />
         </Suspense>
       )}
       {dialog?.kind === "convert" && (
-        <ConvertDialog table={t} name={sheet.name} onClose={() => setDialog(null)}
+        <ConvertDialog table={withoutXError(t)} name={sheet.name} onClose={() => setDialog(null)}
           onCreate={createTable} />
       )}
     </div>

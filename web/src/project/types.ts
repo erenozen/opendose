@@ -123,6 +123,10 @@ export interface DataColumn {
   /** Why the formula could not be calculated (set by the sync; cells
    *  then keep their last values). */
   formulaError?: string;
+  /** XY tables: this column is the error of X on each row (± SD or SEM),
+   *  not a data set. Kept last; analyses do not see it; graphs draw it as
+   *  horizontal error bars (project/xError.ts). */
+  xError?: "sd" | "sem";
 }
 
 /** The generic grid every table type is stored in. */

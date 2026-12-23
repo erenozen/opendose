@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  isLabKitText, KIT_MARKER, KIT_VERSION, mergeEntries, nextName, parseKit, sectionCount, serializeKit,
+  isLabKitText, KIT_MARKER, KIT_VERSION, KIT_VERSION_X_ERROR, mergeEntries, nextName, parseKit, sectionCount, serializeKit,
   type LabKit,
 } from "../labKit.ts";
 import { DEFAULT_PREFS } from "../prefs.ts";
@@ -46,8 +46,8 @@ test("a kit round trips to identical lists", () => {
 });
 
 test("the version rule: a newer kit is refused with what to do; a project file is named", () => {
-  const newer = JSON.stringify({ [KIT_MARKER]: KIT_VERSION + 1, templates: [] });
-  assert.throws(() => parseKit(newer), /newer version of OpenDose \(kit format 2\); update OpenDose/);
+  const newer = JSON.stringify({ [KIT_MARKER]: KIT_VERSION_X_ERROR + 1, templates: [] });
+  assert.throws(() => parseKit(newer), /newer version of OpenDose \(kit format 3\); update OpenDose/);
   assert.throws(() => parseKit(JSON.stringify({ opendose_project: 2, version: 2, sheets: [] })),
     /this is a project file; open it with Open instead/);
   assert.throws(() => parseKit("{"), /not a valid JSON file/);

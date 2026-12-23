@@ -11,6 +11,7 @@
 import type { Project, ResultsSheet } from "../project/types.ts";
 import type { Chip } from "./checks.ts";
 import { SRC } from "./sources.ts";
+import { withoutXError } from "../project/xError.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = Record<string, any>;
@@ -65,7 +66,7 @@ export function multiplicityFacts(p: Project, dataId: string): MultiplicityFacts
   const distinct = [...pairs.values()];
   const shared = [distinct[0].a, distinct[0].b].find((g) => distinct.every((t) => t.a === g || t.b === g));
   const data = p.sheets.find((s) => s.id === dataId);
-  const names = data?.kind === "data" ? data.table.datasets.map((d, i) => d.name || `Data set ${i + 1}`) : [];
+  const names = data?.kind === "data" ? withoutXError(data.table).datasets.map((d, i) => d.name || `Data set ${i + 1}`) : [];
   return { dataId, k, runs, familywise: familywise(k), bonferroni: Math.min(1, 0.05 * k),
     control: shared ?? null, names };
 }

@@ -172,8 +172,15 @@ export function normalizeTable(raw: unknown, fallbackType: TableType = "xy"):
     } else if (type === "multivariable") col.varType = "continuous";
     if (typeof o.formula === "string" && o.formula.trim()) col.formula = o.formula;
     if (typeof o.formulaError === "string" && o.formulaError) col.formulaError = o.formulaError;
+    if (type === "xy" && (o.xError === "sd" || o.xError === "sem")) col.xError = o.xError;
     return col;
   });
+  // one X error column at most, always the last
+  const xErr = datasets.findIndex((d) => d.xError);
+  if (xErr >= 0) {
+    const keep = datasets[xErr];
+    datasets = [...datasets.filter((d) => !d.xError), keep];
+  }
   if (!datasets.length) datasets = emptyTable(type).datasets;
   const x = Array.isArray(r.x) ? (r.x as unknown[]).map(str) : [];
   const nRows = Math.max(1, x.length, ...datasets.map((d) => d.rows.length));
@@ -540,7 +547,8 @@ export function numericData(t: DataTableModel): {
   return {
     // dates count from the earliest included date, as graphs label them
     x: xNumbers(b),
-    datasets: b.datasets.map((d) => ({
+    // an X error column (XY) is not a data set
+    datasets: b.datasets.filter((d) => !d.xError).map((d) => ({
       name: d.name,
       ys: d.rows.map((row) => row.map(parseCell)),
     })),

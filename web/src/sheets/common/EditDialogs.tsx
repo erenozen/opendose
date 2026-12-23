@@ -20,6 +20,7 @@ import {
 import { defaultTimeUnit, localeDateOrder, TIME_UNIT_LABELS } from "../../project/xformat";
 import { columnLabel, conversionTargets, convertTable } from "./convert";
 import { copyText, downloadText } from "./download";
+import { setXError, xErrorKind } from "../../project/xError";
 
 type Edit = (fn: (t: DataTableModel) => DataTableModel) => void;
 
@@ -176,6 +177,7 @@ export function TableFormatDialog({ table, onApply, onConvert, onClose }: {
   // P-81: the unit of the Y values (display only)
   const yUnitOk = takesYUnit(table.type);
   const [yUnit, setYUnitText] = useState(table.yUnit ?? "");
+  const [xErr, setXErr] = useState<"none" | "sd" | "sem">(xErrorKind(table) ?? "none");
   const changingFmt = fmt !== table.subcolumnFormat;
   const hasData = hasAnyValue(table);
   const uid = useId();
@@ -190,6 +192,12 @@ export function TableFormatDialog({ table, onApply, onConvert, onClose }: {
         if (changingFmt || (fmt === "replicates" && r !== curReps)) {
           next = setSubcolumnFormat(next, fmt, fmt === "replicates" ? r : undefined);
         }
+      }
+      if (table.type === "xy") {
+        // the X error column (project/xError.ts) keeps one value per row
+        next = setXError(next, xErr === "none" ? null : xErr);
+        next = { ...next, datasets: next.datasets.map((d) => (d.xError
+          ? { ...d, rows: d.rows.map((r) => [r[0] ?? ""]) } : d)) };
       }
       if (shape.hasX) {
         next = { ...next, xFormat };
@@ -242,6 +250,17 @@ export function TableFormatDialog({ table, onApply, onConvert, onClose }: {
             </p>
           )}
         </>
+      )}
+      {table.type === "xy" && (
+        <fieldset className="field-radios">
+          <legend>X error</legend>
+          <label><input type="radio" name={`${uid}-xerr`} checked={xErr === "none"}
+            onChange={() => setXErr("none")} /> None</label>
+          <label><input type="radio" name={`${uid}-xerr`} checked={xErr === "sd"}
+            onChange={() => setXErr("sd")} /> A column of X ± SD</label>
+          <label><input type="radio" name={`${uid}-xerr`} checked={xErr === "sem"}
+            onChange={() => setXErr("sem")} /> A column of X ± SEM</label>
+        </fieldset>
       )}
       {shape.hasX && (
         <>

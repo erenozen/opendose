@@ -11,6 +11,7 @@ import type { GroupColor, Project } from "../project/types.ts";
 import { contrastRatio, MARK_CONTRAST } from "./color.ts";
 import { CVD_LABELS, cvdReport } from "./cvd.ts";
 import { EXPORT_CHROME_LIGHT } from "../lib/chrome.ts";
+import { withoutXError } from "../project/xError.ts";
 
 /** The export paper (white): pins are checked against it and the dark background. */
 const PAPER = EXPORT_CHROME_LIGHT.surface;
@@ -22,7 +23,7 @@ export function nameColorIndex(p: Pick<Project, "sheets">): Map<string, number> 
   const m = new Map<string, number>();
   for (const s of p.sheets) {
     if (s.kind !== "data") continue;
-    for (const d of s.table.datasets) {
+    for (const d of withoutXError(s.table).datasets) {
       const k = nameKey(d.name);
       if (k && !m.has(k)) m.set(k, m.size);
     }

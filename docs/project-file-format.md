@@ -8,7 +8,9 @@ so any tool can check a file or read one without OpenDose.
 
 ## The promise
 
-- Every file carries its format version (`"opendose_project": 2`).
+- Every file carries its format version (`"opendose_project": 2`, or `3`
+  when a table has a column of X errors: versions that know only format 2
+  would read that column as data, so they refuse the file).
 - Every release opens every earlier version. Files of version 1 (the
   single-table app) are migrated on open into one data table with its
   results and graph.
@@ -21,7 +23,7 @@ so any tool can check a file or read one without OpenDose.
 
 | Key | Required | What it holds |
 | --- | --- | --- |
-| `opendose_project`, `version` | yes | Both `2`. |
+| `opendose_project`, `version` | yes | Both `2`, or both `3` when a table has a column of X errors. |
 | `title` | yes | The project's title. |
 | `prefs` | yes | Preferences saved with the project: default table type, error bars, CI method, colour scheme, significant digits, P-value style, export settings. |
 | `sheets` | yes | Every sheet, in navigator order (below). |
@@ -74,7 +76,7 @@ autosave never carry it.
 A lab kit (`*.odkit.json`, Preferences › Lab kit) is not a project: it
 holds what a browser has set up, for another computer or a new lab
 member. Its top level is `opendose_lab_kit` (the kit format version, now
-1), `exportedAt`, `software`, and the sections `templates` (as in a
+1, or 2 when a template's table has a column of X errors), `exportedAt`, `software`, and the sections `templates` (as in a
 template file), `recipes` (as in a project's `recipes`), `plateLayouts`
 (`name`, `format` 96 or 384, `wells`, `description`), `equations` (the
 equation editor's "My equations"), `preferences`, `exportSettings`

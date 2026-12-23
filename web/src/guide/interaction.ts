@@ -14,6 +14,7 @@ import { METHODS } from "./methodsWording.ts";
 import { tTestRuns, type TTestRun } from "./multiplicity.ts";
 import type { Design, Recommendation, Target } from "./recommend.ts";
 import { SRC } from "./sources.ts";
+import { withoutXError } from "../project/xError.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = Record<string, any>;
@@ -99,7 +100,7 @@ export function separateColumnTests(p: Project, dataId: string, resultsId: strin
   if (!other) return null;
   const data = p.sheets.find((s) => s.id === dataId);
   const names = data?.kind === "data"
-    ? data.table.datasets.map((d, i) => d.name || `Data set ${i + 1}`) : [];
+    ? withoutXError(data.table).datasets.map((d, i) => d.name || `Data set ${i + 1}`) : [];
   return { kind: "column", dataId, runs: [me, other], names };
 }
 

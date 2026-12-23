@@ -25,7 +25,7 @@ export function inhibitionPayload(t: DataTableModel) {
 }
 
 export function runInhibition(analyze: (p: object) => unknown, t: DataTableModel): InhibitionResult {
-  const bad = t.datasets.filter((d) => concentrationOf(d.name) === null).map((d) => d.name || "(untitled)");
+  const bad = t.datasets.filter((d) => !d.xError && concentrationOf(d.name) === null).map((d) => d.name || "(untitled)");
   if (bad.length) return { error: `Title each data set with its inhibitor concentration (e.g. 0, 5, 10); not a number: ${bad.join(", ")}` };
   return analyze(inhibitionPayload(t)) as InhibitionResult;
 }

@@ -19,6 +19,7 @@ import { softwareLabel } from "../report/useReport";
 import { valuesPhrase } from "../report/valuesAre";
 import { analysisDef, graphDef } from "../sheets/registry";
 import { checksOf, planDeviations, type Probe, type ReportCheck, type ReportOtherSet } from "./projectReport";
+import { withoutXError } from "../project/xError";
 
 /** The Checks row of a results sheet, as ResultsAnswer computes it. */
 export function ChecksProbe({ sheet, probe }: { sheet: ResultsSheet; probe: React.RefObject<Probe<ReportCheck[]>> }) {
@@ -50,7 +51,7 @@ export function LegendProbe({ graph, probe }: { graph: GraphSheet; probe: React.
   const live = useAnalysisResult(!graph.frozen && boundRes ? boundRes : null, data.table);
   const snap = graph.frozen ? graph.snapshot : undefined;
   const leftOut = boundRes?.leftOut;
-  const table = useMemo(() => snap?.table ?? withExclusionsBlanked(analysisTable(data.table, leftOut)),
+  const table = useMemo(() => (snap ? withoutXError(snap.table) : null) ?? withExclusionsBlanked(analysisTable(data.table, leftOut)),
     [snap, data.table, leftOut]);
   const options = snap ? snap.options : live.options;
   const result = snap ? snap.result : live.result;

@@ -7,6 +7,7 @@ import { designText } from "../project/studyDesign.ts";
 import type {
   DataSheet, DataTableModel, InfoConstant, InfoSheet, Project, SubcolumnFormat,
 } from "../project/types.ts";
+import { withoutXError } from "../project/xError.ts";
 
 /** Table types the .pzfx writer knows. */
 export const PZFX_TYPES = new Set(["xy", "column", "grouped", "contingency", "survival"]);
@@ -108,7 +109,10 @@ export function pzfxSelection(p: Project, dataId?: string): PzfxSelection {
     if (t.yUnit) {
       out.notes.push(`“${s.name}”: a Prism file has no Y unit, so “${t.yUnit}” is left out`);
     }
-    out.tables.push({ title: s.name, table: t });
+    if (t.datasets.some((d) => d.xError)) {
+      out.notes.push(`“${s.name}”: its X error column is left out`);
+    }
+    out.tables.push({ title: s.name, table: withoutXError(t) });
   }
   out.notes.push(...combinedGraphNotes(p, dataId));
   return out;
