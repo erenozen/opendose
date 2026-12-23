@@ -268,8 +268,11 @@ export default function FormatGraphDialog({
                 value={cur.nudge} placeholder="0" onChange={(v) => set({ nudge: v })} />
             )}
             {!features.categorical && !features.categoryX && (
-              <CheckField label="Plot on the right Y axis" checked={!!cur.rightAxis}
-                onChange={(v) => set({ rightAxis: v || undefined })} />
+              <SelectField label="Y axis" value={cur.yAxis ? `y${cur.yAxis}` : cur.rightAxis ? "right" : "left"}
+                options={[["left", "Left"], ["right", "Right"], ["y3", "Third (right, offset)"],
+                  ["y4", "Fourth (right, offset)"]]}
+                onChange={(v) => set({ rightAxis: v === "right" || undefined,
+                  yAxis: v === "y3" ? 3 : v === "y4" ? 4 : undefined })} />
             )}
             {features.points && (
               <CheckField label="Label points with row titles" checked={!!cur.labelPoints}

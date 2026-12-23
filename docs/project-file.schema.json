@@ -1567,6 +1567,31 @@
         "y2": {
           "$ref": "#/definitions/AxisFormat"
         },
+        "yMore": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Third and fourth Y axes: title and range (index 0 = the third)."
+        },
         "frame": {
           "type": "string",
           "enum": [
@@ -1742,6 +1767,14 @@
         "rightAxis": {
           "type": "boolean",
           "description": "Plot on the right Y axis."
+        },
+        "yAxis": {
+          "type": "number",
+          "enum": [
+            3,
+            4
+          ],
+          "description": "Plot on a third or fourth Y axis (right side, offset outwards)."
         },
         "labelPoints": {
           "type": "boolean",

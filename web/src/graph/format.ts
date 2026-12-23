@@ -70,6 +70,8 @@ export interface DatasetFormat {
   pattern?: BarPattern;
   /** Plot on the right Y axis. */
   rightAxis?: boolean;
+  /** Plot on a third or fourth Y axis (right side, offset outwards). */
+  yAxis?: 3 | 4;
   /** Label each point with its row title. */
   labelPoints?: boolean;
 }
@@ -271,6 +273,8 @@ export interface GraphFormat {
   x?: AxisFormat;
   y?: AxisFormat;
   y2?: AxisFormat;
+  /** Third and fourth Y axes: title and range (index 0 = the third). */
+  yMore?: { title?: string; min?: number | null; max?: number | null }[];
   /** "scalebars": no axes, a horizontal and a vertical scale bar at the
    *  lower left instead (lengths: AxisFormat.scaleBar). */
   frame?: "auto" | "axes" | "box" | "offset" | "none" | "scalebars";
@@ -338,6 +342,7 @@ function datasetFormat(r: Raw): DatasetFormat {
     nudge: num(r.nudge, -1e9, 1e9),
     pattern: oneOf(r.pattern, BAR_PATTERNS),
     rightAxis: bool(r.rightAxis),
+    yAxis: r.yAxis === 3 || r.yAxis === 4 ? r.yAxis : undefined,
     labelPoints: bool(r.labelPoints),
   });
 }
@@ -498,6 +503,9 @@ export function normalizeFormat(raw: unknown): GraphFormat {
     x: axis(raw.x),
     y: axis(raw.y),
     y2: axis(raw.y2),
+    yMore: Array.isArray(raw.yMore) ? raw.yMore.slice(0, 2).map((e) => (isObj(e) ? compact({
+      title: str(e.title, 300), min: numOrNull(e.min), max: numOrNull(e.max),
+    }) : {})) : undefined,
     frame: oneOf(raw.frame, ["auto", "axes", "box", "offset", "none", "scalebars"] as const),
     origin: oneOf(raw.origin, ["auto", "zero"] as const),
     legend: legend && Object.keys(legend).length ? legend : undefined,

@@ -128,7 +128,10 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 
 /** Which y axis a trace is on. */
-const yOf = (t: Trace): "y" | "y2" => (t.yaxis === "y2" ? "y2" : "y");
+/** The Y axis a trace is drawn against: left, right, or a third / fourth
+ *  (yaxis7 / yaxis8: their own scales, never the left or right one's). */
+const yOf = (t: Trace): "y" | "y2" | "more" => (t.yaxis === "y2" ? "y2"
+  : t.yaxis === "y7" || t.yaxis === "y8" ? "more" : "y");
 
 /** The axis maps a format implies (for converting stored coordinates). */
 export function axisMaps(f: GraphFormat): { x: AxisMap; y: AxisMap; y2: AxisMap } {
@@ -261,6 +264,41 @@ function formatFigure(tracesIn: Trace[], layoutIn: Layout, format: GraphFormat,
       title: { text: format.y2?.title ?? "", font: { ...(y.title?.font ?? {}) } },
     };
     layout.margin = { ...(layout.margin ?? {}), r: Math.max(layout.margin?.r ?? 16, 64) };
+  }
+
+  // ---- third and fourth Y axes: on the right, offset outwards, each in
+  // the colour of the first data set drawn against it
+  const more = ([7, 8] as const).filter((n) => traces.some((t) => t.yaxis === `y${n}`));
+  if (more.length) {
+    const y = layout.yaxis ?? {};
+    // they are drawn over the left axis, so it must exist: with no data set
+    // on it, an empty one holds its place, hidden
+    if (!traces.some((t) => yOf(t) === "y")) {
+      traces = [...traces, { type: "scatter", mode: "markers", x: [traces[0].x?.[0] ?? 0], y: [null],
+        showlegend: false, hoverinfo: "skip" }];
+      layout.yaxis = { ...y, visible: false };
+    }
+    // the first one stands at the plot's edge unless the right axis does;
+    // the last one stands at the figure's, its numbers in the margin
+    const beside = traces.some((t) => t.yaxis === "y2") || !!layout.yaxis2;
+    const step = 0.14;
+    const right = 1 - step * (more.length - (beside ? 0 : 1));
+    layout.xaxis = { ...(layout.xaxis ?? {}), domain: [0, right] };
+    const titled = more.some((n) => format.yMore?.[n - 7]?.title);
+    layout.margin = { ...(layout.margin ?? {}), r: Math.max(layout.margin?.r ?? 16, titled ? 76 : 56) };
+    more.forEach((n, k) => {
+      const first = traces.find((t) => t.yaxis === `y${n}`);
+      const color = first?.line?.color ?? first?.marker?.color ?? chrome.axis;
+      const c = typeof color === "string" ? color : chrome.axis;
+      const f = format.yMore?.[n - 7] ?? {};
+      const range = isNum(f.min) && isNum(f.max) ? { range: [f.min, f.max], autorange: false } : {};
+      layout[`yaxis${n}`] = {
+        overlaying: "y", side: "right", anchor: "free", position: Math.min(1, right + step * (k + (beside ? 1 : 0))),
+        showgrid: false, zeroline: false, showline: true, linecolor: c, tickcolor: c,
+        tickfont: { ...(y.tickfont ?? {}), color: c },
+        title: { text: f.title ?? "", font: { ...(y.title?.font ?? {}), color: c } }, ...range,
+      };
+    });
   }
 
   // ---- transformed scales: rewrite the data
@@ -545,6 +583,7 @@ function styleTrace(t: Trace, tag: TraceTag, f: DatasetFormat, orig: string, bas
   }
 
   if (f.rightAxis) t.yaxis = "y2";
+  if (f.yAxis) t.yaxis = f.yAxis === 3 ? "y7" : "y8";
   if (f.legend !== undefined && t.name !== undefined) t.name = f.legend;
   out.push(t);
 }
@@ -1395,7 +1434,7 @@ function splitAxis(layout: Layout, traces: Trace[], gap: { from: number; to: num
  *  labels); categories read top to bottom. Graphs with a right Y axis are
  *  left as they are. */
 function rotate(traces: Trace[], layout: Layout): Trace[] {
-  if (layout.yaxis2 || traces.some((t) => t.yaxis === "y2")) return traces;
+  if (layout.yaxis2 || layout.yaxis7 || layout.yaxis8 || traces.some((t) => t.yaxis === "y2")) return traces;
   const swapKeys = (o: Record<string, unknown>, pairs: [string, string][]) => {
     for (const [a, b] of pairs) {
       const va = o[a], vb = o[b];

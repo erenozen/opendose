@@ -78,7 +78,31 @@ export default function FormatAxesDialog({
               options={[["auto", "Automatic (lower left)"], ["zero", "Draw lines through zero"]]}
               onChange={(v) => setDraft((d) => withField(d, "origin", v === "auto" ? undefined : v))} />
           </Section>
-        ) : (
+        ) : null}
+        {tab === "frame" && ([3, 4] as const).some((n) => Object.values(draft.datasets ?? {}).some((d) => d.yAxis === n)) && (
+          <Section title="Third and fourth Y axes">
+            {([3, 4] as const).filter((n) => Object.values(draft.datasets ?? {}).some((d) => d.yAxis === n)).map((n) => {
+              const cur = draft.yMore?.[n - 3] ?? {};
+              const setM = (p: { title?: string; min?: number | null; max?: number | null }) => {
+                const list = [...(draft.yMore ?? [])];
+                while (list.length < n - 2) list.push({});
+                list[n - 3] = { ...cur, ...p };
+                setDraft((d) => withField(d, "yMore", list));
+              };
+              return (
+                <div key={n} className="fmt-span">
+                  <TextField label={`${n === 3 ? "Third" : "Fourth"} Y axis title`} value={cur.title}
+                    placeholder="None" onChange={(v) => setM({ title: v || undefined })} />
+                  <NumField label="Minimum" value={cur.min ?? undefined} placeholder="automatic"
+                    onChange={(v) => setM({ min: v ?? undefined })} />
+                  <NumField label="Maximum" value={cur.max ?? undefined} placeholder="automatic"
+                    onChange={(v) => setM({ max: v ?? undefined })} />
+                </div>
+              );
+            })}
+          </Section>
+        )}
+        {tab !== "frame" && (
           <AxisEditor key={tab} which={tab} value={draft[tab] ?? {}} unit={unit}
             categorical={tab === "x" && categoricalX}
             zeroBreak={tab === "x" && zeroBreak} titleRef={titleRef}
